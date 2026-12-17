@@ -77,13 +77,20 @@ func (d *migrationSim) Shell(cmd string) (string, error) {
 		d.owner = legacyHome
 		return "Success", nil
 	case "dumpsys activity services " + legacyApp + " | grep binding=AppBindRecord | head -30":
+		if d.fault == "sin enlace anterior" {
+			return "", nil
+		}
 		return d.stickSim.Shell("dumpsys activity services " + app + " | grep binding=AppBindRecord | head -30")
 	case "dumpsys activity services " + app + " | grep binding=AppBindRecord | head -30":
+		if d.fault == "enlace sobrante" {
+			return "binding=AppBindRecord{b " + pairing + ":system}", nil
+		}
 		if d.fault == "atajos" {
 			return "", nil
 		}
 		if d.fault == "corte" {
 			d.offline = true
+			d.fault = ""
 			return "", errors.New("corte")
 		}
 	}
@@ -234,6 +241,109 @@ func TestMigrarRecuperarErrores(t *testing.T) {
 					t.Fatal("no completó la transferencia pendiente", err)
 				}
 			}
+		})
+	}
+}
+
+func TestMigrarRestaurarEnlacesPerdidos(t *testing.T) {
+	for _, missing := range []string{"servicios", "accesibilidad", "un enlace", "duplicados", "reloj ajeno"} {
+		t.Run(missing, func(t *testing.T) {
+			d := migrationStick(t)
+			const oldKey = legacyApp + "/.HomeKeyService"
+			const oldFocus = legacyApp + "/" + legacyApp + ".GoPairingFocus"
+			d.settings[services] = oldKey + ":" + oldFocus
+			want := maps.Clone(d.settings)
+			if err := d.migrate(false, false); err != nil {
+				t.Fatal(err)
+			}
+			delete(d.settings, dreamSetting)
+			switch missing {
+			case "servicios":
+				delete(d.settings, services)
+			case "accesibilidad":
+				d.settings[services] = ""
+				d.settings[accessibility] = "0"
+			case "un enlace":
+				d.settings[services] = "org.example/.Reader:" + homeKey + ":" + component + "InputKeyService"
+				want[services] = "org.example/.Reader:" + want[services]
+			case "duplicados":
+				d.settings[services] += ":" + oldKey + ":" + legacyApp + "/.GoPairingFocus"
+			case "reloj ajeno":
+				d.settings[dreamSetting] = "org.other/.Clock"
+				want[dreamSetting] = d.settings[dreamSetting]
+			}
+			if err := d.undo(); err != nil {
+				t.Fatal(err)
+			}
+			d.checkOld(want)
+		})
+	}
+}
+
+func TestMigrarQuitarServiciosNuevos(t *testing.T) {
+	d := migrationStick(t)
+	d.settings[services] = "org.example/.Reader"
+	d.settings[dreamSetting] = "org.example/.Clock"
+	want := maps.Clone(d.settings)
+	if err := d.migrate(false, false); err != nil {
+		t.Fatal(err)
+	}
+	d.settings[services] = pairing + ":" + d.settings[services] + ":" + homeKey
+	d.settings[dreamSetting] = kitDream
+	if err := d.undo(); err == nil {
+		t.Fatal("dio por recuperado un reloj sin referencia anterior")
+	}
+	d.settings[dreamSetting] = want[dreamSetting]
+	if err := d.undo(); err != nil {
+		t.Fatal(err)
+	}
+	d.checkOld(want)
+}
+
+func TestMigrarNoActivarTerceros(t *testing.T) {
+	d := migrationStick(t)
+	want := maps.Clone(d.settings)
+	if err := d.migrate(false, false); err != nil {
+		t.Fatal(err)
+	}
+	d.settings[accessibility] = "0"
+	before := d.settings[services]
+	if err := d.undo(); err == nil || !strings.Contains(err.Error(), "terceros") {
+		t.Fatal("faltó avisar de los servicios ajenos guardados", err)
+	}
+	if d.settings[accessibility] != "0" || d.settings[services] != before {
+		t.Fatal("se modificó la accesibilidad apagada con servicios ajenos guardados")
+	}
+	if m, err := readKitMigration(migrationPath(d.path), d.id); err != nil || m.Phase == "revertida" {
+		t.Fatal("se dio por finalizada una recuperación pendiente")
+	}
+	d.settings[accessibility] = "1"
+	if err := d.undo(); err != nil {
+		t.Fatal(err)
+	}
+	d.checkOld(want)
+}
+
+func TestMigrarVerificarEnlacesAlVolver(t *testing.T) {
+	for _, fault := range []string{"sin enlace anterior", "enlace sobrante"} {
+		t.Run(fault, func(t *testing.T) {
+			d := migrationStick(t)
+			want := maps.Clone(d.settings)
+			if err := d.migrate(false, false); err != nil {
+				t.Fatal(err)
+			}
+			d.fault = fault
+			if err := d.undo(); err == nil {
+				t.Fatal("aceptó enlaces incorrectos al restaurar")
+			}
+			if m, err := readKitMigration(migrationPath(d.path), d.id); err != nil || m.Phase == "revertida" {
+				t.Fatal("faltó conservar la recuperación pendiente")
+			}
+			d.fault = ""
+			if err := d.undo(); err != nil {
+				t.Fatal(err)
+			}
+			d.checkOld(want)
 		})
 	}
 }

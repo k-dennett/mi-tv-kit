@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -185,75 +186,147 @@ func (s *run) migrationSnapshot(id string) kitMigration {
 	return m
 }
 
-// Sustituir las referencias en su sitio permite respetar tanto el orden como
-// los servicios de terceros que se hayan añadido desde la migración.
-func (s *run) migrationLinks(m kitMigration, undo bool) {
-	if m.Dream != "" {
-		from, to := m.Dream, kitDream
-		if undo {
-			from, to = to, from
-		}
-		actual := s.get(dreamSetting)
-		if !undo {
-			s.require(actual == from, "cambió el salvapantallas durante la migración")
-		}
-		if actual == from {
-			s.set(dreamSetting, to)
+// Volver a los atajos que se guardaron incluso si Android eliminó un enlace.
+// Conservar el orden de los componentes que siguen presentes. Ignorar los de
+// Mi TV Kit que se activaron más tarde, también si no tenían equivalente.
+func priorServices(m kitMigration, current []string) (list, expected []string, others bool) {
+	seen := map[string]bool{}
+	add := func(svc string) {
+		if svc != "" && !seen[svc] {
+			seen[svc] = true
+			list = append(list, svc)
+			expected = append(expected, svc)
 		}
 	}
-	if m.Key == "" && m.Focus == "" {
+	for _, svc := range current {
+		switch {
+		case svc == homeKey || (m.Key != "" && legacyRole(svc, "HomeKeyService")):
+			add(m.Key)
+		case svc == pairing || (m.Focus != "" && legacyRole(svc, "GoPairingFocus")):
+			add(m.Focus)
+		case strings.HasPrefix(svc, app+"/"):
+			continue
+		default:
+			list = append(list, svc)
+			others = true
+		}
+	}
+	add(m.Key)
+	add(m.Focus)
+	return list, expected, others
+}
+
+func (s *run) migrationClock(m kitMigration, undo bool) {
+	if m.Dream == "" && !undo {
+		return
+	}
+	current := s.get(dreamSetting)
+	if !undo {
+		s.require(current == m.Dream, "cambió el salvapantallas durante la migración")
+		s.set(dreamSetting, kitDream)
+		return
+	}
+	if m.Dream == "" {
+		s.require(current != kitDream, "selecciona otro salvapantallas en Ajustes y repite la opción 8. La copia anterior no incluía el reloj")
+		return
+	}
+	// Respetar un salvapantallas diferente elegido después de la migración.
+	if current == kitDream || current == "null" || current == "" {
+		s.set(dreamSetting, m.Dream)
+	}
+}
+
+func (s *run) migrationLinks(m kitMigration, undo bool) {
+	s.migrationClock(m, undo)
+	if s.err != nil || (!undo && m.Key == "" && m.Focus == "") {
 		return
 	}
 	current := s.get(services)
 	s.require(!strings.ContainsAny(current, "\x00\n\r"), "no se pudo verificar la lista de accesibilidad")
 	list := assistList(current)
 	var expected []string
-	for _, pair := range [][2]string{{m.Key, homeKey}, {m.Focus, pairing}} {
-		from, to := pair[0], pair[1]
-		if from == "" {
-			continue
-		}
-		if undo {
-			from, to = to, from
-		}
-		found := false
-		for i, v := range list {
-			if v == from {
-				list[i] = to
-				found = true
-			}
-		}
-		if !undo {
-			s.require(found, "cambiaron los atajos del mando durante la migración")
-		}
-		if found {
-			expected = append(expected, to)
-		}
-	}
-	if len(expected) == 0 {
-		return
-	}
-	s.require(s.get(accessibility) == "1" && s.get(services) == current, "cambió la accesibilidad del Stick")
-	s.set(services, strings.Join(list, ":"))
+	var others bool
 	pkg := app
 	if undo {
 		pkg = legacyApp
+		list, expected, others = priorServices(m, list)
+	} else {
+		for _, pair := range [][2]string{{m.Key, homeKey}, {m.Focus, pairing}} {
+			if pair[0] == "" {
+				continue
+			}
+			found := false
+			for i, v := range list {
+				if v == pair[0] {
+					list[i] = pair[1]
+					found = true
+				}
+			}
+			s.require(found, "cambiaron los atajos del mando durante la migración")
+			expected = append(expected, pair[1])
+		}
+	}
+	target := strings.Join(list, ":")
+	changed := target != current && !(target == "" && current == "null")
+	active := s.get(accessibility)
+	if active != "1" && (changed || len(expected) > 0) {
+		s.require(undo, "cambió la accesibilidad del Stick")
+		s.require(!others, "hay servicios de terceros guardados con accesibilidad desactivada. Revisa Accesibilidad en Ajustes y repite la opción 8")
+		s.require(active == "0" || active == "null", "no se pudo confirmar el estado de accesibilidad")
+	}
+	s.require(s.get(services) == current && s.get(accessibility) == active, "cambió la accesibilidad del Stick")
+	if changed {
+		s.set(services, target)
+	}
+	if active != "1" && len(expected) > 0 {
+		// La lista ahora debe contener exclusivamente los atajos recuperados.
+		s.require(s.get(services) == target, "cambió la lista de servicios antes de activar los atajos")
+		s.set(accessibility, "1")
+	}
+	if s.err != nil {
+		return
+	}
+	s.checkMigrationBindings(pkg, expected, undo)
+}
+
+func (s *run) checkMigrationBindings(pkg string, expected []string, undo bool) {
+	bindings := func(p string) string {
+		return s.cmd("dumpsys activity services " + p + " | grep binding=AppBindRecord | head -30")
 	}
 	for n := 0; n < 6 && s.err == nil; n++ {
 		s.pause(time.Second)
-		bind := s.cmd("dumpsys activity services " + pkg + " | grep binding=AppBindRecord | head -30")
+		actual := assistList(s.get(services))
 		ok := true
-		for _, svc := range expected {
-			short := strings.Replace(svc, legacyApp+"/"+legacyApp+".", legacyApp+"/.", 1)
-			if !strings.Contains(bind, short+":") && !strings.Contains(bind, svc+":") {
-				ok = false
+		if len(expected) > 0 {
+			ok = s.get(accessibility) == "1"
+			bind := bindings(pkg)
+			for _, svc := range expected {
+				short := strings.Replace(svc, legacyApp+"/"+legacyApp+".", legacyApp+"/.", 1)
+				full := strings.Replace(svc, legacyApp+"/.", legacyApp+"/"+legacyApp+".", 1)
+				linked := strings.Contains(bind, " "+short+":") || strings.Contains(bind, " "+full+":")
+				if !linked || (!slices.Contains(actual, short) && !slices.Contains(actual, full)) {
+					ok = false
+				}
+			}
+		}
+		if undo {
+			stale := bindings(app)
+			for _, svc := range []string{homeKey, pairing, component + "InputKeyService"} {
+				if strings.Contains(stale, " "+svc+":") {
+					ok = false
+				}
+			}
+			for _, v := range actual {
+				if strings.HasPrefix(v, app+"/") {
+					ok = false
+				}
 			}
 		}
 		if ok {
 			return
 		}
 	}
-	s.require(false, "no se verificó la activación de los servicios del mando")
+	s.require(false, "no se verificaron los servicios del mando. Revisa Accesibilidad y repite la opción 8")
 }
 
 func (s *run) checkLegacyHome() {
@@ -399,6 +472,10 @@ func (s *run) undoMigration(id, originalPath string) error {
 	s.require(s.identify() == id, "la copia de migración pertenece a otro Stick")
 	s.idle()
 	s.require(s.listed(legacyApp, "-e"), "habilita el Inicio anterior antes de volver")
+	if s.err == nil && m.Phase == "activa" {
+		m.Phase = "pendiente"
+		s.err = writeMigration(path, m, false)
+	}
 	s.switchMigrationHome(legacyHome)
 	s.migrationLinks(m, true)
 	if m.Grant && s.listed(app, "-e") && s.migrationLocation(app) {
