@@ -178,6 +178,24 @@ func (d *Device) Install(apk string) error {
 	return nil
 }
 
+// Update reserva el reemplazo para versiones más recientes. Android comprueba
+// la firma y conserva los datos de la app. Nunca se fuerza un descenso de versión.
+func (d *Device) Update(apk string) error {
+	path, err := filepath.Abs(apk)
+	if err != nil {
+		return err
+	}
+	out, err := d.target("install", "-r", path)
+	if err != nil {
+		return fmt.Errorf("Android no confirmó la actualización. %w", err)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if strings.TrimSpace(lines[len(lines)-1]) != "Success" {
+		return errors.New("Android no confirmó la actualización")
+	}
+	return nil
+}
+
 func (d *Device) Push(local, remote string) error {
 	if !strings.HasPrefix(remote, "/") || strings.ContainsAny(remote, "\r\n\x00") {
 		return errors.New("la ruta de destino en el Stick no es válida")

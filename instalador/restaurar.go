@@ -85,7 +85,7 @@ func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 	if s.err != nil {
 		return s.err
 	}
-	if err := os.Rename(path, path+time.Now().Format(".20060102-150405.restaurada")); err != nil {
+	if err := os.Rename(path, path+time.Now().Format(".20060102-150405.000000000.restaurada")); err != nil {
 		return err
 	}
 	fmt.Println("Inicio de Android TV recuperado. La app alternativa queda instalada e inhabilitada. El borrado de datos y las actualizaciones de Play no se revierten.")
