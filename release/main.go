@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"flag"
 	"fmt"
@@ -17,9 +18,14 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"mitvkit/internal/version"
 )
 
 const apk = "instalador/assets/launcher.apk"
+
+//go:embed certificado.sha256
+var distributionCert string
 
 type target struct {
 	os, arch, label, executable string
@@ -40,7 +46,7 @@ func (t target) filename(pilot bool) string {
 }
 
 func (t target) instructions(pilot bool) string {
-	text := "Mi TV Kit\n"
+	text := "Mi TV Kit " + version.Name + "\n"
 	if pilot {
 		text += "\nPILOTO LOCAL · Solo para pruebas. Utiliza una firma de desarrollo para Android.\n"
 	}
@@ -60,14 +66,20 @@ Compatible con Xiaomi Mi TV Stick MiTV-AESP0, Android TV 9, compilación PI.2055
 3. Para instalar, conecta el equipo y el Stick a la misma red de confianza.
    Activa las opciones para desarrolladores y la depuración USB en el Stick.
    Deja la TV en Inicio, sin reproducir contenido.
-4. Elige instalar e indica la IP del Stick. Si falta ADB, el asistente puede
+4. Elige una opción de la lista de abajo e indica la IP. Si falta ADB, el asistente puede
    descargarlo de Google con tu autorización. Acepta en la TV únicamente
    la solicitud de depuración de tu equipo.
 5. Revisa las opciones antes de confirmar. Conserva la copia de restauración.
    El borrado de datos de apps es irreversible, incluso si restauras Inicio.
 6. Comprueba que la depuración USB quede desactivada al terminar.
 
-Para volver al Inicio anterior, utiliza Restaurar desde el mismo equipo.
+Elige la opción adecuada y conserva las copias en el mismo computador.
+· Desde Android TV de fábrica, instala con 2. Vuelve a Android TV con 3.
+· Para actualizar Mi TV Kit o reactivarlo tras usar 3, elige 6.
+  Android exige la misma firma. El piloto usaba una firma de desarrollo.
+· Si usas el Inicio personalizado de Home o Go, migra con 7. Para volver
+  al Inicio personalizado usa 8. Se conservan sus datos y las demás apps.
+  Si habías elegido la ciudad manualmente, vuelve a elegirla en Mi TV Kit.
 
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
@@ -201,8 +213,8 @@ func verifyAPK(pilot bool, cert string) error {
 	if err != nil {
 		return fmt.Errorf("no se pudo comprobar el identificador del APK (%w)", err)
 	}
-	if !bytes.HasPrefix(info, []byte("package: name='app.mitvkit.home' ")) || bytes.Contains(info, []byte("application-debuggable")) {
-		return fmt.Errorf("se requiere un APK de distribución de app.mitvkit.home")
+	if !version.MatchAPK(string(info)) {
+		return fmt.Errorf("se requiere el APK de distribución de Mi TV Kit %s", version.Name)
 	}
 	return nil
 }
@@ -257,7 +269,7 @@ func run(out string, pilot bool, cert string) error {
 func main() {
 	out := flag.String("out", "dist", "carpeta de destino de los cuatro ZIP")
 	pilot := flag.Bool("pilot", true, "generar un piloto local para pruebas")
-	cert := flag.String("cert", "", "SHA-256 del certificado público del APK con -pilot=false")
+	cert := flag.String("cert", strings.TrimSpace(distributionCert), "certificado público alternativo para una distribución propia con -pilot=false")
 	flag.Parse()
 	if flag.NArg() > 0 || strings.TrimSpace(*out) == "" {
 		flag.Usage()

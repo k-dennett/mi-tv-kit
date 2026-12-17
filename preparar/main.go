@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"mitvkit/internal/version"
 )
 
 const (
@@ -132,6 +134,10 @@ func (t tools) verify(path string) (string, error) {
 	info, err := exec.Command(t.aapt, "dump", "badging", path).Output()
 	if err != nil {
 		return "", errors.New("aapt no pudo leer la identidad del APK")
+	}
+	// El APK piloto que ya existe puede pertenecer a la versión anterior.
+	if filepath.Clean(path) != filepath.Clean(asset) && !version.MatchAPK(string(info)) {
+		return "", errors.New("la versión del launcher no coincide con el asistente")
 	}
 	return pilotCert(string(sign), string(info))
 }
