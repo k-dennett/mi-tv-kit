@@ -1,0 +1,76 @@
+name: Mi TV Kit CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'fase-1/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mi-tv-kit-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+    steps:
+      - name: Obtener las fuentes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probar los scripts de seguimiento con respuestas locales
+        run: python3 -I -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+      - name: Preparar Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.1'
+          cache: false
+
+      - name: Preparar JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17.0.21+9'
+
+      - name: Comprobar el SDK de Android y el wrapper de Gradle 8.9
+        run: |
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  launcher/gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+          if [[ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt" || ! -f "$ANDROID_HOME/build-tools/34.0.0/lib/apksigner.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" </dev/null
+          fi
+
+      - name: Ejecutar pruebas unitarias del launcher
+        working-directory: launcher
+        run: bash ./gradlew --no-daemon --console=plain -PlocalPilot=true :app:testReleaseUnitTest
+
+      # El instalador de Go incorpora el APK. En un clon limpio hay que crearlo primero.
+      - name: Compilar y verificar el APK piloto desde las fuentes
+        run: |
+          test ! -e instalador/assets/launcher.apk
+          go run ./preparar -solo-compilar
+          test -s instalador/assets/launcher.apk
+
+      - name: Probar y analizar los paquetes de Go
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+
+      - name: Comprobar los cuatro ZIP piloto en el espacio temporal del runner
+        run: |
+          go run ./release -pilot=true -out "$RUNNER_TEMP/pilotos"
+          cd "$RUNNER_TEMP/pilotos"
+          sha256sum --check --strict SHA256SUMS.txt
+          for destino in macos-arm64 macos-intel windows-x64 linux-x64; do
+            unzip -tq "mi-tv-kit-piloto-$destino.zip"
+          done
