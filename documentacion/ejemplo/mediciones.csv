@@ -1,0 +1,42 @@
+tipo,indicador,unidad,antes,despues,diferencia,paquete,servicio,inhabilitado_antes,inhabilitado_despues,datos_y_cache_borrados
+medición,RAM disponible,MiB,258.240535,266.930288,8.689754,,,,,
+medición,Memoria del Inicio activo (PSS),MiB,43.481934,30.073242,-13.408691,,,,,
+medición,Memoria de todo el grupo revisado (PSS),MiB,139.237305,30.073242,-109.164062,,,,,
+medición,Intercambio usado (swap),MiB,127.227163,195.591647,68.364483,,,,,
+medición,CPU activa del sistema,%,8.89727,7.969695,-0.927574,,,,,
+medición,Almacenamiento libre al final de la prueba,MiB,2996.095703,3033.21875,37.123047,,,,,
+medición,Duración de la medición,s,61.4,61.345,-0.055,,,,,
+medición,Tiempo desde el encendido al comenzar,min,15.99775,30.082083,14.084333,,,,,
+limpieza,Espacio libre durante la limpieza,MiB,2984.296875,3044.414062,60.117188,,,,,
+paquete,Analítica de Xiaomi,MiB PSS,14.082031,,,com.miui.tv.analytics,,No,Sí,Sí
+paquete,Envío de comentarios a Google,MiB PSS,,,,com.google.android.feedback,,No,Sí,Sí
+paquete,Informes de errores de Android TV,MiB PSS,,,,com.google.android.tv.bugreportsender,,No,Sí,Sí
+paquete,Alphonso · reconocimiento de contenido,MiB PSS,,,,tv.alphonso.alphonso_eula,,No,Sí,Sí
+paquete,Google Play Películas,MiB PSS,,,,com.google.android.videos,,No,Sí,Sí
+paquete,Google Play Juegos,MiB PSS,,,,com.google.android.play.games,,No,Sí,Sí
+paquete,Mi Cast de Xiaomi,MiB PSS,4.914062,,,com.mitv.milinkservice,,No,Sí,Sí
+paquete,PatchWall,MiB PSS,23.61084,,,com.mitv.tvhome.atv,,No,Sí,Sí
+paquete,Canales de Xiaomi,MiB PSS,,,,com.mitv.tvhome.michannel,,No,Sí,Sí
+paquete,Contenido web de Xiaomi,MiB PSS,,,,com.xm.webcontent,,No,Sí,Sí
+paquete,Recomendaciones de Android TV,MiB PSS,7.395508,,,com.google.android.tvrecommendations,,No,Sí,Sí
+paquete,Salvapantallas de Google,MiB PSS,,,,com.google.android.backdrop,,No,Sí,Sí
+paquete,Instalación automática de apps asociadas,MiB PSS,,,,android.autoinstalls.config.xiaomi.mibox3,,No,Sí,Sí
+paquete,Segunda configuración de instalación automática,MiB PSS,,,,android.autoinstalls.config.xioami.mibox3,,No,Sí,Sí
+paquete,Descargas de PatchWall,MiB PSS,7.659668,,,com.mitv.download.service,,No,Sí,Sí
+paquete,Salvapantallas de Xiaomi,MiB PSS,,,,com.mitv.dream,,No,Sí,Sí
+paquete,Salvapantallas básicos de Android,MiB PSS,,,,com.android.dreams.basic,,No,Sí,Sí
+paquete,Cola de impresión,MiB PSS,,,,com.android.printspooler,,No,Sí,Sí
+paquete,Inicio original de Android TV,MiB PSS,43.481934,,,com.google.android.tvlauncher,,No,Sí,Sí
+paquete,Accesibilidad de Android · TalkBack,MiB PSS,,,,com.google.android.marvin.talkback,,No,Sí,Sí
+paquete,Actualizaciones del sistema Xiaomi,MiB PSS,38.093262,,,com.xiaomi.mitv.updateservice,,No,Sí,Sí
+paquete,Nuevo Inicio,MiB PSS,,30.073242,,com.gathin.tvhome,,,No,No aplica
+servicio,Nuevo Inicio,tandas,0,2,2,com.gathin.tvhome,com.gathin.tvhome/.GoPairingFocus,,,
+servicio,Nuevo Inicio,tandas,0,2,2,com.gathin.tvhome,com.gathin.tvhome/.HomeKeyService,,,
+servicio,Google Play Juegos,tandas,2,0,-2,com.google.android.play.games,com.google.android.play.games/com.google.android.gms.games.pano.recommendation.GamesRecommendationsService,,,
+servicio,Recomendaciones de Android TV,tandas,2,0,-2,com.google.android.tvrecommendations,com.google.android.tvrecommendations/.NotificationsService,,,
+servicio,Descargas de PatchWall,tandas,2,0,-2,com.mitv.download.service,com.mitv.download.service/.DownloadService,,,
+servicio,Mi Cast de Xiaomi,tandas,2,0,-2,com.mitv.milinkservice,com.mitv.milinkservice/com.mitv.milink.discovery.UDTDiscoverService,,,
+servicio,Mi Cast de Xiaomi,tandas,2,0,-2,com.mitv.milinkservice,com.mitv.milinkservice/com.mitv.milink.remotecontroller.service.MiLinkService,,,
+servicio,Analítica de Xiaomi,tandas,2,0,-2,com.miui.tv.analytics,com.miui.tv.analytics/.internal.WakeupService,,,
+servicio,Analítica de Xiaomi,tandas,2,0,-2,com.miui.tv.analytics,com.miui.tv.analytics/.internal.collection.DataCollectorService,,,
+servicio,Actualizaciones del sistema Xiaomi,tandas,2,0,-2,com.xiaomi.mitv.updateservice,com.xiaomi.mitv.updateservice/.upgrade.KeepForegroundService,,,

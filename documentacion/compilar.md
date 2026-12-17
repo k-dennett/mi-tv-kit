@@ -1,0 +1,63 @@
+# Compilar Mi TV Kit
+
+Si ya tienes el ZIP que corresponde a tu equipo, extrae su contenido y abre el instalador. Esta guía sirve para preparar tu propia copia desde el código fuente.
+
+## Preparar el equipo
+
+1. Instala Go 1.22 o posterior y un JDK 17. Define `JAVA_HOME` con la carpeta del JDK.
+2. En el gestor del SDK de Android, instala Android SDK Platform 34 y Android SDK Build-Tools 34.0.0. Define `ANDROID_HOME` con la carpeta del SDK.
+3. Abre una terminal en la raíz del proyecto, donde está `go.mod`. Para la primera compilación necesitas conexión a Internet para descargar Gradle y las dependencias de Android.
+
+## Abrir el asistente
+
+```sh
+go run ./preparar
+```
+
+El comando prepara el launcher con el wrapper de Gradle del proyecto. Comprueba la firma de desarrollo y la identidad de la aplicación, guarda el APK en `instalador/assets/launcher.apk` y abre el asistente. Puedes empezar por la simulación sin conectar el Stick.
+
+Si ya existe un APK con una firma distinta, se conserva. En ese caso usa otra copia del proyecto para el piloto. Mantén las claves y las copias privadas fuera de Git.
+
+| Para qué | Comando |
+| --- | --- |
+| Preparar el APK sin abrir el asistente | `go run ./preparar -solo-compilar` |
+| Crear los cuatro ZIP de prueba en `dist` | `go run ./preparar -zip` |
+| Elegir otra carpeta para los ZIP | `go run ./preparar -zip -out dist/pilotos` |
+| Volver a abrir el asistente con el APK ya preparado | `go run ./instalador` |
+| Ejecutar las pruebas tras preparar el APK | `go test ./...` |
+
+Los ZIP piloto incluyen el launcher y el tema para macOS con Apple Silicon, macOS con Intel, Windows x64 y Linux x64. Están destinados a pruebas locales. Los ejecutables de escritorio carecen de firma de editor.
+
+### Trabajar sin conexión
+
+Si ya tienes Gradle 8.9 y descargaste todas las dependencias, sustituye la ruta del ejemplo por el ejecutable de tu instalación.
+
+```sh
+go run ./preparar -gradle "/ruta/gradle-8.9/bin/gradle" -offline -solo-compilar
+```
+
+En Windows usa la ruta completa a `bin\gradle.bat` entre comillas. La opción `-offline` se aplica a la compilación. Si luego quieres conectar el Stick sin Internet, instala también ADB en el equipo antes de abrir el asistente.
+
+### Si falla Gradle
+
+Comprueba las versiones con `go version` y `java -version`. Para ver el diagnóstico local, entra en la carpeta `launcher` y ejecuta `./gradlew -PlocalPilot=true :app:assembleRelease` en macOS o Linux. En PowerShell ejecuta `.\gradlew.bat -PlocalPilot=true :app:assembleRelease`. Revisa los mensajes antes de compartirlos porque pueden incluir rutas de tu equipo.
+
+## Preparar una distribución propia
+
+Trabaja en un clon separado, sin un APK piloto en `instalador/assets`. Necesitas tu clave de distribución de Android y su certificado público. Conserva la clave y su copia de seguridad en un lugar seguro fuera del proyecto. Para futuras actualizaciones usa la misma clave y aumenta `versionCode` en `launcher/app/build.gradle`.
+
+1. Desde `launcher`, ejecuta `./gradlew -PlocalPilot=false :app:assembleRelease`. En Windows usa `.\gradlew.bat`. El resultado sin firmar queda en `app/build/outputs/apk/release/app-release-unsigned.apk`.
+2. Vuelve a la raíz del proyecto. Agrega las herramientas de Build-Tools 34.0.0 al PATH y usa tu proceso de firma de Android. El ejemplo supone que ya tienes una clave propia. Sustituye la ruta y el alias. Introduce las contraseñas solo cuando la herramienta las solicite.
+
+```sh
+apksigner sign --ks "/ruta/privada/distribucion.jks" --ks-key-alias mi-alias --out instalador/assets/launcher.apk launcher/app/build/outputs/apk/release/app-release-unsigned.apk
+apksigner verify --print-certs instalador/assets/launcher.apk
+```
+
+3. Compara el SHA-256 del certificado firmado con el de tu certificado público de confianza. Usa ese valor de confianza en lugar de `SHA256_DEL_CERTIFICADO` para crear los ZIP de distribución.
+
+```sh
+go run ./release -pilot=false -cert SHA256_DEL_CERTIFICADO -out dist/distribucion
+```
+
+El empaquetador verifica el APK para Android 9 y genera los ZIP y `SHA256SUMS.txt` localmente. La firma y las pruebas de los ejecutables de escritorio quedan a cargo de quien distribuya el proyecto. Ningún comando de esta guía publica archivos en GitHub.
