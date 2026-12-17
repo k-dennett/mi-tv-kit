@@ -1,0 +1,33 @@
+name: Revisar CleanYourTV
+
+on:
+  schedule:
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: seguimiento-cleanyourtv
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    if: github.repository != 'Gathin23/cleanyourtv' && (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leer el comprobador local
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verificar el comprobador sin red
+        run: python3 -I -B -m unittest discover -s .github/scripts -p test_upstream.py
+      - name: Comparar con la revisión analizada y avisar
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NOTICE_OWNER: ${{ github.event.repository.owner.type == 'User' && github.repository_owner || '' }}
+        run: python3 -I -B .github/scripts/upstream.py
