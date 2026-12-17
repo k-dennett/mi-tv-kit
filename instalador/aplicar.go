@@ -29,8 +29,8 @@ func (s *run) preflight() string {
 	s.require(containsPkg(enabled, original) && containsPkg(enabled, "com.android.tv.settings"), "no se confirmó el sistema de Inicio de Xiaomi")
 	all := s.cmd("pm list packages -u --user 0")
 	s.require(containsPkg(all, original), "no se confirmó la lista de aplicaciones")
-	s.require(!containsPkg(all, app), "Mi TV Kit ya está instalado. Si ya restauraste Android TV y verificaste que funciona, puedes retirar solo Mi TV Kit desde Ajustes antes de reinstalar")
-	s.require(!containsPkg(all, "com.gathin.tvhome"), "ya hay una instalación de CleanYourTV. Se conserva tal cual")
+	s.require(!containsPkg(all, app), "Mi TV Kit ya está instalado. Usa la opción 6 para actualizar o reactivar sin borrar preferencias")
+	s.require(!containsPkg(all, "com.gathin.tvhome"), "ya hay una instalación de CleanYourTV. Para el Inicio personalizado de Home o Go, consulta la opción 7")
 	s.require(s.cmd("command -v sha256sum") != "", "el Stick no puede verificar el tema")
 	s.require(!strings.Contains(all, "package:com.cvte."), "placa incompatible")
 	return enabled
@@ -86,6 +86,33 @@ func (s *run) themeFile(dir, file string, data []byte) {
 	}
 	s.require(strings.HasPrefix(s.cmd("sha256sum "+remote), fmt.Sprintf("%x ", sha256.Sum256(data))), "no se pudo verificar "+file)
 }
+func (s *run) installTheme(dir string, weather bool) {
+	if s.err != nil {
+		return
+	}
+	s.cmd("mkdir -p " + remoteDir + "wallpapers")
+	for _, file := range []string{"amanecer", "dia", "atardecer", "noche"} {
+		name := "wallpapers/" + file + ".jpg"
+		data, err := lago.ReadFile("assets/lago/" + name)
+		if err != nil {
+			s.err = err
+			return
+		}
+		s.themeFile(dir, name, data)
+	}
+	data, err := lago.ReadFile("assets/lago/config.json")
+	if err != nil {
+		s.err = err
+		return
+	}
+	data, err = theme(data, weather)
+	if err != nil {
+		s.err = err
+		return
+	}
+	s.themeFile(dir, "config.json", data)
+}
+
 func (s *run) installApp(o options, dir string, b *backup, path string) {
 	if s.err != nil {
 		return
@@ -103,27 +130,7 @@ func (s *run) installApp(o options, dir string, b *backup, path string) {
 	}
 	s.pause(4 * time.Second)
 	s.require(s.listed(app, "-e"), "no se confirmó la instalación del launcher")
-	s.cmd("mkdir -p " + remoteDir + "wallpapers")
-	for _, file := range []string{"amanecer", "dia", "atardecer", "noche"} {
-		name := "wallpapers/" + file + ".jpg"
-		data, err := lago.ReadFile("assets/lago/" + name)
-		if err != nil {
-			s.err = err
-			return
-		}
-		s.themeFile(dir, name, data)
-	}
-	data, err := lago.ReadFile("assets/lago/config.json")
-	if err != nil {
-		s.err = err
-		return
-	}
-	data, err = theme(data, o.Weather)
-	if err != nil {
-		s.err = err
-		return
-	}
-	s.themeFile(dir, "config.json", data)
+	s.installTheme(dir, o.Weather)
 	if o.Wifi {
 		b.Location = true
 		s.record(path, b)

@@ -12,6 +12,7 @@ import (
 
 	"mitvkit/instalador/bridge"
 	"mitvkit/instalador/platform"
+	"mitvkit/internal/version"
 )
 
 type console struct{ input *bufio.Scanner }
@@ -108,8 +109,16 @@ func (c console) preferences() (options, error) {
 	return o, nil
 }
 func (c console) run() error {
-	fmt.Println("\nMi TV Kit   /   Xiaomi MiTV-AESP0 · Android TV 9 · PI.2055")
-	fmt.Println("1   Simular sin conexión\n2   Instalar en Mi TV Stick\n3   Recuperar el Inicio y los ajustes originales\n4   Reactivar solo el actualizador Xiaomi\n5   Diagnóstico de Stick o TV Box por ADB (solo lectura)\n0   Salir")
+	fmt.Println("\nMi TV Kit", version.Name, "  /   Xiaomi MiTV-AESP0 · Android TV 9 · PI.2055")
+	fmt.Println(`1   Simular sin conexión
+2   Instalar desde el Inicio de fábrica
+3   Recuperar Android TV y los ajustes originales
+4   Reactivar solo el actualizador Xiaomi
+5   Diagnóstico de Stick o TV Box por ADB (solo lectura)
+6   Actualizar o reactivar Mi TV Kit
+7   Migrar desde el Inicio personalizado de Home o Go
+8   Deshacer la migración y volver al Inicio de Home o Go
+0   Salir`)
 	choice := c.read("Elige una opción")
 	switch choice {
 	case "1":
@@ -117,7 +126,7 @@ func (c console) run() error {
 		display(fullOptions(""), "")
 		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
 		return nil
-	case "2", "3", "4", "5":
+	case "2", "3", "4", "5", "6", "7", "8":
 	case "", "0":
 		return nil
 	default:
@@ -151,7 +160,15 @@ func (c console) run() error {
 		return err
 	}
 	fmt.Println("Modelo y compilación compatibles en", ip)
-	if choice == "2" {
+	if choice == "6" {
+		if err = c.updateKit(&s, id, path, ip); err != nil {
+			return err
+		}
+	} else if choice == "7" || choice == "8" {
+		if err = c.changeHome(&s, id, path, ip, choice == "8"); err != nil {
+			return err
+		}
+	} else if choice == "2" {
 		enabled := s.preflight()
 		if s.err != nil {
 			return s.err
@@ -248,6 +265,45 @@ func (c console) run() error {
 	}
 	return nil
 }
+func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
+	if undo {
+		fmt.Println("Se recuperará el Inicio personalizado anterior con sus atajos y salvapantallas. Mi TV Kit quedará instalado. Las demás apps se conservan.")
+		if c.read("Escribe REVERTIR para volver al Inicio anterior en "+ip) != "REVERTIR" {
+			return nil
+		}
+		if err := s.undoMigration(id, path); err != nil {
+			return err
+		}
+		fmt.Println("Inicio anterior recuperado. Comprueba la casita y Aplicaciones con el mando.")
+		return nil
+	}
+	reuse, err := s.reuseMigration(id, path)
+	if err != nil {
+		return err
+	}
+	fmt.Println("Se conservará el Inicio anterior con sus datos. Para volver a él usa la opción 8 desde este computador. No se repetirá la limpieza.")
+	fmt.Println("Mi TV Kit usará el lago y el orden de apps de Home y Go. La ciudad manual y otros ajustes privados del Inicio anterior no se copian.")
+	fmt.Println("Se respetarán las funciones activas del Inicio anterior. El nombre del Wi-Fi usa ubicación aproximada. Los atajos filtran teclas y el enfoque de vinculación puede leer ventanas de Ajustes. Tú confirmas cada vinculación.")
+	fmt.Println("El clima automático comparte la IP pública con ipwho.is y las coordenadas aproximadas con Open-Meteo.")
+	var weather bool
+	if reuse {
+		if !c.yes("¿Reutilizar las preferencias de Mi TV Kit, incluido el clima si ya estaba activo?") {
+			return nil
+		}
+		weather = true
+	} else {
+		weather = c.yes("¿Activar el clima por IP?")
+	}
+	if c.read("Escribe MIGRAR para cambiar el Inicio en "+ip) != "MIGRAR" {
+		return nil
+	}
+	if err = s.migrate(id, path, weather, reuse); err != nil {
+		return err
+	}
+	fmt.Println("Mi TV Kit está en Inicio. Comprueba la casita, Aplicaciones y una pulsación larga de Aplicaciones si utilizas los atajos.")
+	return nil
+}
+
 func main() {
 	c := console{bufio.NewScanner(os.Stdin)}
 	err := c.run()
