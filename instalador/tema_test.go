@@ -1,0 +1,52 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestTemaValidaPerfil(t *testing.T) {
+	data, err := lago.ReadFile("assets/lago/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, weather := range []bool{false, true} {
+		out, err := theme(data, weather)
+		var v map[string]any
+		if err != nil || json.Unmarshal(out, &v) != nil || v["weather_by_ip"] != weather {
+			t.Fatal("no se respetó la preferencia del clima", err)
+		}
+	}
+	for _, pair := range [][2]string{{"com.disney.disneyplus", "com.disney..disneyplus"}, {"com.disney.disneyplus", "com.netflix.ninja"}, {"284:library", "284:otro"}, {"noche.jpg", "../noche.jpg"}, {"show_network_pill", "launch_actions"}} {
+		if _, err := theme(bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1), false); err == nil {
+			t.Errorf("se aceptó un tema no válido con %s", pair[1])
+		}
+	}
+}
+func TestEleccionDePerfil(t *testing.T) {
+	for _, mode := range []string{"1", "2", "3", ""} {
+		o, err := (console{bufio.NewScanner(strings.NewReader("TV Stick Go\n" + mode + "\n"))}).preferences()
+		if (err != nil) != (mode == "") || o.Erase || o.Clean != (mode == "3") || o.Weather != (mode == "3") {
+			t.Fatalf("opciones inesperadas para %s", mode)
+		}
+	}
+}
+func TestBoxSoloLectura(t *testing.T) {
+	data := map[string]string{}
+	for _, q := range checks {
+		if q.ID != resolve && !strings.HasPrefix(q.ID, "getprop ") {
+			t.Fatal("se encontró una orden no permitida")
+		}
+		data[q.ID] = "TV Box"
+	}
+	if err := diagnose(perfilRun(t, data).tv); err != nil {
+		t.Fatal(err)
+	}
+	data[resolve] = "com.google.android.tungsten.setupwraith/.RecoveryActivity"
+	if diagnose(perfilRun(t, data).tv) != errRecovery {
+		t.Fatal("no detectó la pantalla de recuperación")
+	}
+}
