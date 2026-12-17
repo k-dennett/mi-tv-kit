@@ -1,88 +1,432 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Dialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.drawable.ColorDrawable;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/**
- * The panel the remote's Settings button opens when {@code settings_key_panel} is on (HomeKeyService):
- * a few glass rows under the Settings pill, over Home or whatever app is playing. Translucent and in a
- * task of its own, so the app behind keeps running and Back returns to it. Pressing Settings again
- * closes the panel.
- */
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** A transient panel over the current task. Take fresh snapshots only when opened. */
 public final class QuickSettingsActivity extends Activity {
-    @Override
-    protected void attachBaseContext(android.content.Context base) {
-        super.attachBaseContext(LauncherLocale.wrap(base));   // locale
+    private static final String FROM_HOME = "com.gathin.tvhome.PANEL_FROM_HOME";
+    private Map<Integer, Integer> reportedLevels;
+    private boolean reloading;
+    private Dialog devices;
+    private GoBattery batteries;
+    private final Map<BluetoothDevice, Level> levels = new HashMap<>();
+    private List<String> lastNames;
+    private Map<Integer, BluetoothDevice> lastMissing;
+    private long lastRead;
+    private boolean reading, refreshPending;
+    private int snapshot;
+    private TextView btLabel;
+    private InputManager inputs;
+    private boolean linkEvents;
+    private final Runnable refresh = this::readDevices;
+    private final BroadcastReceiver links = new BroadcastReceiver() {
+        @SuppressWarnings("deprecation")
+        @Override public void onReceive(Context c, Intent intent) {
+            BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            if (device == null) levels.clear();
+            else levels.remove(device);
+            changed();
+        }
+    };
+    private final InputManager.InputDeviceListener monitor = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { changed(); }
+        @Override public void onInputDeviceRemoved(int id) { changed(); }
+        @Override public void onInputDeviceChanged(int id) { changed(); }
+    };
+
+    private void invalidateDevices() {
+        ++snapshot;
+        lastNames = null;
+        lastMissing = null;
+        stopBatteries();
+        btLabel.removeCallbacks(refresh);
     }
 
+    private void changed() {
+        if (inputs == null && !linkEvents) return;
+        invalidateDevices();
+        refreshPending = true;
+        btLabel.postDelayed(refresh, 350);
+    }
+
+    static Intent intent(Context context) {
+        // Capture the previous activity before Android pauses Home for this window.
+        return new Intent(context, QuickSettingsActivity.class)
+                .putExtra(FROM_HOME, MainActivity.inFront)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+    }
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(LauncherLocale.wrap(base));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_quick_settings);
-        if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
-            View panel = findViewById(R.id.panel);
-            android.widget.FrameLayout.LayoutParams position =
-                    (android.widget.FrameLayout.LayoutParams) panel.getLayoutParams();
-            position.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
-            int inset = position.getMarginEnd();
-            position.setMarginEnd(0);
-            position.setMargins(inset, position.topMargin, 0, position.bottomMargin);
-            panel.setLayoutParams(position);
-        }
         findViewById(R.id.scrim).setOnClickListener(v -> finish());
-        LinearLayout rows = findViewById(R.id.rows);
-        addRow(rows, R.drawable.ic_settings, R.string.tv_settings, 0, SystemSettings.intent(this, Settings.ACTION_SETTINGS));
-        addRow(rows, R.drawable.ic_picture, R.string.quick_picture, 0, SystemSettings.displayIntent(this));
-        addRow(rows, R.drawable.ic_wifi, R.string.quick_network, 0, SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
-        addRow(rows, R.drawable.ic_apps, R.string.quick_apps, R.string.quick_apps_hint,
-                SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
-        // Through Home, so it rebuilds with the new choices when Launcher settings closes.
-        addRow(rows, R.drawable.ic_home_settings, R.string.launcher_settings, 0,
-                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
-        rows.getChildAt(0).requestFocus();
+        boolean fromHome = state == null && getIntent().getBooleanExtra(FROM_HOME, false);
+        View wifi = button(R.id.controlWifi, R.drawable.ic_wifi, R.string.go_wifi,
+                () -> GoNetwork.showPanel(this, findViewById(R.id.controlWifi)));
+        wifi.setOnLongClickListener(v -> {
+            SystemSettings.openPage(this, Settings.ACTION_WIFI_SETTINGS);
+            return true;
+        });
+        GoNetwork.updateTile(this, wifi);
+        View bt = button(R.id.controlBluetooth, R.drawable.ic_go_bt, R.string.go_bluetooth,
+                this::showDevices);
+        btLabel = bt.findViewById(R.id.status);
+        btLabel.setText(R.string.go_bt_loading);
+        View memory = button(R.id.controlMemory, R.drawable.ic_memory_go,
+                fromHome ? R.string.go_memory : R.string.go_memory_info,
+                () -> MemoryAction.show(this, fromHome, this::showMemory));
+        View storage = button(R.id.controlStorage, R.drawable.ic_go_storage, R.string.go_storage,
+                () -> SystemSettings.openPage(this, Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+        View apps = button(R.id.controlApps, R.drawable.ic_apps, R.string.go_apps,
+                () -> SystemSettings.openPage(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        View updates = button(R.id.controlUpdates, R.drawable.ic_go_updates, R.string.go_updates,
+                () -> SystemSettings.openPlayUpdates(this));
+        View settings = button(R.id.controlSettings, R.drawable.ic_settings, R.string.go_settings,
+                () -> SystemSettings.openPage(this, Settings.ACTION_SETTINGS));
+        View sleep = button(R.id.controlSleep, R.drawable.ic_go_sleep, R.string.go_sleep,
+                () -> GoSleep.show(this, this::updateModes));
+        View cinema = button(R.id.controlCinema, R.drawable.ic_go_cinema, R.string.go_cinema,
+                () -> {
+                    GoCinema.cycle(this);
+                    updateModes();
+                    Toast.makeText(this, "Modo cine · " + GoCinema.status(this), Toast.LENGTH_SHORT).show();
+                });
+        updateModes();
+        sleep.setNextFocusRightId(cinema.getId());
+        cinema.setNextFocusLeftId(sleep.getId());
+        settings.setNextFocusDownId(sleep.getId());
+        for (View item : new View[]{sleep, cinema}) {
+            item.setNextFocusUpId(settings.getId());
+            item.setOnFocusChangeListener((v, focused) -> {
+                if (focused) settings.setNextFocusDownId(v.getId());
+            });
+        }
+        wifi.setNextFocusRightId(bt.getId());
+        bt.setNextFocusLeftId(wifi.getId());
+        for (View tile : new View[]{wifi, bt}) {
+            tile.setNextFocusDownId(memory.getId());
+            tile.setOnFocusChangeListener((v, focused) -> {
+                if (focused) memory.setNextFocusUpId(v.getId());
+            });
+        }
+        View[] rows = {memory,storage,apps,updates,settings};
+        for (int i = 1; i < rows.length; ++i) {
+            rows[i-1].setNextFocusDownId(rows[i].getId());
+            rows[i].setNextFocusUpId(rows[i-1].getId());
+        }
+        wifi.requestFocus();
+        // No polling. Only watch hot-plug events while the control panel is visible.
+        inputs = getSystemService(InputManager.class);
+        if (inputs != null) inputs.registerInputDeviceListener(monitor, null);
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P) {
+            IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED);
+            filter.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+            filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+            filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+            filter.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
+            try {
+                registerReceiver(links, filter);
+                linkEvents = true;
+            } catch (SecurityException ignored) { /* Manual refresh remains available. */ }
+        }
+        readDevices();
+        showMemory(-1);
+        showStorage(storage);
     }
 
-    /** Settings pressed again while the panel is up. */
+    private static void value(View row, String text) {
+        TextView status = row.findViewById(R.id.status);
+        status.setText(text);
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void updateModes() {
+        View timer = findViewById(R.id.controlSleep);
+        View cinema = findViewById(R.id.controlCinema);
+        String time = GoSleep.status(this);
+        value(timer, time);
+        value(cinema, GoCinema.status(this));
+        ((ImageView) timer.findViewById(R.id.icon)).setColorFilter(
+                time.equals(getString(R.string.go_sleep_off)) ? 0xFF879DB7 : 0xFF3291FF);
+        ((ImageView) cinema.findViewById(R.id.icon)).setColorFilter(
+                GoCinema.activeNow(this) ? 0xFF8D82FD : 0xFF879DB7);
+    }
+
+    private void showMemory(long free) {
+        if (isFinishing() || isDestroyed()) return;
+        if (free < 0) {
+            try {
+                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+                getSystemService(ActivityManager.class).getMemoryInfo(info);
+                free = info.availMem >> 20;
+            } catch (RuntimeException ignored) { }
+        }
+        value(findViewById(R.id.controlMemory), free < 0 ? "Sin lectura" : free + " MB libres");
+    }
+
+    private void showStorage(View storage) {
+        try {
+            StatFs data = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+            value(storage, String.format(new Locale("es"), "%.1f GB libres",
+                    data.getAvailableBytes() / 1_000_000_000d));
+        } catch (RuntimeException ignored) { }
+    }
+
+    private static final class Level {
+        final int percent;
+        final long time = SystemClock.elapsedRealtime();
+        Level(int percent) { this.percent = percent; }
+    }
+
+    private void readDevices() {
+        refreshPending = false;
+        if (reading) return; // A stale completion starts the replacement after the debounce.
+        reading = true;
+        int token = snapshot;
+        GoBluetooth.readForPanel(this, (names, missing, reported) -> {
+            reading = false;
+            if (isFinishing() || isDestroyed()) return;
+            if (token != snapshot) {
+                if (!refreshPending) readDevices();
+                return;
+            }
+            lastRead = SystemClock.elapsedRealtime();
+            lastNames = names;
+            lastMissing = missing;
+            reportedLevels = reported;
+            lowNotice(names, reported);
+            acknowledgeRefresh();
+            if (devices != null && devices.isShowing()) showLevels();
+        });
+    }
+
+    private void showLevels() {
+        Dialog dialog = devices;
+        TextView list = dialog.findViewById(R.id.goDeviceNames);
+        List<String> names = new ArrayList<>(lastNames);
+        Map<Integer, Integer> percentages = new HashMap<>(reportedLevels);
+        Map<Integer, BluetoothDevice> needed = new LinkedHashMap<>();
+        // Rows can move when an unrelated accessory connects. Keep only live BLE fallback values.
+        levels.keySet().retainAll(lastMissing.values());
+        long now = SystemClock.elapsedRealtime();
+        lastMissing.forEach((row, device) -> {
+            Level saved = levels.get(device);
+            if (saved != null && now - saved.time < 60_000) {
+                names.set(row, GoBluetooth.withLevel(names.get(row), saved.percent));
+                percentages.put(row, saved.percent);
+            } else needed.put(row, device);
+        });
+        lowNotice(names, percentages);
+        render(list, annotated(names, percentages), true);
+        if (needed.isEmpty()) return;
+        int token = snapshot;
+        batteries = new GoBattery(this, needed, (row, level) -> {
+            if (token != snapshot || devices != dialog || !dialog.isShowing()) return;
+            levels.put(needed.get(row), new Level(level));
+            names.set(row, GoBluetooth.withLevel(names.get(row), level));
+            percentages.put(row, level);
+            lowNotice(names, percentages);
+            render(list, annotated(names, percentages), false);
+        });
+        batteries.start();
+    }
+
+    private static void render(TextView list, List<String> names, boolean resetScroll) {
+        String label = names.isEmpty() ? "Sin dispositivos conectados" : android.text.TextUtils.join("\n", names);
+        if (label.contentEquals(list.getText())) return;
+        list.setText(label);
+        if (resetScroll) ((View) list.getParent()).scrollTo(0, 0);
+    }
+
+    private void stopBatteries() {
+        if (batteries != null) batteries.cancel();
+        batteries = null;
+    }
+
+    private String summary(List<String> names) {
+        if (names.isEmpty()) return getString(R.string.go_bt_empty);
+        if (names.size() == 1) return names.get(0);
+        return names.size() + " conectados";
+    }
+
+    private static List<String> annotated(List<String> names, Map<Integer, Integer> levels) {
+        List<String> result = new ArrayList<>(names);
+        levels.forEach((row, percent) -> {
+            if (GoBluetooth.low(percent)) result.set(row, names.get(row) + " · Batería baja");
+        });
+        return result;
+    }
+
+    private void lowNotice(List<String> names, Map<Integer, Integer> levels) {
+        int low = 101;
+        for (int n : levels.values()) if (GoBluetooth.low(n)) low = Math.min(low, n);
+        ImageView icon = findViewById(R.id.controlBluetooth).findViewById(R.id.icon);
+        if (low <= 20) {
+            icon.setColorFilter(0xFFFFA32B);
+            btLabel.setText("Batería baja · " + low + " %");
+        } else {
+            icon.clearColorFilter();
+            btLabel.setText(summary(names));
+        }
+        if (devices != null && devices.isShowing()) {
+            TextView header = devices.findViewById(R.id.goDeviceStatus);
+            header.setTextColor(low <= 20 ? 0xFFFFBB65 : 0xFFB7C6D9);
+            if (low <= 20) header.setText("Batería baja · " + low + " %");
+            else header.setText(R.string.go_bt_detected);
+        }
+    }
+
+    private void acknowledgeRefresh() {
+        if (!reloading || devices == null || !devices.isShowing()) return;
+        reloading = false;
+        TextView button = devices.findViewById(R.id.goReloadDevices);
+        button.setText("✓ Lista actualizada");
+        button.removeCallbacks(resetRefresh);
+        button.postDelayed(resetRefresh, 1300);
+    }
+    private final Runnable resetRefresh = () -> {
+        if (devices != null && !reloading)
+            ((TextView) devices.findViewById(R.id.goReloadDevices)).setText(R.string.go_bt_reload);
+    };
+
+    private void showDevices() {
+        if (devices != null) return;
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(R.layout.go_devices);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(0));
+            w.setDimAmount(0.55f);
+            w.setGravity(Gravity.CENTER);
+            w.setLayout(Math.round(410 * getResources().getDisplayMetrics().density),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        d.setOnDismissListener(v -> {
+            if (devices == d) {
+                d.findViewById(R.id.goReloadDevices).removeCallbacks(resetRefresh);
+                reloading = false;
+                devices = null;
+                stopBatteries();
+                levels.clear();
+            }
+        });
+        TextView reload = d.findViewById(R.id.goReloadDevices);
+        GoFeedback.bind(reload);
+        GoFeedback.bind(d.findViewById(R.id.goAddDevice));
+        reload.setOnClickListener(v -> {
+            if (reloading) return;
+            reloading = true;
+            reload.setText("Actualizando…");
+            ((TextView) d.findViewById(R.id.goDeviceNames)).setText(R.string.go_bt_loading);
+            levels.clear();
+            invalidateDevices();
+            readDevices();
+        });
+        d.findViewById(R.id.goAddDevice).setOnClickListener(v -> {
+            d.dismiss();
+            openAccessories();
+        });
+        devices = d;
+        d.show();
+        reload.requestFocus();
+        if (reading || refreshPending) return;
+        if (lastNames != null && SystemClock.elapsedRealtime() - lastRead < 5_000) showLevels();
+        else readDevices();
+    }
+
+    private void openAccessories() {
+        Intent add = new Intent("com.google.android.intent.action.CONNECT_INPUT")
+                .setPackage("com.android.tv.settings");
+        Intent standard = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+        if (add.resolveActivity(getPackageManager()) != null) open(add);
+        else if (standard.resolveActivity(getPackageManager()) != null) open(standard);
+        else {
+            SystemSettings.openPage(this, Settings.ACTION_SETTINGS);
+            Toast.makeText(this, R.string.go_bt_hint, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void open(Intent intent) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private View button(int id, int icon, int title, Runnable action) {
+        View row = findViewById(id);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
+        ((TextView) row.findViewById(R.id.title)).setText(title);
+        GoFeedback.bind(row);
+        row.setOnClickListener(v -> action.run());
+        return row;
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         finish();
     }
 
-    /** Anything else taking the screen (Home, an app, a screensaver) closes the panel. */
     @Override
     @SuppressWarnings("deprecation")
     protected void onPause() {
+        invalidateDevices();
+        levels.clear();
+        if (inputs != null) {
+            inputs.unregisterInputDeviceListener(monitor);
+            inputs = null;
+        }
+        if (linkEvents) {
+            unregisterReceiver(links);
+            linkEvents = false;
+        }
+        if (devices != null) devices.dismiss();
+        reportedLevels = null;
+        GoNetwork.dismiss(this);
+        GoSleep.dismiss();
+        MemoryAction.dismiss();
         super.onPause();
-        finish();
+        if (!isFinishing()) finish();
         overridePendingTransition(0, 0);
-    }
-
-    private void addRow(LinearLayout rows, int icon, int title, int status, Intent target) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        TextView hint = row.findViewById(R.id.status);
-        if (status != 0) hint.setText(status);
-        else hint.setVisibility(View.GONE);
-        row.setOnClickListener(v -> {
-            try {
-                startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
-            }
-            finish();
-        });
-        rows.addView(row);
     }
 }

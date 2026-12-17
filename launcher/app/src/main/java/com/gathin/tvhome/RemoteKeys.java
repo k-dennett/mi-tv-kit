@@ -428,8 +428,11 @@ final class RemoteKeys {
                 start(ctx, SystemSettings.intent(ctx, Settings.ACTION_WIFI_SETTINGS));
                 break;
             case "library":
-                // Home with the App library open on top; Home does nothing when app_library is off.
-                start(ctx, new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_APP_LIBRARY));
+                // A separate panel lets Back resume the current app without going through Home.
+                if (!start(ctx, new Intent(ctx, LibraryPanelActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))) {
+                    start(ctx, new Intent(ctx, MainActivity.class).setAction(MainActivity.ACTION_APP_LIBRARY));
+                }
                 break;
             default:
                 break;   // "ignore", or "sleep" below Android 9: consumed, nothing to do
@@ -509,6 +512,10 @@ final class RemoteKeys {
         }
         ComponentName activity = isActivity(pkg) ? ComponentName.unflattenFromString(pkg) : null;
         if (activity != null) {
+            if (activity.equals(new ComponentName(ctx, QuickSettingsActivity.class))) {
+                start(ctx, QuickSettingsActivity.intent(ctx));
+                return;
+            }
             try {
                 ctx.startActivity(new Intent().setComponent(activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (ActivityNotFoundException | SecurityException ignored) {

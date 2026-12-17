@@ -299,6 +299,8 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:baselineAligned="true">
+                    <include layout="@layout/go_weather" />
+
                         <TextClock
                             android:id="@+id/ampm"
                             android:layout_width="wrap_content"
@@ -322,8 +324,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="6dp"
-                            android:format12Hour="h:mm"
-                            android:format24Hour="HH:mm"
+                            android:format12Hour="h:mm:ss"
+                            android:format24Hour="HH:mm:ss"
                             android:textColor="#FFFFFFFF"
                             android:textSize="52sp"
                             android:fontFamily="@string/font_light"

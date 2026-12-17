@@ -1,12 +1,16 @@
 package com.gathin.tvhome;
 
+import android.app.Activity;
 import android.content.ComponentName;
+import android.content.ActivityNotFoundException;
+import android.widget.Toast;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 
 /** The standard settings intent, or, when nothing usable answers it, the first vendor settings entry
@@ -14,6 +18,49 @@ import android.provider.Settings;
  *  AOSP TV settings app's main screen where it is installed. */
 final class SystemSettings {
     private SystemSettings() {}
+
+    /** Open a fresh page above the caller on TV Stick Go. Launching with NEW_TASK can
+     * bring back a whole stack of old Settings pages. Do not clear another app's task. */
+    static void openPage(Activity caller, String action) {
+        Intent page = intent(caller, action);
+        try {
+            ResolveInfo match = caller.getPackageManager().resolveActivity(page, PackageManager.MATCH_DEFAULT_ONLY);
+            ActivityInfo info = match == null ? null : match.activityInfo;
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P && info != null && info.exported
+                    && info.launchMode == ActivityInfo.LAUNCH_MULTIPLE
+                    && "com.android.tv.settings".equals(info.packageName)) {
+                page.setClassName(info.packageName, info.name);
+            } else {
+                page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            caller.startActivity(page);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            Toast.makeText(caller, R.string.not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Both buttons open the same management page. No automatic downloads. */
+    static void openPlayUpdates(Context context) {
+        final String play = "com.android.vending";
+        try {
+            context.startActivity(new Intent("com.google.android.finsky.VIEW_MY_DOWNLOADS")
+                    .setPackage(play).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            // Some versions of Google Play only provide the regular TV entry point.
+        }
+        Intent fallback = OpenOnStart.intent(context.getPackageManager(), play);
+        if (fallback != null) {
+            try {
+                context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                Toast.makeText(context, R.string.go_play_hint, Toast.LENGTH_LONG).show();
+                return;
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                // The store might have been disabled or replaced.
+            }
+        }
+        Toast.makeText(context, R.string.go_play_missing, Toast.LENGTH_SHORT).show();
+    }
 
     static Intent intent(Context context, String action) {
         PackageManager pm = context.getPackageManager();

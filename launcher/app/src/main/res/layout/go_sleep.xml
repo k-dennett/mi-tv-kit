@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="22dp" android:gravity="center"
+    android:background="@drawable/go_control_surface">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/go_sleep_title" android:gravity="center"
+        android:textSize="21sp" android:textColor="#FFFFFF" android:fontFamily="@string/font_medium" />
+    <TextView android:id="@+id/goSleepState" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="5dp"
+        android:textSize="16sp" android:textColor="#C3DBFF" android:fontFamily="@string/font_medium" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/go_sleep_info" android:gravity="center" android:layout_marginVertical="8dp"
+        android:textSize="14sp" android:textColor="#B7C6D9" android:fontFamily="@string/font_regular" />
+    <TextView android:id="@+id/goSleep15" style="@style/GoSleepOption" />
+    <TextView android:id="@+id/goSleep30" style="@style/GoSleepOption" />
+    <TextView android:id="@+id/goSleep60" style="@style/GoSleepOption" />
+    <TextView android:id="@+id/goSleep90" style="@style/GoSleepOption" />
+    <TextView android:id="@+id/goSleepCancel" style="@style/GoSleepOption"
+        android:text="@string/go_sleep_cancel" android:visibility="gone" />
+</LinearLayout>

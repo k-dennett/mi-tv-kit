@@ -12,11 +12,12 @@ import java.util.Set;
  * wallpaper_moods: which group of a rotating wallpaper collection fits the time of day. Morning from sunrise to noon,
  * evening until half an hour after sunset, night the rest. The sun is the one at config.xml's latitude and longitude,
  * worked out offline by {@link Sun} as the sky does, or 07:00 and 18:30 without a place. A group that is missing, or
- * has none of the collection's pictures, falls back to the whole collection.
+ * has none of the collection's pictures, falls back to the whole collection. An optional daylight group
+ * covers the daytime between 10:00 and 17:00 in four-part themes.
  */
 final class WallpaperMood {
-    static final String MORNING = "morning", EVENING = "evening", NIGHT = "night";
-    static final String[] ALL = {MORNING, EVENING, NIGHT};
+    static final String MORNING = "morning", DAYLIGHT = "daylight", EVENING = "evening", NIGHT = "night";
+    static final String[] ALL = {MORNING, DAYLIGHT, EVENING, NIGHT};
     /** Sunrise and sunset in minutes of the day, without a place (or where the sun does not rise or set that day). */
     static final int DEFAULT_SUNRISE = 7 * 60, DEFAULT_SUNSET = 18 * 60 + 30;
     private static final int NOON = 12 * 60;
@@ -44,6 +45,15 @@ final class WallpaperMood {
             // not a number: the defaults
         }
         return times != null ? times : new int[]{DEFAULT_SUNRISE, DEFAULT_SUNSET};
+    }
+
+    /** Four-part themes split the existing daylight hours, keeping the same sunrise and dusk. */
+    static List<File> select(List<File> all, Map<String, Set<String>> groups, int minute, int[] sun) {
+        String mood = timeOfDay(minute, sun[0], sun[1]);
+        if (minute >= 10 * 60 && minute < 17 * 60 && !NIGHT.equals(mood) && groups.containsKey(DAYLIGHT)) {
+            mood = DAYLIGHT;
+        }
+        return select(all, groups, mood);
     }
 
     /** The pictures in the mood's group, in the collection's order; all of them when the group has none. */

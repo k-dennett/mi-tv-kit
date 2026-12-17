@@ -28,12 +28,13 @@
             <TextClock
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:format12Hour="h:mm"
-                android:format24Hour="HH:mm"
+                android:format12Hour="h:mm:ss"
+                android:format24Hour="HH:mm:ss"
                 android:textColor="#E6FFFFFF"
                 android:textSize="120sp"
                 android:fontFamily="@string/font_extralight"
                 android:letterSpacing="-0.04"
+                android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false" />
 
             <TextClock
@@ -61,5 +62,26 @@
             android:fontFamily="@string/font_regular"
             android:letterSpacing="0.14"
             android:textAllCaps="true" />
+
+        <!-- Part of the same moving group as the time and date. -->
+        <TextView
+            android:id="@+id/dreamWeather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="9dp"
+            android:gravity="center_vertical"
+            android:drawablePadding="9dp"
+            android:fontFamily="@string/font_regular"
+            android:includeFontPadding="false"
+            android:textSize="21sp"
+            android:textColor="#FFFFFFFF"
+            android:alpha="0.65"
+            android:letterSpacing="0.025"
+            android:focusable="false"
+            android:maxWidth="445dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

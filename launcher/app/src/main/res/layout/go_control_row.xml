@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="44dp"
+    android:layout_margin="3dp" android:gravity="center_vertical" android:orientation="horizontal"
+    android:paddingStart="16dp" android:paddingEnd="13dp" android:focusable="true"
+    android:clickable="true" android:background="@drawable/go_control_focus">
+    <ImageView android:id="@+id/icon" android:layout_width="21dp" android:layout_height="21dp"
+        android:tint="@drawable/pill_text" android:duplicateParentState="true" android:contentDescription="@null"/>
+    <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:layout_marginStart="13dp" android:textColor="@drawable/pill_text"
+        android:duplicateParentState="true" android:textSize="15sp" android:fontFamily="@string/font_medium"
+        android:singleLine="true" android:ellipsize="end"/>
+    <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp" android:textColor="@drawable/pill_text" android:duplicateParentState="true"
+        android:alpha="0.74" android:fontFamily="@string/font_regular" android:textSize="12sp"
+        android:visibility="gone" android:singleLine="true" />
+    <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_go_forward"
+        android:tint="@drawable/pill_text" android:duplicateParentState="true" android:alpha="0.65" android:contentDescription="@null"/>
+</LinearLayout>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="18dp" android:gravity="center"
+    android:background="@drawable/go_control_surface">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/go_bluetooth" android:gravity="center"
+        android:textSize="21sp" android:textColor="#FFFFFF" android:fontFamily="@string/font_medium" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:id="@+id/goDeviceStatus" android:text="@string/go_bt_detected" android:gravity="center" android:layout_marginTop="6dp"
+        android:textSize="14sp" android:textColor="#B7C6D9" android:fontFamily="@string/font_regular" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="150dp"
+        android:layout_marginVertical="6dp" android:fillViewport="true" android:scrollbars="vertical">
+        <TextView android:id="@+id/goDeviceNames" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/go_bt_loading"
+            android:textSize="17sp" android:lineSpacingExtra="5dp" android:textColor="#FFFFFF"
+            android:fontFamily="@string/font_medium" android:gravity="center" />
+    </ScrollView>
+    <TextView android:id="@+id/goReloadDevices" style="@style/TopButton"
+        android:layout_marginStart="0dp" android:layout_width="match_parent"
+        android:gravity="center" android:text="@string/go_bt_reload"/>
+    <TextView android:id="@+id/goAddDevice" style="@style/TopButton"
+        android:layout_marginTop="8dp" android:layout_marginStart="0dp"
+        android:layout_width="match_parent" android:gravity="center" android:text="@string/go_add_device"/>
+</LinearLayout>

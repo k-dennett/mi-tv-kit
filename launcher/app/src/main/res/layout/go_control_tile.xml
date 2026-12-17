@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp" android:layout_height="94dp" android:layout_weight="1"
+    android:layout_margin="3dp" android:orientation="vertical" android:gravity="center"
+    android:focusable="true" android:clickable="true" android:background="@drawable/go_control_focus">
+    <ImageView android:id="@+id/icon" android:layout_width="26dp" android:layout_height="26dp"
+        android:tint="#498CFF" android:contentDescription="@null"/>
+    <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textColor="@drawable/pill_text" android:duplicateParentState="true"
+        android:fontFamily="@string/font_medium" android:textSize="16sp" android:singleLine="true"/>
+    <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@drawable/pill_text" android:duplicateParentState="true" android:alpha="0.76"
+        android:fontFamily="@string/font_regular" android:textSize="12sp" android:singleLine="true" android:ellipsize="end"
+        android:maxWidth="134dp" android:gravity="center"/>
+</LinearLayout>

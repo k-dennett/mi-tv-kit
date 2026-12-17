@@ -1,0 +1,26 @@
+<resources>
+    <string name="go_controls" translatable="false">Centro de control</string>
+    <string name="go_sleep" translatable="false">Temporizador</string>
+    <string name="go_cinema" translatable="false">Modo cine</string>
+    <string name="go_wifi" translatable="false">Wi-Fi</string>
+    <string name="go_bluetooth" translatable="false">Bluetooth</string>
+    <string name="go_add_device" translatable="false">Añadir accesorio</string>
+    <string name="go_wifi_ok" translatable="false">Conectado</string>
+    <string name="go_wifi_limited" translatable="false">Sin Internet</string>
+    <string name="go_wifi_choose" translatable="false">Elegir red</string>
+    <string name="go_apps" translatable="false">Aplicaciones</string>
+    <string name="go_updates" translatable="false">Actualizaciones</string>
+    <string name="go_settings" translatable="false">Ajustes del dispositivo</string>
+    <string name="go_bt_hint" translatable="false">En Ajustes, abre Controles remotos y accesorios</string>
+    <string name="go_play_hint" translatable="false">Google Play → Perfil → Administrar apps y juegos</string>
+    <string name="go_play_missing" translatable="false">Google Play no está disponible</string>
+    <string name="go_memory" translatable="false">Liberar memoria</string>
+    <string name="go_memory_info" translatable="false">Memoria RAM</string>
+    <string name="go_storage" translatable="false">Almacenamiento</string>
+    <string name="go_bt_loading" translatable="false">Consultando…</string>
+    <string name="go_bt_empty" translatable="false">Ver dispositivos</string>
+    <string name="go_bt_detected" translatable="false">Dispositivos conectados</string>
+    <string name="go_bt_reload" translatable="false">Actualizar lista</string>
+    <string name="go_focus_title" translatable="false">Foco de vinculación Bluetooth</string>
+    <string name="go_focus_description" translatable="false">Este servicio puede consultar el contenido de las ventanas. Solo busca los botones del diálogo de vinculación de Android TV para seleccionar Vincular. Tú confirmas con OK. Puedes desactivarlo sin perder los atajos de Aplicaciones.</string>
+</resources>

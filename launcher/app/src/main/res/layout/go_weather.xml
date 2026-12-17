@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/goWeather"
+    android:layout_width="wrap_content" android:layout_height="54dp"
+    android:layout_marginStart="11dp" android:layout_gravity="center_vertical"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingHorizontal="12dp" android:background="@drawable/weather_focus"
+    android:focusable="true" android:clickable="true"
+    android:baselineAligned="false" android:nextFocusDown="@+id/grid">
+    <ImageView android:id="@+id/goSky" android:layout_width="30dp" android:layout_height="30dp"
+        android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/goTemp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="7dp" android:fontFamily="@string/font_light" android:textSize="28sp"
+        android:textColor="#FFFFFFFF" android:includeFontPadding="false"/>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="11dp" android:orientation="vertical">
+        <TextView android:id="@+id/goCity" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="@string/font_medium" android:textSize="15sp" android:singleLine="true"
+            android:ellipsize="end" android:maxWidth="180dp" android:textColor="#FFFFFFFF"/>
+        <TextView android:id="@+id/goCondition" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="@string/font_regular" android:textSize="13sp"
+            android:singleLine="true" android:maxWidth="180dp" android:textColor="#D9FFFFFF"/>
+    </LinearLayout>
+</LinearLayout>

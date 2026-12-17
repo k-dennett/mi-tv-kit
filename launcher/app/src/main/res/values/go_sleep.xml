@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="go_sleep_title" translatable="false">Temporizador de reposo</string>
+    <string name="go_sleep_off" translatable="false">Desactivado</string>
+    <string name="go_sleep_at" translatable="false">A las %1$s</string>
+    <string name="go_sleep_info" translatable="false">El Stick entrará en reposo aunque estés viendo un vídeo.</string>
+    <string name="go_sleep_minutes" translatable="false">%1$d minutos</string>
+    <string name="go_sleep_cancel" translatable="false">Cancelar temporizador</string>
+    <string name="go_sleep_canceled" translatable="false">Temporizador cancelado</string>
+    <string name="go_sleep_confirm" translatable="false">Reposo programado para las %1$s</string>
+    <string name="go_sleep_error" translatable="false">No se pudo programar el reposo.</string>
+    <string name="go_sleep_missed" translatable="false">No se pudo activar el reposo. Revisa el servicio de atajos en Accesibilidad.</string>
+    <style name="GoSleepOption" parent="TopButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginStart">0dp</item>
+    </style>
+</resources>

@@ -212,6 +212,10 @@ final class AppLibraryDialog {
     /** Packages with a leanback entry, from the last refresh. */
     private final java.util.Set<String> tvPackages = new java.util.HashSet<>();
 
+    boolean hasTvEntry(String pkg) {
+        return tvPackages.contains(pkg);
+    }
+
     void refresh() {
         load(false);
     }
@@ -583,6 +587,7 @@ final class AppLibraryDialog {
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
         row.setOnClickListener(v -> action.run());
+        GoFeedback.bind(row, 13f);
         rows.addView(row);
         row.setOnKeyListener((v, key, event) -> {
             int index = rows.indexOfChild(v);
@@ -616,6 +621,7 @@ final class AppLibraryDialog {
             row.setPadding(dp(10), dp(12), dp(10), dp(10));
             row.setFocusableInTouchMode(true);
             row.setClickable(true);
+            GoFeedback.bind(row, 18f);
             LinearLayout content = new LinearLayout(activity);
             content.setOrientation(LinearLayout.VERTICAL);
             content.setGravity(Gravity.CENTER_HORIZONTAL);

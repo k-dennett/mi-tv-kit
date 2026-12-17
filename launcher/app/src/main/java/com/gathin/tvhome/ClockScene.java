@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.io.File;
 import java.time.LocalDateTime;
@@ -43,6 +44,7 @@ final class ClockScene {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private final View content;
+    private final TextView weather;
     private final ClockRefresh clockRefresh;
     private final ImageView ambient;
     private final GradientDrawable glow;
@@ -71,6 +73,8 @@ final class ClockScene {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            // Recheck freshness before fading, using the existing once-per-minute tick.
+            GoWeather.updateClock(weather);
             moveClock();
             shiftGlow();
             advanceWallpaper();
@@ -81,6 +85,7 @@ final class ClockScene {
     /** root is the inflated dream_clock layout. */
     ClockScene(View root) {
         content = root.findViewById(R.id.dreamContent);
+        weather = content.findViewById(R.id.dreamWeather);
         clockRefresh = new ClockRefresh(content);
         ambient = root.findViewById(R.id.dreamAmbient);
         glow = new GradientDrawable();
@@ -93,6 +98,7 @@ final class ClockScene {
     }
 
     void start() {
+        GoWeather.updateClock(weather);
         content.setAlpha(0f);
         content.post(() -> {
             placeClock();
@@ -227,8 +233,7 @@ final class ClockScene {
         if (moods.isEmpty()) return rotation;
         LocalDateTime now = LocalDateTime.now();
         int[] sun = WallpaperMood.sun(now.toLocalDate(), latitude, longitude, ZoneId.systemDefault());
-        return WallpaperMood.select(rotation, moods,
-                WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
+        return WallpaperMood.select(rotation, moods, now.getHour() * 60 + now.getMinute(), sun);
     }
 
     private void moveClock() {

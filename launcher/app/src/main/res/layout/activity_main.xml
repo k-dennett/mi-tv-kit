@@ -228,8 +228,8 @@
                         android:id="@+id/clock"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:format12Hour="h:mm"
-                        android:format24Hour="HH:mm"
+                        android:format12Hour="h:mm:ss"
+                        android:format24Hour="HH:mm:ss"
                         android:textColor="#FFFFFFFF"
                         android:textSize="52sp"
                         android:fontFamily="@string/font_light"
@@ -251,6 +251,8 @@
                         android:fontFamily="@string/font_medium"
                         android:letterSpacing="0.08"
                         android:textAllCaps="true" />
+
+                    <include layout="@layout/go_weather" />
 
                     <View
                         android:id="@+id/clockDivider"

@@ -7,23 +7,17 @@ android {
     compileSdk 34
 
     defaultConfig {
-        // Opt-in identity for firmware with a package-name HOME allowlist.
-        // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
-        // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
-        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')
+        applicationId 'app.mitvkit.home'
         minSdk 26
         targetSdk 34
-        versionCode 16
-        versionName '3.7'
-        // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
-        manifestPlaceholders = [
-            bootListing: providers.gradleProperty('bootListing').getOrElse('false'),
-            // On Xiaomi MFTP0 (Android 9) PowerManagerService's STR handler force-stops every
-            // process whose name has no colon. Running the launcher in a private ":home" process
-            // makes canBeKilledBySTR return false, so it survives standby (#1434).
-            // Default: the applicationId (system default, a no-op); override with :home for MFTP0.
-            launcherProcessName: providers.gradleProperty('launcherProcessName').getOrElse(providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')),
-        ]
+        versionCode 1
+        versionName '0.1.0'
+        // CleanYourTV #4994. Explicit opt-in for MFTP0 test builds only.
+        def processName = providers.gradleProperty('launcherProcessName').getOrElse(applicationId)
+        if (processName != applicationId && processName != ':home') {
+            throw new GradleException("Solo se admite el proceso propio o :home")
+        }
+        manifestPlaceholders = [launcherProcessName: processName]
     }
 
     buildTypes {
@@ -32,8 +26,10 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Sideloaded over ADB, never published: sign with the debug key so it installs over a debug build.
-            signingConfig signingConfigs.debug
+            // Public builds are unsigned until the maintainer signs them outside the repository.
+            if (providers.gradleProperty('localPilot').orNull == 'true') {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 

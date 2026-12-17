@@ -102,8 +102,17 @@ public class HomeKeyService extends AccessibilityService {
     private boolean steppingOut;
     /** The bound helper, so the opt-in broadcast can arm it without waiting for a new connection. */
     static HomeKeyService running;
-    /** true: Restart row opens com.android.tv.settings About page instead of GLOBAL_ACTION_POWER_DIALOG (#4932). */
-    static boolean powerMenuViaSettings;
+    private boolean powerMenuViaSettings;
+
+    static boolean sleepNow() {
+        HomeKeyService service = running;
+        if (service == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false;
+        try {
+            return service.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -198,8 +207,11 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     private void loadConfig() {
+        // Credentials and timer state are available here, including after direct boot.
+        GoSleep.restore(this);
         // Keycodes and the panel choice can also come from a theme; theme.sh restarts this service.
         Config config = Config.load(this);
+        powerMenuViaSettings = config.powerMenuViaSettings;
         // restore_key_services: note that this helper runs, so Home can put it back after a force stop. Here, not
         // in onServiceConnected: the note is in credential-protected storage too, readable only after the unlock.
         repairRecord = config.restoreKeyServices;
@@ -288,6 +300,7 @@ public class HomeKeyService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) GoPairingFocus.userNavigated();
         // power_on_home: the first key after power-on hands the TV to the user (power and wake keys don't count).
         if (powerOnUntil != 0 && event.getAction() == KeyEvent.ACTION_DOWN
                 && event.getKeyCode() != KeyEvent.KEYCODE_POWER && event.getKeyCode() != KeyEvent.KEYCODE_WAKEUP) {
@@ -313,7 +326,7 @@ public class HomeKeyService extends AccessibilityService {
             RemoteKeys.handle(this, event, null, hold);
             boolean held = hold != null && event.getEventTime() - event.getDownTime() >= RemoteKeys.HOLD_MS;
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && !held) {
-                Intent open = settingsPanel ? new Intent(this, QuickSettingsActivity.class)
+                Intent open = settingsPanel ? QuickSettingsActivity.intent(this)
                         : SystemSettings.intent(this, Settings.ACTION_SETTINGS);
                 // settings_key_clear_task: on MediaTek boards KEYCODE_SETTINGS is also a global key that opens Display &
                 // Sound in the Settings task before this helper sees it; cleared, Back from Settings goes Home, not there.
@@ -526,22 +539,25 @@ public class HomeKeyService extends AccessibilityService {
         return running != null;
     }
 
-    /** The system power menu (Restart, and Power off where the firmware has it); the TV asks before it acts.
-     *  On firmware where GLOBAL_ACTION_POWER_DIALOG crashes SystemUI (e.g. SHIELD Android TV 11, #4932),
-     *  power_menu_via_settings opens com.android.tv.settings About page instead. */
+    /** The system power menu (Restart, and Power off where the firmware has it); the TV asks before it acts. */
     static void openPowerMenu() {
         HomeKeyService service = running;
         if (service == null) return;
-        if (powerMenuViaSettings) {
-            try {
-                service.startActivity(new Intent()
-                        .setClassName("com.android.tv.settings", "com.android.tv.settings.about.AboutActivity")
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (ActivityNotFoundException ignored) {
-                service.performGlobalAction(GLOBAL_ACTION_POWER_DIALOG);
-            }
-        } else {
+        if (!service.powerMenuViaSettings) {
             service.performGlobalAction(GLOBAL_ACTION_POWER_DIALOG);
+            return;
+        }
+        // CleanYourTV #4984. Opt-in for firmware where the system power dialog can crash.
+        try {
+            service.startActivity(new Intent()
+                    .setClassName("com.android.tv.settings", "com.android.tv.settings.about.AboutActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            try {
+                service.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (ActivityNotFoundException | SecurityException missing) {
+                Toast.makeText(service, R.string.settings, Toast.LENGTH_SHORT).show();
+            }
         }
     }
 

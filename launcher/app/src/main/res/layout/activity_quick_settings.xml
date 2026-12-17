@@ -1,28 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quick settings opened by the remote's Settings button: the Inputs dropdown's glass panel, placed
-     under the Settings pill so it lines up on Home and sits top right over any app. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scrim"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
+    android:id="@+id/scrim" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#46000000">
     <LinearLayout
-        android:id="@+id/panel"
-        android:layout_width="wrap_content"
-        android:minWidth="220dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="105dp"
-        android:layout_marginEnd="56dp"
-        android:orientation="vertical"
-        android:background="@drawable/glass_panel"
-        android:padding="6dp"
-        android:elevation="12dp">
-
-        <LinearLayout
-            android:id="@+id/rows"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+        android:id="@+id/panel" android:layout_width="342dp" android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end" android:layout_marginEnd="40dp"
+        android:orientation="vertical" android:background="@drawable/go_control_surface"
+        android:padding="11dp" android:elevation="12dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:layout_marginTop="7dp" android:layout_marginBottom="11dp"
+            android:text="@string/go_controls" android:textColor="#FFFFFF" android:textSize="21sp"
+            android:fontFamily="@string/font_medium" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginBottom="4dp">
+            <include android:id="@+id/controlWifi" layout="@layout/go_control_tile"/>
+            <include android:id="@+id/controlBluetooth" layout="@layout/go_control_tile"/>
+        </LinearLayout>
+        <include android:id="@+id/controlMemory" layout="@layout/go_control_row"/>
+        <include android:id="@+id/controlStorage" layout="@layout/go_control_row"/>
+        <include android:id="@+id/controlApps" layout="@layout/go_control_row"/>
+        <include android:id="@+id/controlUpdates" layout="@layout/go_control_row"/>
+        <include android:id="@+id/controlSettings" layout="@layout/go_control_row"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="4dp">
+            <include android:id="@+id/controlSleep" layout="@layout/go_control_mini"/>
+            <include android:id="@+id/controlCinema" layout="@layout/go_control_mini"/>
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

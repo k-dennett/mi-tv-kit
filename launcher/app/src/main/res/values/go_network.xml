@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="GoNetworkLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#C2CDDD</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@string/font_regular</item>
+        <item name="android:singleLine">true</item>
+    </style>
+    <style name="GoNetworkValue" parent="GoNetworkLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:gravity">end</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <string name="go_network_signal" translatable="false">Señal</string>
+    <string name="go_network_band" translatable="false">Frecuencia</string>
+    <string name="go_network_speed" translatable="false">Velocidad de enlace</string>
+    <string name="go_network_ip" translatable="false">IP local</string>
+    <string name="go_network_refresh" translatable="false">Actualizar</string>
+</resources>
