@@ -2,26 +2,29 @@
 
 Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige las funciones, revisa qué se va a desactivar y deja que el asistente prepare el Stick desde tu computador.
 
-[Descargar el piloto](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) · [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
+[Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
+
+**Versión en pruebas · 0.2.0-rc1**. La migración y la actualización están en este código. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) sigue disponible como referencia y carece de las opciones 6, 7 y 8. Para probar la migración en Home utiliza el ZIP de la versión nueva con firma de distribución.
 
 | Android TV original | Mi TV Kit |
 | --- | --- |
 | ![Inicio original del Mi TV Stick](documentacion/ejemplo/antes.png) | ![Piloto de Mi TV Kit ejecutándose en TV Stick Home](documentacion/piloto.png) |
 
-### Compatibilidad del piloto
+### Qué opción elegir
 
 | Equipo | Funciones disponibles |
 | --- | --- |
 | Xiaomi MiTV-AESP0, Android TV 9, compilación PI.2055 release-keys, usuario único y launcher original | Instalación, limpieza opcional, medición y recuperación |
 | Otros Stick, TV Box o Android TV con ADB autorizado en el puerto 5555 | Diagnóstico de solo lectura con la opción 5 |
-| Equipo ya personalizado con CleanYourTV o Mi TV Kit | Se protege la instalación existente. El piloto no migra instalaciones anteriores |
+| Mismo modelo y compilación con Mi TV Kit instalado o inhabilitado tras recuperar Android TV | **6** para actualizar o reactivar con la copia del computador original |
+| Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 
 **Estado de las pruebas.** El APK piloto se abrió en un MiTV-AESP0 real. Se comprobaron el lago, el clima, el reloj, las seis apps en pantalla, la biblioteca, el Centro de control y la vuelta con Atrás. Se retiró al finalizar y se verificó el Inicio anterior. El flujo completo del instalador, incluidas interrupciones y recuperación, se probó en un simulador de ADB. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto. El ZIP aún necesita una prueba completa en un Stick con el Inicio de fábrica.
 
-## Cómo instalar
+## Cómo instalar desde Android TV de fábrica
 
 1. Descarga el ZIP para tu equipo y extrae su contenido. En macOS elige Apple Silicon o Intel según **Acerca de este Mac**. En Windows elige x64. En Linux x64 usa `./mi-tv-kit` en una terminal.
-2. Abre **Mi TV Kit** y prueba **1 · Simular sin conexión**. El piloto de escritorio carece de firma de editor y el APK lleva firma de desarrollo. Si el sistema bloquea un ejecutable, revisa su origen o [compílalo tú mismo](documentacion/compilar.md). Mantén las protecciones del sistema activas.
+2. Abre **Mi TV Kit** y prueba **1 · Simular sin conexión**. Los instaladores de escritorio carecen de firma de editor. La firma de Android corresponde al launcher. Si el sistema bloquea un ejecutable, revisa su origen o [compílalo tú mismo](documentacion/compilar.md). Mantén las protecciones del sistema activas.
 3. Conecta ambos equipos a una red privada de confianza. En el Stick abre **Ajustes → Preferencias del dispositivo → Información**. Pulsa siete veces **Compilación**, activa **Depuración USB** en Opciones para desarrolladores y consulta la IP en **Información → Estado**. Deja el Stick en Inicio sin reproducción.
 4. Selecciona **2 · Instalar** y escribe la IP. Si falta ADB, podrás leer y aceptar la licencia para descargar las herramientas oficiales de Google. Autoriza en la TV únicamente la conexión de tu equipo.
 5. Elige un nombre o conserva el actual. Selecciona un perfil y revisa la lista. Solo se aplican cambios al escribir `INSTALAR`. La copia de los ajustes se guarda en el computador. Mantén el Stick encendido y evita usar el mando durante el proceso.
@@ -45,9 +48,19 @@ Con los atajos activos, toca **Aplicaciones** para abrir la biblioteca sobre la 
 
 El orden de favoritos es YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube Music. El asistente utiliza las apps ya instaladas. El Centro de control permite consultar accesorios y la batería que informan, ver la RAM, acceder al almacenamiento y configurar el temporizador. Liberar memoria es una acción manual.
 
-## Volver al Inicio original
+## Cambiar de versión sin repetir la limpieza
 
-En el mismo computador, vuelve a activar la depuración y elige **3 · Recuperar**. El asistente reconoce el Stick aunque cambie la IP. Reactiva y comprueba Android TV Home antes de inhabilitar Mi TV Kit. La opción **4** recupera solo el actualizador de Xiaomi. La copia local contiene ajustes y estados, sin contraseñas ni datos de aplicaciones. Consérvala hasta terminar. Si quieres reinstalar desde cero, verifica que Android TV Home funciona y retira únicamente Mi TV Kit desde Ajustes.
+Conserva el ZIP utilizado y las copias del asistente en el mismo computador. Activa la depuración solo durante la operación. Deja el dispositivo en Inicio sin reproducción y apágala al terminar.
+
+- **6 · Actualizar o reactivar Mi TV Kit**. Si ya usas Mi TV Kit, abre el instalador nuevo. Confirma con `ACTUALIZAR` para conservar el tema, los ajustes y los datos. Si antes recuperaste Android TV con la opción 3, elige de nuevo los permisos y confirma con `REACTIVAR`. En ambos casos necesitas la copia del equipo donde instalaste el launcher.
+- **7 · Migrar Home o Go**. Para pasar del Inicio personalizado anterior a Mi TV Kit, elige si deseas clima por IP y escribe `MIGRAR`. Se conserva el Inicio anterior con todos sus datos. Mi TV Kit usa el lago de cuatro fases y la fila de seis apps. Toma los atajos, el enfoque de vinculación, el reloj y el permiso del nombre de red que ya estaban en uso. Si elegiste una ciudad a mano, vuelve a seleccionarla. Las preferencias privadas del Inicio anterior se quedan en esa app.
+- **8 · Deshacer la migración**. Escribe `REVERTIR` para recuperar el Inicio personalizado de Home o Go. Si se cortó la conexión al migrar, vuelve a conectarte y utiliza también esta opción. Mi TV Kit queda instalado. Si vuelves a migrar, usa el ZIP que coincide con la versión instalada para conservar sus preferencias.
+
+**Si instalaste el piloto 0.1.0** con firma de desarrollo, Android rechazará reemplazarlo con la firma de distribución. El asistente conserva la app. Evita desinstalarla si deseas conservar sus datos. El Inicio personalizado anterior de Home y Go tiene otra identidad y admite la migración con la opción 7.
+
+## Volver al Inicio original después de instalar desde fábrica
+
+En el mismo computador, vuelve a activar la depuración y elige **3 · Recuperar**. El asistente reconoce el Stick aunque cambie la IP. Reactiva y comprueba Android TV Home antes de inhabilitar Mi TV Kit. La opción **4** recupera solo el actualizador de Xiaomi si el asistente lo desactivó. Conserva la copia local para poder reactivar Mi TV Kit con la opción 6. Contiene ajustes y estados, sin contraseñas ni datos de las apps.
 
 Si se interrumpe la conexión, vuelve a la misma red y usa la opción 3. Si ves la pantalla de recuperación de Google, **mantén el Stick encendido y evita reiniciarlo** hasta recuperar el Inicio original.
 

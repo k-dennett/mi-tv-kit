@@ -54,7 +54,9 @@ apksigner sign --ks "/ruta/privada/distribucion.jks" --ks-key-alias mi-alias --o
 apksigner verify --print-certs instalador/assets/launcher.apk
 ```
 
-3. Compara el SHA-256 del certificado firmado con el de tu certificado público de confianza. Usa ese valor de confianza en lugar de `SHA256_DEL_CERTIFICADO` para crear los ZIP de distribución.
+3. Para Mi TV Kit, ejecuta `go run ./release -pilot=false -out dist/distribucion`. El empaquetador verifica la identidad de la app, la versión y el [certificado de distribución](../release/certificado.sha256). Conserva la clave cifrada y una copia de recuperación en otro medio, con la contraseña guardada por separado. Android exige la misma firma para actualizar una app ya instalada. [Guía de firma de Android](https://developer.android.com/studio/publish/app-signing).
+
+Para una distribución independiente firmada con otra clave, sustituye `SHA256_DEL_CERTIFICADO` por el valor de tu certificado de confianza. Los dispositivos que usen esa distribución necesitarán futuras actualizaciones firmadas con tu misma clave.
 
 ```sh
 go run ./release -pilot=false -cert SHA256_DEL_CERTIFICADO -out dist/distribucion

@@ -1,6 +1,17 @@
-# Cambios integrados en el piloto 0.1.0
+# Historial de Mi TV Kit
 
-La base del launcher procede de [CleanYourTV en 30b33f18](https://github.com/Gathin23/cleanyourtv/tree/30b33f18004ff56db85a6c015cdfa75e6cf711fd). Se revisaron [93 commits hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/compare/30b33f18004ff56db85a6c015cdfa75e6cf711fd...2dddc26058c59f5b308a4064d20b17be1346b105), incluidas 42 fusiones. El perfil de MiTV-AESP0 permaneció igual. Mi TV Kit conserva su historial propio y adapta las mejoras pertinentes.
+La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
+
+## 0.2.0-rc1 · Preparación de las pruebas
+
+- Firma de distribución de Android para usar la misma identidad en las próximas actualizaciones.
+- Actualización y reactivación con la opción 6. Migración y regreso al Inicio personalizado con las opciones 7 y 8. [Guía de uso](../README.md#cambiar-de-versión-sin-repetir-la-limpieza).
+- [Pruebas automáticas en GitHub](../.github/workflows/ci.yml) para Android, el instalador y los avisos de CleanYourTV. Generan y verifican cuatro ZIP de prueba sin publicarlos y sin usar la clave de distribución.
+- Los ensayos de migración y actualización utilizan un simulador. Falta comprobar en Home el cambio de Inicio, los atajos del mando, el reinicio y la vuelta al Inicio anterior. Probar una instalación desde fábrica requiere otro estado del dispositivo.
+
+## Mejoras seleccionadas para el piloto 0.1.0
+
+El primer launcher partió de [CleanYourTV en 30b33f18](https://github.com/Gathin23/cleanyourtv/tree/30b33f18004ff56db85a6c015cdfa75e6cf711fd). Se revisaron [93 commits hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/compare/30b33f18004ff56db85a6c015cdfa75e6cf711fd...2dddc26058c59f5b308a4064d20b17be1346b105), incluidas 42 fusiones. El perfil de MiTV-AESP0 permaneció igual.
 
 | Cambio en CleanYourTV | Aplicación en Mi TV Kit |
 | --- | --- |
