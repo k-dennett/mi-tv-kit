@@ -1,4 +1,0 @@
-# Local build output stays out of git.
-.gradle/
-build/
-local.properties
