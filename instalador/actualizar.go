@@ -222,6 +222,11 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	if current != plan {
 		return errors.New("cambió la instalación. Comprueba el Stick y vuelve a intentarlo")
 	}
+	if plan.reactivate {
+		if err := s.checkReactivationConsent(o); err != nil {
+			return err
+		}
+	}
 	if plan.code < version.Code {
 		if err := s.upgradeKit(); err != nil {
 			return err
@@ -242,6 +247,16 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	return nil
 }
 
+func (s *run) checkReactivationConsent(o options) error {
+	if !o.Wifi {
+		s.require(!s.migrationLocation(app), "Mi TV Kit conserva el permiso de ubicación. Revísalo en Ajustes antes de reactivar sin mostrar el nombre del Wi-Fi")
+	}
+	current := s.get(services)
+	s.require(assistWithoutOurApps(current) == strings.Join(assistList(current), ":"),
+		"revisa los servicios de Mi TV Kit que ya están activos en Accesibilidad")
+	return s.err
+}
+
 // Reactivar no repite la limpieza. Android TV Home queda disponible para
 // volver atrás y la copia describe los ajustes actuales, no los de otra fecha.
 func (s *run) reactivateKit(id, path string, o options) error {
@@ -251,9 +266,10 @@ func (s *run) reactivateKit(id, path string, o options) error {
 	enabled := s.cmd(basicList)
 	s.require(containsPkg(enabled, original) && s.listed(app, "-d"),
 		"cambió el estado de los inicios. Comprueba el Stick antes de continuar")
+	if err := s.checkReactivationConsent(o); err != nil {
+		return err
+	}
 	b := s.state(id, o, enabled)
-	s.require(assistWithoutOurApps(b.OriginalServices) == strings.Join(assistList(b.OriginalServices), ":"),
-		"revisa los servicios de Mi TV Kit que ya están activos en Accesibilidad")
 	if s.err != nil {
 		return s.err
 	}

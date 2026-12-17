@@ -159,6 +159,18 @@ func TestUpdateKitReactivar(t *testing.T) {
 	}
 }
 
+func TestUpdateKitReactivacionSinUbicacion(t *testing.T) {
+	d := installedKit(t)
+	d.restoreOriginal()
+	d.location = true
+	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+	err := d.update("\n\n\nREACTIVAR")
+	if err == nil || !strings.Contains(err.Error(), "ubicación") || d.updates != 0 ||
+		d.owner != stock || !d.location || !maps.Equal(modes, d.mode) || !maps.Equal(settings, d.settings) {
+		t.Fatal("no se respetó la decisión de no mostrar el nombre de red", err)
+	}
+}
+
 func TestUpdateKitFalloReactivacion(t *testing.T) {
 	d := installedKit(t)
 	d.restoreOriginal()
