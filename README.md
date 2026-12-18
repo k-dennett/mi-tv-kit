@@ -18,7 +18,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Otros Stick, TV Box o Android TV con ADB autorizado en el puerto 5555 | Diagnóstico de solo lectura con la opción 5 |
 | Mismo modelo y compilación con Mi TV Kit instalado o inhabilitado tras recuperar Android TV | **6** para actualizar o reactivar con la copia del computador original |
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
-| MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución, incluso sin instalar Mi TV Kit |
+| MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución inicial y habilitar **Ctrl + Espacio**, incluso sin instalar Mi TV Kit |
 
 **Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y la [actualización de rc1 a rc2](documentacion/cambios.md#actualización-en-home). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
@@ -53,25 +53,23 @@ El orden de favoritos es YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTu
 
 ## Teclado físico
 
-Si al pulsar **Ñ** aparece **;**, revisa la distribución del teclado físico. Puede ser distinta del idioma de Android y de Gboard. [Android contempla un menú para cambiarla](https://developer.android.com/reference/android/provider/Settings#ACTION_HARD_KEYBOARD_SETTINGS), pero ese menú no está disponible en el Mi TV Stick con PI.2055 que probamos.
+**Ctrl + Espacio** cambia la distribución del teclado físico. La TV muestra el nombre de la selección y Android recuerda la última que uses, incluso al reiniciar con la depuración apagada. En el Stick con PI.2055 que probamos falta el [menú de teclado físico de Android](https://developer.android.com/reference/android/provider/Settings#ACTION_HARD_KEYBOARD_SETTINGS), así que la configuración inicial se hace desde el computador.
 
-Al terminar de instalar, actualizar o migrar, el asistente **en el computador** pregunta si quieres revisar el teclado. Pulsa **s** para elegir la distribución o **Intro** para conservarla. Si el teclado está dormido, pulsa **Mayús**, espera unos segundos y elige **Volver a buscar el teclado**.
-
-Si conectas un teclado más adelante, usa la **opción 9**. El menú de distribución no aparece al emparejarlo en la TV.
-
-1. Conecta el teclado al Stick y despiértalo. Activa la depuración USB en una red privada de confianza y deja el Stick en Inicio sin reproducción.
-2. Abre Mi TV Kit en el computador, elige **9 · Configurar un teclado físico** e indica la IP del Stick. Si hay varios teclados, selecciona el que corresponda.
-3. Comprueba la distribución actual. Si quieres cambiarla, elige según los símbolos impresos en las teclas y confirma. Solo se muestran las alternativas disponibles en Android.
+1. Conecta el teclado al Stick. Si está dormido, pulsa **Mayús** y espera unos segundos.
+2. Al terminar de instalar, actualizar o migrar, pulsa **s** cuando el asistente ofrezca revisar el teclado. Para hacerlo por separado, activa la depuración USB en una red privada de confianza, deja el Stick en Inicio sin reproducción y elige **9 · Configurar un teclado físico**. Indica la IP y selecciona el teclado si hay varios.
+3. **Elige cuál quedará activa al terminar** y confirma con **s**. Cualquiera de estas opciones habilita las tres distribuciones. Intro conserva la configuración actual.
 
 | Distribución | Cómo escribir @ |
 | --- | --- |
 | 1 · Español (Latinoamérica) | AltGr + Q |
 | 2 · Español (España) | AltGr + 2 |
-| 3 · Inglés (Estados Unidos) | Mayús + 2 |
+| 3 · Inglés (EE. UU., internacional) | Mayús + 2 |
 
-4. Comprueba la ñ, las tildes y la arroba en un campo de búsqueda. Apaga la depuración al terminar.
+4. Apaga la depuración y prueba **Ctrl + Espacio** en el teclado. **Ctrl + Mayús + Espacio** recorre las distribuciones en sentido inverso.
 
-Para volver al mapa genérico, usa **9 → Predeterminada de Android**. Para regresar a otra distribución, vuelve a elegirla. El ajuste se guarda en Android y puede compartirse entre teclados del mismo modelo. Se conserva al cambiar de launcher. El asistente respeta perfiles personalizados o con varios idiomas activos. La herramienta es temporal y no registra pulsaciones.
+Puedes repetir la opción **9** para cambiar la distribución activa. Para usar solo una, elige **9 → 5**. Para volver a la predeterminada de Android, elige **9 → 4**. Si falta alguna de las tres, el asistente ofrece elegir una sola entre las disponibles. Respeta las demás combinaciones personalizadas.
+
+Android puede compartir el ajuste entre teclados del mismo modelo. Si conectas otro modelo, configúralo por separado. La herramienta temporal se retira al terminar y no registra pulsaciones.
 
 ## Cambiar de versión sin repetir la limpieza
 

@@ -5,10 +5,13 @@ La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](htt
 ## 0.2.0-rc3 · Teclado y biblioteca
 
 - Al instalar, migrar o actualizar, el asistente ofrece elegir la [distribución del teclado físico](../README.md#teclado-físico). Si el teclado estaba en reposo, puedes despertarlo y repetir la búsqueda sin salir del asistente. La opción 9 sigue disponible por separado.
-- El selector ofrece primero Español (Latinoamérica), seguido de Español (España) e Inglés (Estados Unidos). Intro conserva el ajuste actual.
+- La revisión del instalador con **Ctrl + Espacio** habilita Español (Latinoamérica), Español (España) e Inglés (EE. UU., internacional). Elige una de las tres como inicial. Android recuerda la última selección. Para conservar el ajuste actual pulsa Intro.
+- La opción 9 reconoce los teclados que ya tienen esas tres distribuciones. También permite volver a una sola o a la predeterminada de Android sin reinstalar el launcher.
 - La biblioteca oculta por defecto el acceso «Inicio» del launcher anterior. Si migraste con la opción 7, puedes recuperarlo como antes con la opción 8.
 
 En TV Stick Go (MiTV-AESP0, Android TV 9), configuramos el teclado en Español (España) con la opción 9 y actualizamos de rc2 a rc3 con la opción 6 desde un Mac con Apple Silicon. Tras la actualización, Android seguía indicando Español (España). El tema y la copia de recuperación se conservaron.
+
+Antes de integrar las tres distribuciones en el instalador, probamos el atajo en Go con una herramienta temporal. Tras reiniciar con la depuración apagada, Ctrl + Espacio recorrió las tres distribuciones y volvió a Español (España).
 
 ## 0.2.0-rc2 · Actualización en el mismo dispositivo
 

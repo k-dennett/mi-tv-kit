@@ -21,14 +21,17 @@ var keyboardJar []byte
 
 type keyboardInfo struct {
 	Name, Model, Token, Current string
-	Choices                     []string
+	Choices, Enabled            []string
 	Shared, Verified            bool
 }
+
+var ctrlSpaceLayouts = []string{"lat", "es", "intl"}
 
 var layoutNames = map[string]string{
 	"lat":    "Español (Latinoamérica) · ñ y AltGr + Q para @",
 	"es":     "Español (España) · ñ y AltGr + 2 para @",
-	"us":     "Inglés (Estados Unidos) · Mayús + 2 para @",
+	"intl":   "Inglés (EE. UU., internacional) · Mayús + 2 para @",
+	"us":     "Inglés (EE. UU., estándar) · Mayús + 2 para @",
 	"auto":   "Predeterminada de Android",
 	"custom": "Personalizada",
 }
@@ -66,7 +69,7 @@ func readKeyboards(tv device, command string) ([]keyboardInfo, error) {
 		return nil, bad
 	}
 	for _, d := range reply.Devices {
-		if !keyboardID.MatchString(d.Model) || !keyboardID.MatchString(d.Token) || layoutNames[d.Current] == "" {
+		if !keyboardID.MatchString(d.Model) || !keyboardID.MatchString(d.Token) || layoutNames[d.Current] == "" || d.Enabled == nil {
 			return nil, bad
 		}
 	}
@@ -75,7 +78,7 @@ func readKeyboards(tv device, command string) ([]keyboardInfo, error) {
 
 // Un teclado Bluetooth en reposo puede no aparecer hasta que se pulse una tecla.
 func (c console) offerKeyboard(s *run, id string) {
-	fmt.Println("\nTeclado físico · Español (Latinoamérica), Español (España) o Inglés (Estados Unidos)")
+	fmt.Println("\nTeclado físico · Configura tres distribuciones para alternar con Ctrl + Espacio.")
 	fmt.Println("Conecta el teclado o pulsa Mayús para despertarlo. Intro conserva la configuración. También puedes usar la opción 9 más adelante.")
 	if !c.yes("¿Revisar ahora la distribución con una herramienta temporal? No se leen pulsaciones.") {
 		return
@@ -92,6 +95,112 @@ func (s *run) keyboardReady(id string) error {
 	}
 	s.idle()
 	return s.err
+}
+
+// Android devuelve la lista ordenada por identificador, no por número de menú.
+func hasTrio(layouts []string) bool {
+	for _, code := range ctrlSpaceLayouts {
+		if !slices.Contains(layouts, code) {
+			return false
+		}
+	}
+	return true
+}
+
+func (d keyboardInfo) trioEnabled() bool {
+	return len(d.Enabled) == len(ctrlSpaceLayouts) && hasTrio(d.Enabled)
+}
+
+func (d keyboardInfo) editable() bool {
+	if len(d.Choices) == 0 || d.Current == "custom" {
+		return false
+	}
+	if d.Current == "auto" {
+		return len(d.Enabled) == 0
+	}
+	return slices.Contains(d.Enabled, d.Current) && (len(d.Enabled) == 1 || d.trioEnabled())
+}
+
+type keyboardPlan struct {
+	active string
+	trio   bool
+}
+
+func (p keyboardPlan) matches(d keyboardInfo) bool {
+	if d.Current != p.active || d.Shared || !d.Verified {
+		return false
+	}
+	if p.trio {
+		return d.trioEnabled()
+	}
+	if p.active == "auto" {
+		return len(d.Enabled) == 0
+	}
+	return len(d.Enabled) == 1 && d.Enabled[0] == p.active
+}
+
+func showKeyboardLayouts(codes []string) {
+	for i, code := range codes {
+		fmt.Printf("%d   %s\n", i+1, layoutNames[code])
+	}
+}
+
+func (c console) keyboardMenu(d keyboardInfo) (keyboardPlan, bool) {
+	full := hasTrio(d.Choices)
+	if full {
+		if d.trioEnabled() {
+			fmt.Println("\nLas tres distribuciones ya están habilitadas. Elige cuál dejar activa.")
+		} else {
+			fmt.Println("\nElige la distribución inicial. Las opciones 1, 2 y 3 habilitan las tres.")
+			if d.Current == "us" {
+				fmt.Println("El inglés de EE. UU. estándar se sustituirá por el internacional.")
+			}
+		}
+		fmt.Println("Ctrl + Espacio cambia de distribución. Android recuerda la última que uses.")
+		showKeyboardLayouts(ctrlSpaceLayouts)
+	} else {
+		fmt.Println("Android no ofrece las tres distribuciones necesarias para Ctrl + Espacio en este teclado.")
+	}
+	if d.Current != "auto" {
+		fmt.Println("4   Volver a la distribución predeterminada de Android")
+	}
+	fmt.Println("5   Usar una sola distribución")
+	fmt.Println("0   Conservar la configuración actual")
+	var plan keyboardPlan
+	n, err := strconv.Atoi(c.read("Elige una opción. Intro conserva la configuración"))
+	switch {
+	case err != nil:
+		return plan, false
+	case n >= 1 && n <= len(ctrlSpaceLayouts) && full:
+		plan = keyboardPlan{active: ctrlSpaceLayouts[n-1], trio: true}
+	case n == 4 && d.Current != "auto":
+		plan.active = "auto"
+	case n == 5:
+		codes := []string{"lat", "es", "intl", "us"}
+		for i, code := range codes {
+			if slices.Contains(d.Choices, code) {
+				fmt.Printf("%d   %s\n", i+1, layoutNames[code])
+			}
+		}
+		i, err := strconv.Atoi(c.read("Elige la única distribución que quedará activa. Intro cancela"))
+		if err != nil || i < 1 || i > len(codes) || !slices.Contains(d.Choices, codes[i-1]) {
+			return plan, false
+		}
+		plan.active = codes[i-1]
+	default:
+		return plan, false
+	}
+	if plan.matches(d) {
+		fmt.Println("El teclado ya tiene la configuración elegida.")
+		return plan, false
+	}
+	fmt.Println("Android guarda el cambio para este modelo de teclado.")
+	name := keyboardName(d.Name)
+	if plan.trio {
+		fmt.Println("Distribución inicial ·", layoutNames[plan.active])
+		return plan, c.yes("¿Guardar las tres distribuciones con esta selección inicial en " + name + "?")
+	}
+	return plan, c.yes("¿Dejar solo " + layoutNames[plan.active] + " en " + name + "?")
 }
 
 func (c console) keyboard(s *run, id string) (err error) {
@@ -159,28 +268,12 @@ func (c console) keyboard(s *run, id string) (err error) {
 	if keyboard.Shared {
 		return errors.New("hay teclados que comparten distribución. Desconecta los demás del mismo modelo y vuelve a intentarlo")
 	}
-	if len(keyboard.Choices) == 0 || keyboard.Current == "custom" {
-		fmt.Println("Se conserva la configuración. Android no ofrece alternativas compatibles o ya hay varios idiomas configurados.")
+	if !keyboard.editable() {
+		fmt.Println("Se conserva la configuración. El perfil es personalizado o Android no ofrece alternativas compatibles.")
 		return nil
 	}
-	fmt.Println("La distribución física puede ser distinta del idioma de Android y de Gboard.")
-	fmt.Println("0   Conservar la actual")
-	codes := []string{"lat", "es", "us", "auto"}
-	for i, code := range codes {
-		if slices.Contains(keyboard.Choices, code) && code != keyboard.Current {
-			fmt.Printf("%d   %s\n", i+1, layoutNames[code])
-		}
-	}
-	choice, e := strconv.Atoi(c.read("Elige la distribución de las teclas. Intro conserva la actual"))
-	if e != nil || choice < 1 || choice > len(codes) {
-		return nil
-	}
-	code := codes[choice-1]
-	if code == keyboard.Current || !slices.Contains(keyboard.Choices, code) {
-		return nil
-	}
-	fmt.Println("Este ajuste se guarda en Android para ese modelo de teclado. Puedes cambiarlo de nuevo con la opción 9.")
-	if !c.yes("¿Aplicar " + layoutNames[code] + " a " + keyboardName(keyboard.Name) + "?") {
+	plan, ok := c.keyboardMenu(keyboard)
+	if !ok {
 		return nil
 	}
 	if err := s.keyboardReady(id); err != nil {
@@ -188,9 +281,22 @@ func (c console) keyboard(s *run, id string) (err error) {
 	}
 	// El nombre que proporciona Bluetooth nunca forma parte de un comando.
 	// La utilidad vuelve a identificar el teclado y verifica el estado anterior.
-	raw, e := s.tv.Shell(cmd + " set " + keyboard.Token + " " + code)
-	var result struct{ Changed bool }
-	if e != nil || json.Unmarshal([]byte(raw), &result) != nil || !result.Changed {
+	action := "set"
+	if plan.trio {
+		action = "trio"
+	}
+	raw, e := s.tv.Shell(cmd + " " + action + " " + keyboard.Token + " " + plan.active)
+	var result struct {
+		Changed bool
+		Error   string
+	}
+	if e != nil || json.Unmarshal([]byte(raw), &result) != nil || !result.Changed || result.Error != "" {
+		switch result.Error {
+		case "restored":
+			return errors.New("Android no pudo completar el cambio. Se recuperó la configuración anterior del teclado")
+		case "restore_failed":
+			return errors.New("el cambio quedó incompleto y no se pudo confirmar la recuperación. Revisa el teclado con la opción 9")
+		}
 		return errors.New("Android no confirmó el cambio. Comprueba el teclado conectado y vuelve a consultar la opción 9")
 	}
 	for attempt := 0; attempt < 3; attempt++ {
@@ -200,8 +306,11 @@ func (c console) keyboard(s *run, id string) (err error) {
 			return e
 		}
 		for _, d := range after {
-			if d.Model == keyboard.Model && !d.Shared && d.Current == code && d.Verified {
-				fmt.Println("Distribución verificada ·", layoutNames[code])
+			if d.Model == keyboard.Model && plan.matches(d) {
+				fmt.Println("Distribución verificada ·", layoutNames[plan.active])
+				if plan.trio {
+					fmt.Println("Las tres distribuciones están habilitadas. Pulsa Ctrl + Espacio para cambiar. Android recuerda la última que usaste.")
+				}
 				return nil
 			}
 		}

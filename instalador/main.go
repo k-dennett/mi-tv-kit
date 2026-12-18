@@ -118,14 +118,16 @@ func (c console) run() error {
 6   Actualizar o reactivar Mi TV Kit
 7   Migrar desde el Inicio personalizado de Home o Go
 8   Deshacer la migración y volver al Inicio de Home o Go
-9   Configurar un teclado físico · Latinoamérica, España o EE. UU.
+9   Configurar un teclado físico · Tres distribuciones con Ctrl + Espacio
 0   Salir`)
 	choice := c.read("Elige una opción")
 	switch choice {
 	case "1":
 		fmt.Println("\nEjemplo completo de Home y Go. No se conecta a la red y no aplica cambios.")
 		display(fullOptions(""), "")
-		fmt.Println("Al instalar, actualizar o migrar podrás elegir la distribución de tu teclado físico. Intro la conserva. También puedes usar la opción 9 más adelante.")
+		fmt.Println("Al instalar, actualizar o migrar puedes configurar el teclado. La opción 9 también funciona por separado.")
+		fmt.Println("Elige la distribución inicial. Las tres quedan disponibles con Ctrl + Espacio.")
+		showKeyboardLayouts(ctrlSpaceLayouts)
 		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
 		return nil
 	case "2", "3", "4", "5", "6", "7", "8", "9":
@@ -136,7 +138,7 @@ func (c console) run() error {
 	}
 	fmt.Println("\nUsa una red de confianza. Activa la depuración USB, deja el Stick en Inicio y detén la reproducción.")
 	if choice == "9" {
-		fmt.Println("Conecta y despierta el teclado. El asistente consultará su distribución con una herramienta temporal que retirará al terminar. No se leen pulsaciones.")
+		fmt.Println("Conecta el teclado o pulsa Mayús para despertarlo. La herramienta temporal consulta las distribuciones y se retira al terminar. No se leen pulsaciones.")
 	}
 	fmt.Println("No desconectes el Stick. La conexión ADB de Android 9 no está cifrada. Apaga la depuración al terminar.")
 	ip := c.read("IP del Stick en Ajustes → Información → Estado")

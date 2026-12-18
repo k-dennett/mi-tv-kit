@@ -84,9 +84,13 @@ Elige la opción adecuada y conserva las copias en el mismo computador.
 · Tras instalar, actualizar o migrar, el asistente te ofrece configurar el
   teclado físico. También puedes elegir 9 en cualquier momento. Si está
   en reposo, pulsa Mayús, espera unos segundos y vuelve a buscarlo.
-  Elige 1 para Latinoamérica, 2 para España o 3 para EE. UU. y confirma.
-  Intro conserva la distribución actual. En Latinoamérica la arroba se
-  escribe con AltGr + Q y en España con AltGr + 2.
+  Elige la distribución inicial y confirma. Las tres quedan habilitadas.
+  1   Español (Latinoamérica) · AltGr + Q para @
+  2   Español (España) · AltGr + 2 para @
+  3   Inglés (EE. UU., internacional) · Mayús + 2 para @
+  Ctrl + Espacio cambia de distribución. Android recuerda la última
+  que uses, incluso con la depuración apagada. Intro conserva tus ajustes.
+  Para dejar una sola distribución usa 9 y después 5.
 
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
