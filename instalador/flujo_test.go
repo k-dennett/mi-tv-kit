@@ -106,6 +106,8 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 		return "Users:\n UserInfo{0:Owner:13} running\nusers-ok", nil
 	case "getprop sys.boot_completed":
 		return "1", nil
+	case "dumpsys input | grep -E '^    (IsExternal|KeyboardType):'":
+		return "    IsExternal: false\n    KeyboardType: 2\n    IsExternal: true\n    KeyboardType: 1", nil
 	case "dumpsys media_session | grep -Ei 'media sessions? service|sessions stack|sessions:|state=PlaybackState|timeout|denial'":
 		return "Media Session Service", nil
 	case "dumpsys audio | grep 'state:started' | grep 'USAGE_MEDIA' | head -1", wakeLocks:

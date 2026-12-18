@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 
+	"mitvkit/internal/keyboardbuild"
 	"mitvkit/internal/version"
 )
 
@@ -228,6 +229,12 @@ func run(o options) error {
 			return errors.New("falló Gradle sin conexión. Comprueba la caché, el JDK 17 y el SDK 34")
 		}
 		return errors.New("falló Gradle. Revisa el JDK 17, el SDK 34 y la conexión. Consulta documentacion/compilar.md para ver el diagnóstico local")
+	}
+	// Al generar los ZIP, release compila la utilidad antes de empaquetar.
+	if !o.zip {
+		if _, err := keyboardbuild.Build(); err != nil {
+			return err
+		}
 	}
 	if err = stage(built, asset, t.verify); err != nil {
 		return err

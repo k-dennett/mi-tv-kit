@@ -4,7 +4,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Versión en pruebas · 0.2.0-rc1**. La migración y la actualización están en este código. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) sigue disponible como referencia y carece de las opciones 6, 7 y 8. Para probar la migración en Home utiliza el ZIP de la versión nueva con firma de distribución.
+**Versión en pruebas · 0.2.0-rc1**. Este código incluye migración, actualización y [configuración del teclado físico](#teclado-físico). El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) sigue disponible como referencia y carece de las opciones 6 a 9. Para probar la migración en Home utiliza el ZIP de la versión nueva con firma de distribución.
 
 | Android TV original | Mi TV Kit |
 | --- | --- |
@@ -18,6 +18,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Otros Stick, TV Box o Android TV con ADB autorizado en el puerto 5555 | Diagnóstico de solo lectura con la opción 5 |
 | Mismo modelo y compilación con Mi TV Kit instalado o inhabilitado tras recuperar Android TV | **6** para actualizar o reactivar con la copia del computador original |
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
+| MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución, incluso sin instalar Mi TV Kit |
 
 **Estado de las pruebas.** El APK piloto se abrió en un MiTV-AESP0 real. Se comprobaron el lago, el clima, el reloj, las seis apps en pantalla, la biblioteca, el Centro de control y la vuelta con Atrás. Se retiró al finalizar y se verificó el Inicio anterior. El flujo completo del instalador, incluidas interrupciones y recuperación, se probó en un simulador de ADB. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto. El ZIP aún necesita una prueba completa en un Stick con el Inicio de fábrica.
 
@@ -47,6 +48,26 @@ Con los atajos activos, toca **Aplicaciones** para abrir la biblioteca sobre la 
 | ![Biblioteca de aplicaciones](documentacion/ejemplo/biblioteca.png) | ![Controles de red, Bluetooth, memoria, ajustes y temporizador](documentacion/ejemplo/centro.png) |
 
 El orden de favoritos es YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube Music. El asistente utiliza las apps ya instaladas. El Centro de control permite consultar accesorios y la batería que informan, ver la RAM, acceder al almacenamiento y configurar el temporizador. Liberar memoria es una acción manual.
+
+## Teclado físico
+
+Si al pulsar **Ñ** aparece **;**, revisa la distribución del teclado físico. Puede ser distinta del idioma de Android y de Gboard. [Android contempla un menú para cambiarla](https://developer.android.com/reference/android/provider/Settings#ACTION_HARD_KEYBOARD_SETTINGS), pero ese menú no está disponible en el Mi TV Stick con PI.2055 que probamos.
+
+Tras instalar o migrar, el asistente ofrece revisar la distribución si detecta un teclado activo. También puedes hacerlo después con la **opción 9** del instalador de escritorio. Si tu ZIP solo llega a la opción 8, necesitas el instalador actualizado. El launcher del Stick puede quedarse como está.
+
+1. Conecta el teclado al Stick y despiértalo. Activa la depuración USB en una red privada de confianza y deja el Stick en Inicio sin reproducción.
+2. Abre Mi TV Kit en el computador, elige **9 · Configurar un teclado físico** e indica la IP del Stick. Si hay varios teclados, selecciona el que corresponda.
+3. Elige según los símbolos impresos en las teclas y confirma el cambio. **Intro conserva la distribución actual**. Solo se muestran las alternativas disponibles en Android.
+
+| Distribución | Cómo escribir @ |
+| --- | --- |
+| Español (España) | AltGr + 2 |
+| Español (Latinoamérica) | AltGr + Q |
+| Inglés (Estados Unidos) | Mayús + 2 |
+
+4. Comprueba la ñ, las tildes y la arroba en un campo de búsqueda. Apaga la depuración al terminar.
+
+Para volver al mapa genérico, usa **9 → Predeterminada de Android**. Para regresar a otra distribución, vuelve a elegirla. El ajuste se guarda en Android y puede compartirse entre teclados del mismo modelo. Se conserva al cambiar de launcher. El asistente respeta perfiles personalizados o con varios idiomas activos. La herramienta es temporal y no registra pulsaciones.
 
 ## Cambiar de versión sin repetir la limpieza
 

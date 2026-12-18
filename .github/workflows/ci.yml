@@ -55,11 +55,13 @@ jobs:
         run: bash ./gradlew --no-daemon --console=plain -PlocalPilot=true :app:testReleaseUnitTest
 
       # El instalador de Go incorpora el APK. En un clon limpio hay que crearlo primero.
-      - name: Compilar y verificar el APK piloto desde las fuentes
+      - name: Compilar el APK piloto y la utilidad de teclado desde las fuentes
         run: |
           test ! -e instalador/assets/launcher.apk
+          test ! -e instalador/assets/teclado.jar
           go run ./preparar -solo-compilar
           test -s instalador/assets/launcher.apk
+          test -s instalador/assets/teclado.jar
 
       - name: Probar y analizar los paquetes de Go
         run: |

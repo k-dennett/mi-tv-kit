@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"mitvkit/internal/keyboardbuild"
 	"mitvkit/internal/version"
 )
 
@@ -80,6 +81,10 @@ Elige la opción adecuada y conserva las copias en el mismo computador.
 · Si usas el Inicio personalizado de Home o Go, migra con 7. Para volver
   al Inicio personalizado usa 8. Se conservan sus datos y las demás apps.
   Si habías elegido la ciudad manualmente, vuelve a elegirla en Mi TV Kit.
+· Con un teclado físico conectado, usa 9 para revisar la distribución sin
+  reinstalar Inicio. También se ofrece después de instalar o migrar si el
+  teclado está activo. Intro conserva tu selección actual. En España la
+  arroba se escribe con AltGr + 2 y en Latinoamérica con AltGr + Q.
 
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
@@ -118,7 +123,7 @@ func archive(w io.Writer, t target, pilot bool, binary io.Reader, licenses map[s
 	return z.Close()
 }
 
-func build(t target, dir string, pilot bool, licenses map[string][]byte, launcher []byte) (string, error) {
+func build(t target, dir string, pilot bool, licenses map[string][]byte, launcher, keyboard []byte) (string, error) {
 	bin := filepath.Join(dir, t.executable)
 	cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", "-s -w", "-o", bin, "./instalador")
 	cmd.Env = append(os.Environ(), "GOOS="+t.os, "GOARCH="+t.arch, "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOPROXY=off")
@@ -132,6 +137,9 @@ func build(t target, dir string, pilot bool, licenses map[string][]byte, launche
 	}
 	if !bytes.Contains(src, launcher) {
 		return "", fmt.Errorf("el ejecutable %s no incluye el APK esperado", t.label)
+	}
+	if !bytes.Contains(src, keyboard) {
+		return "", fmt.Errorf("el ejecutable %s no incluye la utilidad de teclado esperada", t.label)
 	}
 	name := t.filename(pilot)
 	dst, err := os.Create(filepath.Join(dir, name))
@@ -227,6 +235,10 @@ func run(out string, pilot bool, cert string) error {
 	if err != nil {
 		return err
 	}
+	keyboard, err := keyboardbuild.Build()
+	if err != nil {
+		return err
+	}
 	licenses := make(map[string][]byte)
 	for _, name := range notices {
 		text, err := os.ReadFile(name)
@@ -247,7 +259,7 @@ func run(out string, pilot bool, cert string) error {
 	var files []string
 	for _, t := range targets {
 		fmt.Println("Preparando", t.filename(pilot))
-		line, err := build(t, dir, pilot, licenses, launcher)
+		line, err := build(t, dir, pilot, licenses, launcher, keyboard)
 		if err != nil {
 			return err
 		}

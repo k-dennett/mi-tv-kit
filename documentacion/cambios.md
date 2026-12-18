@@ -4,6 +4,8 @@ La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](htt
 
 ## 0.2.0-rc1 · Preparación de las pruebas
 
+- El instalador ofrece la [distribución del teclado físico](../README.md#teclado-físico) al terminar una instalación o migración. La opción 9 también funciona por separado. En Home se comprobó el mapa español de España con un teclado Bluetooth ANSI y se verificó que el selector distingue el teclado del mando.
+
 - Firma de distribución de Android para usar la misma identidad en las próximas actualizaciones.
 - Actualización y reactivación con la opción 6. Migración y regreso al Inicio personalizado con las opciones 7 y 8. [Guía de uso](../README.md#cambiar-de-versión-sin-repetir-la-limpieza).
 - [Pruebas automáticas en GitHub](../.github/workflows/ci.yml) para Android, el instalador y los avisos de CleanYourTV. Generan y verifican cuatro ZIP de prueba sin publicarlos y sin usar la clave de distribución.

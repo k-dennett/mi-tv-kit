@@ -118,21 +118,26 @@ func (c console) run() error {
 6   Actualizar o reactivar Mi TV Kit
 7   Migrar desde el Inicio personalizado de Home o Go
 8   Deshacer la migración y volver al Inicio de Home o Go
+9   Configurar un teclado físico · España, Latinoamérica o EE. UU.
 0   Salir`)
 	choice := c.read("Elige una opción")
 	switch choice {
 	case "1":
 		fmt.Println("\nEjemplo completo de Home y Go. No se conecta a la red y no aplica cambios.")
 		display(fullOptions(""), "")
+		fmt.Println("Si conectas un teclado físico, podrás elegir su distribución. Intro conserva la actual. La opción 9 también funciona por separado.")
 		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
 		return nil
-	case "2", "3", "4", "5", "6", "7", "8":
+	case "2", "3", "4", "5", "6", "7", "8", "9":
 	case "", "0":
 		return nil
 	default:
 		return errors.New("opción no reconocida")
 	}
 	fmt.Println("\nUsa una red de confianza. Activa la depuración USB, deja el Stick en Inicio y detén la reproducción.")
+	if choice == "9" {
+		fmt.Println("Conecta y despierta el teclado. El asistente consultará su distribución con una herramienta temporal que retirará al terminar. No se leen pulsaciones.")
+	}
 	fmt.Println("No desconectes el Stick. La conexión ADB de Android 9 no está cifrada. Apaga la depuración al terminar.")
 	ip := c.read("IP del Stick en Ajustes → Información → Estado")
 	if _, err := bridge.Host(ip); err != nil {
@@ -160,7 +165,11 @@ func (c console) run() error {
 		return err
 	}
 	fmt.Println("Modelo y compilación compatibles en", ip)
-	if choice == "6" {
+	if choice == "9" {
+		if err = c.keyboard(&s, id); err != nil {
+			return err
+		}
+	} else if choice == "6" {
 		if err = c.updateKit(&s, id, path, ip); err != nil {
 			return err
 		}
@@ -223,6 +232,7 @@ func (c console) run() error {
 			}
 			fmt.Println("Carpeta privada de la comparación", folder)
 		}
+		c.offerKeyboard(&s, id)
 		if store {
 			_, err = d.Shell("am start -W -a android.intent.action.VIEW -d 'market://details?id=" + remote + "' -p com.android.vending")
 			if err != nil {
@@ -301,6 +311,7 @@ func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
 		return err
 	}
 	fmt.Println("Mi TV Kit está en Inicio. Comprueba la casita, Aplicaciones y una pulsación larga de Aplicaciones si utilizas los atajos.")
+	c.offerKeyboard(s, id)
 	return nil
 }
 

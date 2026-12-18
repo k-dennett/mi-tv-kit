@@ -3,6 +3,8 @@
 **/build/
 local.properties
 *.apk
+/instalador/assets/teclado.jar
+/instalador/assets/.teclado-*/
 *.aab
 *.idsig
 *.jks

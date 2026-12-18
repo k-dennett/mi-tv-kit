@@ -14,7 +14,7 @@ Si ya tienes el ZIP que corresponde a tu equipo, extrae su contenido y abre el i
 go run ./preparar
 ```
 
-El comando prepara el launcher con el wrapper de Gradle del proyecto. Comprueba la firma de desarrollo y la identidad de la aplicación, guarda el APK en `instalador/assets/launcher.apk` y abre el asistente. Puedes empezar por la simulación sin conectar el Stick.
+El comando prepara el launcher con el wrapper de Gradle del proyecto. Comprueba la firma de desarrollo y la identidad de la aplicación, guarda el APK en `instalador/assets/launcher.apk` y abre el asistente. También compila la utilidad de teclado con el JDK y el SDK locales. Tanto los ZIP piloto como los de distribución la incluyen automáticamente. Puedes empezar por la simulación sin conectar el Stick.
 
 Si ya existe un APK con una firma distinta, se conserva. En ese caso usa otra copia del proyecto para el piloto. Mantén las claves y las copias privadas fuera de Git.
 
