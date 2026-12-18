@@ -118,7 +118,7 @@ func (c console) run() error {
 6   Actualizar o reactivar Mi TV Kit
 7   Migrar desde el Inicio personalizado de Home o Go
 8   Deshacer la migración y volver al Inicio de Home o Go
-9   Configurar un teclado físico · España, Latinoamérica o EE. UU.
+9   Configurar un teclado físico · Latinoamérica, España o EE. UU.
 0   Salir`)
 	choice := c.read("Elige una opción")
 	switch choice {

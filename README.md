@@ -61,13 +61,13 @@ Si conectas un teclado más adelante, usa la **opción 9**. El menú de distribu
 
 1. Conecta el teclado al Stick y despiértalo. Activa la depuración USB en una red privada de confianza y deja el Stick en Inicio sin reproducción.
 2. Abre Mi TV Kit en el computador, elige **9 · Configurar un teclado físico** e indica la IP del Stick. Si hay varios teclados, selecciona el que corresponda.
-3. Comprueba la distribución actual. Si quieres cambiarla, elige según los símbolos impresos en las teclas y confirma. Para **Español (España)** elige **1** cuando aparezca. Solo se muestran las alternativas disponibles en Android.
+3. Comprueba la distribución actual. Si quieres cambiarla, elige según los símbolos impresos en las teclas y confirma. Solo se muestran las alternativas disponibles en Android.
 
 | Distribución | Cómo escribir @ |
 | --- | --- |
-| Español (España) | AltGr + 2 |
-| Español (Latinoamérica) | AltGr + Q |
-| Inglés (Estados Unidos) | Mayús + 2 |
+| 1 · Español (Latinoamérica) | AltGr + Q |
+| 2 · Español (España) | AltGr + 2 |
+| 3 · Inglés (Estados Unidos) | Mayús + 2 |
 
 4. Comprueba la ñ, las tildes y la arroba en un campo de búsqueda. Apaga la depuración al terminar.
 

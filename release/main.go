@@ -84,9 +84,9 @@ Elige la opción adecuada y conserva las copias en el mismo computador.
 · Tras instalar, actualizar o migrar, el asistente te ofrece configurar el
   teclado físico. También puedes elegir 9 en cualquier momento. Si está
   en reposo, pulsa Mayús, espera unos segundos y vuelve a buscarlo.
-  Para Español (España) elige 1 y confirma. Intro conserva la distribución
-  actual. En España la arroba se escribe con AltGr + 2 y en Latinoamérica
-  con AltGr + Q.
+  Elige 1 para Latinoamérica, 2 para España o 3 para EE. UU. y confirma.
+  Intro conserva la distribución actual. En Latinoamérica la arroba se
+  escribe con AltGr + Q y en España con AltGr + 2.
 
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.

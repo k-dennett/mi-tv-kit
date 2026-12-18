@@ -26,8 +26,8 @@ type keyboardInfo struct {
 }
 
 var layoutNames = map[string]string{
-	"es":     "Español (España) · ñ y AltGr + 2 para @",
 	"lat":    "Español (Latinoamérica) · ñ y AltGr + Q para @",
+	"es":     "Español (España) · ñ y AltGr + 2 para @",
 	"us":     "Inglés (Estados Unidos) · Mayús + 2 para @",
 	"auto":   "Predeterminada de Android",
 	"custom": "Personalizada",
@@ -75,7 +75,7 @@ func readKeyboards(tv device, command string) ([]keyboardInfo, error) {
 
 // Un teclado Bluetooth en reposo puede no aparecer hasta que se pulse una tecla.
 func (c console) offerKeyboard(s *run, id string) {
-	fmt.Println("\nTeclado físico · Español (España), Español (Latinoamérica) o Inglés (Estados Unidos)")
+	fmt.Println("\nTeclado físico · Español (Latinoamérica), Español (España) o Inglés (Estados Unidos)")
 	fmt.Println("Conecta el teclado o pulsa Mayús para despertarlo. Intro conserva la configuración. También puedes usar la opción 9 más adelante.")
 	if !c.yes("¿Revisar ahora la distribución con una herramienta temporal? No se leen pulsaciones.") {
 		return
@@ -165,7 +165,7 @@ func (c console) keyboard(s *run, id string) (err error) {
 	}
 	fmt.Println("La distribución física puede ser distinta del idioma de Android y de Gboard.")
 	fmt.Println("0   Conservar la actual")
-	codes := []string{"es", "lat", "us", "auto"}
+	codes := []string{"lat", "es", "us", "auto"}
 	for i, code := range codes {
 		if slices.Contains(keyboard.Choices, code) && code != keyboard.Current {
 			fmt.Printf("%d   %s\n", i+1, layoutNames[code])

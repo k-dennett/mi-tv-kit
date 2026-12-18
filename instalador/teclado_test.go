@@ -190,7 +190,8 @@ func TestKeyboardWakeAndRetry(t *testing.T) {
 		{"omitir", "\n", "auto", 1},
 		{"consultar", "s\n\n", "auto", 2},
 		{"no confirmar", "s\n1\nn\n", "auto", 2},
-		{"aplicar España", "s\n1\ns\n", "es", 3},
+		{"aplicar Latinoamérica", "s\n1\ns\n", "lat", 3},
+		{"aplicar España", "s\n2\ns\n", "es", 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			d := keyboardStick(t, 1)
@@ -222,7 +223,7 @@ func TestKeyboardIdentity(t *testing.T) {
 }
 
 func TestKeyboardSelection(t *testing.T) {
-	for i, code := range []string{"es", "lat", "us", "auto"} {
+	for i, code := range []string{"lat", "es", "us", "auto"} {
 		t.Run(code, func(t *testing.T) {
 			d := keyboardStick(t, 2)
 			if code == "auto" {
@@ -254,7 +255,7 @@ func TestKeyboardProtected(t *testing.T) {
 		case "personalizado":
 			dev["current"], dev["verified"] = "custom", false
 		case "no disponible":
-			dev["choices"] = []string{"lat", "us"}
+			dev["choices"] = []string{"es", "us"}
 		}
 		_ = d.choose("1\ns\n")
 		if d.sets != 0 {
