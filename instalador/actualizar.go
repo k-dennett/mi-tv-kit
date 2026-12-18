@@ -196,6 +196,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	}
 	if plan.code == version.Code && !plan.reactivate {
 		fmt.Println("Ya tienes Mi TV Kit", version.Name, "en este Stick.")
+		c.offerKeyboard(s, id)
 		return nil
 	}
 	word := "ACTUALIZAR"
@@ -233,7 +234,11 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 		}
 	}
 	if plan.reactivate {
-		return s.reactivateKit(id, path, o)
+		if err := s.reactivateKit(id, path, o); err != nil {
+			return err
+		}
+		c.offerKeyboard(s, id)
+		return nil
 	}
 	s.switchMigrationHome(home)
 	if s.err != nil {
@@ -244,6 +249,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 		return s.err
 	}
 	fmt.Println("Mi TV Kit", version.Name, "actualizado. Comprueba la casita y los atajos que tenías activos.")
+	c.offerKeyboard(s, id)
 	return nil
 }
 

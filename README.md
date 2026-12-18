@@ -4,7 +4,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Versión en pruebas · 0.2.0-rc2**. Si ya tienes la versión de distribución 0.2.0-rc1, abre el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
+**Versión en pruebas · 0.2.0-rc3**. Si ya tienes rc1 o rc2 de distribución, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
 
 | Android TV original | Mi TV Kit |
 | --- | --- |
@@ -43,6 +43,8 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 Con los atajos activos, toca **Aplicaciones** para abrir la biblioteca sobre la app actual. Mantén la tecla un segundo para abrir el Centro de control. **Atrás** cierra el panel. Algunas apps pueden pausar la reproducción al perder el foco.
 
+Si migraste desde Home o Go, la biblioteca oculta el acceso «Inicio» del launcher anterior. Sigue instalado para que puedas recuperarlo con la opción 8 del asistente.
+
 | Biblioteca | Centro de control |
 | --- | --- |
 | ![Biblioteca de aplicaciones](documentacion/ejemplo/biblioteca.png) | ![Controles de red, Bluetooth, memoria, ajustes y temporizador](documentacion/ejemplo/centro.png) |
@@ -53,11 +55,13 @@ El orden de favoritos es YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTu
 
 Si al pulsar **Ñ** aparece **;**, revisa la distribución del teclado físico. Puede ser distinta del idioma de Android y de Gboard. [Android contempla un menú para cambiarla](https://developer.android.com/reference/android/provider/Settings#ACTION_HARD_KEYBOARD_SETTINGS), pero ese menú no está disponible en el Mi TV Stick con PI.2055 que probamos.
 
-Tras instalar o migrar, el asistente ofrece revisar la distribución si detecta un teclado activo. También puedes hacerlo después con la **opción 9** del instalador de escritorio. Si tu ZIP solo llega a la opción 8, necesitas el instalador actualizado. El launcher del Stick puede quedarse como está.
+Al terminar de instalar, actualizar o migrar, el asistente **en el computador** pregunta si quieres revisar el teclado. Pulsa **s** para elegir la distribución o **Intro** para conservarla. Si el teclado está dormido, pulsa **Mayús**, espera unos segundos y elige **Volver a buscar el teclado**.
+
+Si conectas un teclado más adelante, usa la **opción 9**. El menú de distribución no aparece al emparejarlo en la TV.
 
 1. Conecta el teclado al Stick y despiértalo. Activa la depuración USB en una red privada de confianza y deja el Stick en Inicio sin reproducción.
 2. Abre Mi TV Kit en el computador, elige **9 · Configurar un teclado físico** e indica la IP del Stick. Si hay varios teclados, selecciona el que corresponda.
-3. Elige según los símbolos impresos en las teclas y confirma el cambio. **Intro conserva la distribución actual**. Solo se muestran las alternativas disponibles en Android.
+3. Comprueba la distribución actual. Si quieres cambiarla, elige según los símbolos impresos en las teclas y confirma. Para **Español (España)** elige **1** cuando aparezca. Solo se muestran las alternativas disponibles en Android.
 
 | Distribución | Cómo escribir @ |
 | --- | --- |

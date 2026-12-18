@@ -101,6 +101,43 @@ func (d *updateSim) restoreOriginal() {
 	}
 }
 
+func TestUpdateKitOfertaTeclado(t *testing.T) {
+	for _, tc := range []struct {
+		name, input                   string
+		latest, restore, cancel, fail bool
+	}{
+		{name: "ya al día", latest: true},
+		{name: "actualizar", input: "ACTUALIZAR\n"},
+		{name: "reactivar", input: "n\nn\nn\nREACTIVAR\n", latest: true, restore: true},
+		{name: "cancelar actualización", input: "\n", cancel: true},
+		{name: "cancelar reactivación", input: "n\nn\nn\n\n", restore: true, cancel: true},
+		{name: "firma rechazada", input: "ACTUALIZAR\n", fail: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := installedKit(t)
+			if tc.latest {
+				d.code = version.Code
+			}
+			if tc.restore {
+				d.restoreOriginal()
+			}
+			if tc.fail {
+				d.fault = "firma"
+			}
+			// Solo un resultado correcto debe consumir la respuesta a la oferta.
+			c := console{bufio.NewScanner(strings.NewReader(tc.input + "n\nfin\n"))}
+			err := c.updateKit(&run{tv: d}, d.id, d.path, "simulado")
+			want := "fin"
+			if tc.cancel || tc.fail {
+				want = "n"
+			}
+			if (err != nil) != tc.fail || !c.input.Scan() || c.input.Text() != want {
+				t.Fatal("la oferta del teclado no corresponde al resultado de la actualización", err)
+			}
+		})
+	}
+}
+
 func TestUpdateKitConservaPreferencias(t *testing.T) {
 	d := installedKit(t)
 	d.settings["global device_name"] = "Nombre nuevo"

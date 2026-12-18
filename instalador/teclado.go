@@ -73,42 +73,30 @@ func readKeyboards(tv device, command string) ([]keyboardInfo, error) {
 	return reply.Devices, nil
 }
 
-// Ofrecer el ajuste después de una instalación o migración ya completada.
-// Si no hay teclado, evitar tanto la pregunta como el envío de la herramienta.
+// Un teclado Bluetooth en reposo puede no aparecer hasta que se pulse una tecla.
 func (c console) offerKeyboard(s *run, id string) {
-	data, err := s.tv.Shell("dumpsys input | grep -E '^    (IsExternal|KeyboardType):'")
-	if err != nil {
+	fmt.Println("\nTeclado físico · Español (España), Español (Latinoamérica) o Inglés (Estados Unidos)")
+	fmt.Println("Conecta el teclado o pulsa Mayús para despertarlo. Intro conserva la configuración. También puedes usar la opción 9 más adelante.")
+	if !c.yes("¿Revisar ahora la distribución con una herramienta temporal? No se leen pulsaciones.") {
 		return
 	}
-	external := false
-	for _, line := range strings.Split(data, "\n") {
-		switch strings.TrimSpace(line) {
-		case "IsExternal: true":
-			external = true
-		case "IsExternal: false":
-			external = false
-		case "KeyboardType: 2":
-			if !external {
-				continue
-			}
-			if c.yes("Se detectó un teclado físico. ¿Revisar su distribución ahora? También puedes hacerlo después con la opción 9.") {
-				check := &run{tv: s.tv, wait: s.wait}
-				if err := c.keyboard(check, id); err != nil {
-					fmt.Println("El cambio de Inicio ya terminó. Revisa el teclado con la opción 9.", err)
-				}
-			}
-			return
-		}
+	// Un fallo en este paso opcional no afecta a la operación ya completada.
+	if err := c.keyboard(&run{tv: s.tv, wait: s.wait}, id); err != nil {
+		fmt.Println("Mi TV Kit ya está en Inicio. Revisa el teclado con la opción 9.", err)
 	}
 }
 
-func (c console) keyboard(s *run, id string) (err error) {
+func (s *run) keyboardReady(id string) error {
 	if s.identify() != id || s.err != nil {
 		return errors.New("no se confirmó el mismo Stick para configurar el teclado")
 	}
 	s.idle()
-	if s.err != nil {
-		return s.err
+	return s.err
+}
+
+func (c console) keyboard(s *run, id string) (err error) {
+	if err := s.keyboardReady(id); err != nil {
+		return err
 	}
 	tmp, err := os.CreateTemp("", "mi-tv-kit-teclado-*.jar")
 	if err != nil {
@@ -144,9 +132,18 @@ func (c console) keyboard(s *run, id string) (err error) {
 	if err != nil {
 		return err
 	}
-	if len(devices) == 0 {
-		fmt.Println("No hay teclados físicos activos. Conecta o despierta el teclado y repite la opción 9.")
-		return nil
+	for len(devices) == 0 {
+		fmt.Println("No hay teclados físicos activos. Conecta el teclado o pulsa Mayús y espera unos segundos.")
+		if !c.yes("¿Volver a buscar el teclado?") {
+			return nil
+		}
+		if err := s.keyboardReady(id); err != nil {
+			return err
+		}
+		devices, err = readKeyboards(s.tv, cmd)
+		if err != nil {
+			return err
+		}
 	}
 	for i, d := range devices {
 		fmt.Printf("%d   %s · %s\n", i+1, keyboardName(d.Name), layoutNames[d.Current])
@@ -186,12 +183,8 @@ func (c console) keyboard(s *run, id string) (err error) {
 	if !c.yes("¿Aplicar " + layoutNames[code] + " a " + keyboardName(keyboard.Name) + "?") {
 		return nil
 	}
-	if s.identify() != id || s.err != nil {
-		return errors.New("cambió el Stick durante la selección")
-	}
-	s.idle()
-	if s.err != nil {
-		return s.err
+	if err := s.keyboardReady(id); err != nil {
+		return err
 	}
 	// El nombre que proporciona Bluetooth nunca forma parte de un comando.
 	// La utilidad vuelve a identificar el teclado y verifica el estado anterior.

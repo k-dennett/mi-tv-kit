@@ -134,8 +134,11 @@ public class LibraryAppsTest {
         }
     }
 
-    @Test public void excludedFromCatalogIsExactSetMembershipAndEmptyByDefault() {
+    @Test public void excludedFromCatalogIsExactSetMembership() {
         Set<String> excluded = new HashSet<>();
+        excluded.add("com.gathin.tvhome");
+        assertTrue(LibraryApps.excludedFromCatalog(excluded, "com.gathin.tvhome"));
+        assertFalse(LibraryApps.excludedFromCatalog(excluded, "com.gathin.tvhome.other"));
         excluded.add("com.example.factory");
         assertTrue(LibraryApps.excludedFromCatalog(excluded, "com.example.factory"));
         assertFalse(LibraryApps.excludedFromCatalog(excluded, "com.example.other"));

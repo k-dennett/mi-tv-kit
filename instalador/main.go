@@ -125,7 +125,7 @@ func (c console) run() error {
 	case "1":
 		fmt.Println("\nEjemplo completo de Home y Go. No se conecta a la red y no aplica cambios.")
 		display(fullOptions(""), "")
-		fmt.Println("Si conectas un teclado físico, podrás elegir su distribución. Intro conserva la actual. La opción 9 también funciona por separado.")
+		fmt.Println("Al instalar, actualizar o migrar podrás elegir la distribución de tu teclado físico. Intro la conserva. También puedes usar la opción 9 más adelante.")
 		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
 		return nil
 	case "2", "3", "4", "5", "6", "7", "8", "9":

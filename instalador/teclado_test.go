@@ -22,7 +22,7 @@ type keyboardSim struct {
 	devices           []map[string]any
 	jar, local        string
 	checked, reloaded bool
-	sets              int
+	sets, lists       int
 }
 
 func keyboardStick(t *testing.T, n int) *keyboardSim {
@@ -58,13 +58,6 @@ func (d *keyboardSim) Push(local, remote string) error {
 }
 
 func (d *keyboardSim) Shell(cmd string) (string, error) {
-	if cmd == "dumpsys input | grep -E '^    (IsExternal|KeyboardType):'" {
-		report := "    IsExternal: true\n    KeyboardType: 1\n    IsExternal: false\n    KeyboardType: 2\n"
-		if len(d.devices) > 0 {
-			report += "    IsExternal: true\n    KeyboardType: 2\n"
-		}
-		return report, nil
-	}
 	if d.jar != "" {
 		switch cmd {
 		case "chmod 400 " + d.jar + " && sha256sum " + d.jar:
@@ -85,6 +78,10 @@ func (d *keyboardSim) Shell(cmd string) (string, error) {
 				d.t.Fatal("ejecución sin comprobar el archivo temporal")
 			}
 			if args == "list" {
+				d.lists++
+				if d.fault == "dormido" && d.lists == 1 {
+					return `{"devices":[]}`, nil
+				}
 				if d.fault == "permisos" {
 					return `{"error":"unavailable"}`, nil
 				}
@@ -167,8 +164,10 @@ func TestKeyboardOffer(t *testing.T) {
 		check bool
 		sets  int
 	}{
-		{"solo mando e interno", 0, "s\n1\ns\n", false, 0},
+		{"sin teclado y omitir", 0, "\n", false, 0},
+		{"sin teclado y consultar", 0, "s\nn\n", true, 0},
 		{"cancelar", 1, "\n1\ns\n", false, 0},
+		{"omitir con n", 1, "n\n", false, 0},
 		{"solo consultar", 1, "s\n\n", true, 0},
 		{"confirmar", 1, "sí\n1\ns\n", true, 1},
 	} {
@@ -176,8 +175,28 @@ func TestKeyboardOffer(t *testing.T) {
 			d := keyboardStick(t, tc.count)
 			c := console{bufio.NewScanner(strings.NewReader(tc.input))}
 			c.offerKeyboard(&run{tv: d}, d.id)
-			if d.checked != tc.check || d.sets != tc.sets || len(d.files) > 0 {
-				t.Fatal("la oferta opcional no respetó la detección o las dos confirmaciones")
+			if (d.jar != "") != tc.check || d.checked != tc.check || d.sets != tc.sets || len(d.files) > 0 {
+				t.Fatal("la oferta opcional no respetó las dos confirmaciones")
+			}
+		})
+	}
+}
+
+func TestKeyboardWakeAndRetry(t *testing.T) {
+	for _, tc := range []struct {
+		name, input, want string
+		lists             int
+	}{
+		{"omitir", "\n", "auto", 1},
+		{"consultar", "s\n\n", "auto", 2},
+		{"no confirmar", "s\n1\nn\n", "auto", 2},
+		{"aplicar España", "s\n1\ns\n", "es", 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := keyboardStick(t, 1)
+			d.fault = "dormido"
+			if err := d.choose(tc.input); err != nil || d.lists != tc.lists || d.devices[0]["current"] != tc.want {
+				t.Fatalf("distribución %v tras %d lecturas, error %v", d.devices[0]["current"], d.lists, err)
 			}
 		})
 	}

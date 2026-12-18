@@ -143,8 +143,7 @@ final class AppLibraryDialog {
         if (popup.isShowing()) popup.update(width, height);
     }
 
-    /** library_excluded_apps (config.xml), never offered in the catalogue; empty by default, so existing
-     *  setups are unaffected. See LibraryApps.excludedFromCatalog(). */
+    /** Packages omitted from the catalogue by the launcher defaults or the active theme. */
     private final Set<String> excludedApps;
 
     AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {

@@ -2,6 +2,14 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.2.0-rc3 · Teclado y biblioteca
+
+- Al instalar, migrar o actualizar, el asistente ofrece elegir la [distribución del teclado físico](../README.md#teclado-físico). Si el teclado estaba en reposo, puedes despertarlo y repetir la búsqueda sin salir del asistente. La opción 9 sigue disponible por separado.
+- Español (España) es la primera alternativa si Android la admite y todavía no está seleccionada. Intro conserva el ajuste actual.
+- La biblioteca oculta por defecto el acceso «Inicio» del launcher anterior. Si migraste con la opción 7, puedes recuperarlo como antes con la opción 8.
+
+En TV Stick Go (MiTV-AESP0, Android TV 9), configuramos el teclado en Español (España) con la opción 9 y actualizamos de rc2 a rc3 con la opción 6 desde un Mac con Apple Silicon. Tras la actualización, Android seguía indicando Español (España). El tema y la copia de recuperación se conservaron.
+
 ## 0.2.0-rc2 · Actualización en el mismo dispositivo
 
 Esta versión conserva las funciones y el tema de rc1. Cambia el número de versión para comprobar la actualización de una instalación existente con la misma firma de distribución.
