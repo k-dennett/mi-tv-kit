@@ -20,7 +20,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 | MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución, incluso sin instalar Mi TV Kit |
 
-**Estado de las pruebas.** El APK piloto se abrió en un MiTV-AESP0 real. Se comprobaron el lago, el clima, el reloj, las seis apps en pantalla, la biblioteca, el Centro de control y la vuelta con Atrás. Se retiró al finalizar y se verificó el Inicio anterior. El flujo completo del instalador, incluidas interrupciones y recuperación, se probó en un simulador de ADB. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto. El ZIP aún necesita una prueba completa en un Stick con el Inicio de fábrica.
+**Estado de las pruebas.** En un MiTV-AESP0 real se probaron la [migración desde el Inicio personalizado y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) con el instalador para Mac con Apple Silicon. El inicio desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
 ## Cómo instalar desde Android TV de fábrica
 
@@ -75,7 +75,7 @@ Conserva el ZIP utilizado y las copias del asistente en el mismo computador. Act
 
 - **6 · Actualizar o reactivar Mi TV Kit**. Si ya usas Mi TV Kit, abre el instalador nuevo. Confirma con `ACTUALIZAR` para conservar el tema, los ajustes y los datos. Si antes recuperaste Android TV con la opción 3, elige de nuevo los permisos y confirma con `REACTIVAR`. En ambos casos necesitas la copia del equipo donde instalaste el launcher.
 - **7 · Migrar Home o Go**. Para pasar del Inicio personalizado anterior a Mi TV Kit, elige si deseas clima por IP y escribe `MIGRAR`. Se conserva el Inicio anterior con todos sus datos. Mi TV Kit usa el lago de cuatro fases y la fila de seis apps. Toma los atajos, el enfoque de vinculación, el reloj y el permiso del nombre de red que ya estaban en uso. Si elegiste una ciudad a mano, vuelve a seleccionarla. Las preferencias privadas del Inicio anterior se quedan en esa app.
-- **8 · Deshacer la migración**. Escribe `REVERTIR` para recuperar el Inicio personalizado de Home o Go. Si se cortó la conexión al migrar, vuelve a conectarte y utiliza también esta opción. Mi TV Kit queda instalado. Si vuelves a migrar, usa el ZIP que coincide con la versión instalada para conservar sus preferencias.
+- **8 · Deshacer la migración**. Si antes usaste la opción 7 y quieres volver al Inicio de Home o Go, escribe `REVERTIR`. La casita, los atajos y el salvapantallas volverán al Inicio personalizado anterior. Mi TV Kit seguirá instalado con sus preferencias. También puedes usar la opción 8 si se cortó la conexión al migrar. Para activar de nuevo Mi TV Kit, abre el mismo ZIP y elige 7. La opción 3 está reservada para quienes instalaron desde Android TV de fábrica mediante la opción 2.
 
 **Si instalaste el piloto 0.1.0** con firma de desarrollo, Android rechazará reemplazarlo con la firma de distribución. El asistente conserva la app. Evita desinstalarla si deseas conservar sus datos. El Inicio personalizado anterior de Home y Go tiene otra identidad y admite la migración con la opción 7.
 

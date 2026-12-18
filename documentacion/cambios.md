@@ -2,14 +2,29 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
-## 0.2.0-rc1 · Preparación de las pruebas
+## 0.2.0-rc1 · Instalación y migración
 
 - El instalador ofrece la [distribución del teclado físico](../README.md#teclado-físico) al terminar una instalación o migración. La opción 9 también funciona por separado. En Home se comprobó el mapa español de España con un teclado Bluetooth ANSI y se verificó que el selector distingue el teclado del mando.
 
 - Firma de distribución de Android para usar la misma identidad en las próximas actualizaciones.
 - Actualización y reactivación con la opción 6. Migración y regreso al Inicio personalizado con las opciones 7 y 8. [Guía de uso](../README.md#cambiar-de-versión-sin-repetir-la-limpieza).
 - [Pruebas automáticas en GitHub](../.github/workflows/ci.yml) para Android, el instalador y los avisos de CleanYourTV. Generan y verifican cuatro ZIP de prueba sin publicarlos y sin usar la clave de distribución.
-- Los ensayos de migración y actualización utilizan un simulador. Falta comprobar en Home el cambio de Inicio, los atajos del mando, el reinicio y la vuelta al Inicio anterior. Probar una instalación desde fábrica requiere otro estado del dispositivo.
+
+### Prueba de migración en Home
+
+El 18 de diciembre de 2026 usamos el [instalador de la revisión 9eee2f2f](https://github.com/k-dennett/mi-tv-kit/commit/9eee2f2f514155b8fb031285fee63d5ee28a3d4b) para Mac con Apple Silicon. Home era un Xiaomi Mi TV Stick MiTV-AESP0 con Android TV 9, compilación PI.2055 y el Inicio personalizado anterior. Ya tenía 21 paquetes inhabilitados.
+
+| Prueba | Resultado |
+| --- | --- |
+| Migración con la opción 7 | Mi TV Kit quedó como Inicio. Se conservaron las seis apps en orden, las cuatro fases del lago y los 21 paquetes inhabilitados. |
+| Mando sobre Google Play | Un toque en Aplicaciones abrió la biblioteca. Atrás volvió a Google Play. Una pulsación larga abrió el Centro de control. Se comprobó la lista de accesorios. |
+| Reloj y clima | En el salvapantallas del sistema se comprobó que el reloj, la temperatura y el estado del cielo cambiaron de posición en 65 segundos. |
+| Reinicio | El Stick arrancó directamente en Mi TV Kit. Se verificaron de nuevo los atajos, el clima y el panel de Wi-Fi. |
+| Opciones 6 y 9 | El instalador reconoció la misma versión sin reinstalar. Con el teclado Bluetooth despierto identificó Español (España) y conservó la distribución. |
+| Vuelta al Inicio anterior con la opción 8 | Se recuperaron el Inicio personalizado, sus servicios del mando y el salvapantallas. El tema, los permisos y la lista de apps inhabilitadas coincidieron con la referencia inicial. |
+| Segunda migración con la opción 7 | Al elegir reutilizar las preferencias, el Stick volvió a Mi TV Kit. Las fechas de instalación y actualización del launcher se mantuvieron. Se conservaron el tema y la configuración de clima por IP. Los permisos y servicios activos coincidieron con los de la primera migración. |
+
+Quedan por probar en hardware una actualización entre versiones distintas y la instalación y recuperación desde Android TV de fábrica. Los otros tres ZIP se verificaron durante el empaquetado. La prueba física se hizo con el de Mac con Apple Silicon.
 
 ## Mejoras seleccionadas para el piloto 0.1.0
 
