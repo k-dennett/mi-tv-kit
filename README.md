@@ -4,7 +4,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Versión en pruebas · 0.2.0-rc1**. Este código incluye migración, actualización y [configuración del teclado físico](#teclado-físico). El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) sigue disponible como referencia y carece de las opciones 6 a 9. Para probar la migración en Home utiliza el ZIP de la versión nueva con firma de distribución.
+**Versión en pruebas · 0.2.0-rc2**. Si ya tienes la versión de distribución 0.2.0-rc1, abre el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
 
 | Android TV original | Mi TV Kit |
 | --- | --- |
@@ -20,7 +20,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 | MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución, incluso sin instalar Mi TV Kit |
 
-**Estado de las pruebas.** En un MiTV-AESP0 real se probaron la [migración desde el Inicio personalizado y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) con el instalador para Mac con Apple Silicon. El inicio desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
+**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y la [actualización de rc1 a rc2](documentacion/cambios.md#actualización-en-home). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
 ## Cómo instalar desde Android TV de fábrica
 

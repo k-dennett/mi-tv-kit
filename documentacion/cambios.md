@@ -2,6 +2,25 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.2.0-rc2 · Actualización en el mismo dispositivo
+
+Esta versión conserva las funciones y el tema de rc1. Cambia el número de versión para comprobar la actualización de una instalación existente con la misma firma de distribución.
+
+### Actualización en Home
+
+El 18 de diciembre de 2026 usamos la opción 6 del ZIP para Mac con Apple Silicon en un MiTV-AESP0 con Android TV 9, compilación PI.2055. Home ya tenía rc1 tras la migración desde el Inicio personalizado. Antes de actualizar, cambiamos Modo cine de **Auto** a **Activado** para distinguir un ajuste guardado de un valor inicial.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Instalación | Android registró rc2 y una nueva fecha de actualización. Se mantuvieron la fecha de instalación original y el espacio de datos de la app. |
+| Reinicio | Mi TV Kit volvió a Inicio automáticamente. Modo cine seguía en **Activado** y el reloj y el clima aparecieron en pantalla. |
+| Mando físico | Un toque en Aplicaciones abrió la biblioteca. Atrás la cerró y una pulsación larga abrió el Centro de control. |
+| Personalización | El tema, los cuatro fondos y el orden de las seis apps coincidieron con rc1. Los archivos conservaron sus fechas de modificación. |
+| Permisos y recuperación | Los dos servicios del mando estaban vinculados, el permiso para mostrar el Wi-Fi seguía concedido y la copia de migración permaneció intacta. Los 21 paquetes inhabilitados seguían siendo los mismos. |
+| Segunda consulta | El instalador de rc2 reconoció la versión ya instalada. El de rc1 detectó una versión más reciente y bloqueó el reemplazo. |
+
+Al terminar, devolvimos Modo cine a **Auto** y verificamos que Home seguía usando Mi TV Kit como Inicio. Queda por probar la instalación desde Android TV de fábrica y la recuperación del Inicio original en un Stick sin personalizar.
+
 ## 0.2.0-rc1 · Instalación y migración
 
 - El instalador ofrece la [distribución del teclado físico](../README.md#teclado-físico) al terminar una instalación o migración. La opción 9 también funciona por separado. En Home se comprobó el mapa español de España con un teclado Bluetooth ANSI y se verificó que el selector distingue el teclado del mando.
@@ -24,7 +43,7 @@ El 18 de diciembre de 2026 usamos el [instalador de la revisión 9eee2f2f](https
 | Vuelta al Inicio anterior con la opción 8 | Se recuperaron el Inicio personalizado, sus servicios del mando y el salvapantallas. El tema, los permisos y la lista de apps inhabilitadas coincidieron con la referencia inicial. |
 | Segunda migración con la opción 7 | Al elegir reutilizar las preferencias, el Stick volvió a Mi TV Kit. Las fechas de instalación y actualización del launcher se mantuvieron. Se conservaron el tema y la configuración de clima por IP. Los permisos y servicios activos coincidieron con los de la primera migración. |
 
-Quedan por probar en hardware una actualización entre versiones distintas y la instalación y recuperación desde Android TV de fábrica. Los otros tres ZIP se verificaron durante el empaquetado. La prueba física se hizo con el de Mac con Apple Silicon.
+Los otros tres ZIP se verificaron durante el empaquetado. La prueba física se hizo con el de Mac con Apple Silicon.
 
 ## Mejoras seleccionadas para el piloto 0.1.0
 
