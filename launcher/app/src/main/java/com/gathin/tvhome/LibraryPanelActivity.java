@@ -49,10 +49,13 @@ public final class LibraryPanelActivity extends Activity {
         removed = LibraryApps.loadRemoved(this);
     }
 
-    private boolean onHome(String pkg) {
-        return LibraryApps.visible(library.hasTvEntry(pkg), config.hiddenApps.contains(pkg),
-                added.contains(pkg), removed.contains(pkg));
+    private Set<String> visible = new HashSet<>();
+
+    void prepareRows(java.util.List<android.content.pm.ResolveInfo> all, Set<String> tv) {
+        visible = KitShelf.fromLibrary(this, config, all, tv, added, removed);
     }
+
+    private boolean onHome(String pkg) { return visible.contains(pkg); }
 
     private void choicesChanged() {
         loadChoices();

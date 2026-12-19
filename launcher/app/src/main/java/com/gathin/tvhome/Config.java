@@ -742,6 +742,15 @@ final class Config {
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
+        // Apply the two-row layout to existing lake profiles too, without replacing their files.
+        if (library && dockRow && dock.size() == 6 && appKeys.contains("284:library")) {
+            singleRow = false;
+            rowsBelow = KitOptions.on(ctx, KitOptions.SECOND) ? 1 : 0;
+        }
+        if (!libraryExcludedApps.contains(KitShelf.PREVIOUS)) {
+            libraryExcludedApps = new ArrayList<>(libraryExcludedApps);
+            libraryExcludedApps.add(KitShelf.PREVIOUS);
+        }
         // Use the installed application ID even when it differs from the Java namespace.
         if (appKeys.contains("284:library")) {
             appKeys = new ArrayList<>(appKeys);

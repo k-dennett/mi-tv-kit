@@ -41,7 +41,7 @@ public final class QuickSettingsActivity extends Activity {
     private Dialog devices;
     private GoBattery batteries;
     private final Map<BluetoothDevice, Level> levels = new HashMap<>();
-    private List<String> lastNames;
+    private List<String> lastNames, pairedOffline;
     private Map<Integer, BluetoothDevice> lastMissing;
     private long lastRead;
     private boolean reading, refreshPending;
@@ -120,6 +120,10 @@ public final class QuickSettingsActivity extends Activity {
                 () -> SystemSettings.openPlayUpdates(this));
         View settings = button(R.id.controlSettings, R.drawable.ic_settings, R.string.go_settings,
                 () -> SystemSettings.openPage(this, Settings.ACTION_SETTINGS));
+        settings.setOnLongClickListener(v -> {
+            KitOptions.show(this);
+            return true;
+        });
         View sleep = button(R.id.controlSleep, R.drawable.ic_go_sleep, R.string.go_sleep,
                 () -> GoSleep.show(this, this::updateModes));
         View cinema = button(R.id.controlCinema, R.drawable.ic_go_cinema, R.string.go_cinema,
@@ -220,7 +224,7 @@ public final class QuickSettingsActivity extends Activity {
         if (reading) return; // A stale completion starts the replacement after the debounce.
         reading = true;
         int token = snapshot;
-        GoBluetooth.readForPanel(this, (names, missing, reported) -> {
+        GoBluetooth.readForPanel(this, (names, missing, reported, offline) -> {
             reading = false;
             if (isFinishing() || isDestroyed()) return;
             if (token != snapshot) {
@@ -229,6 +233,7 @@ public final class QuickSettingsActivity extends Activity {
             }
             lastRead = SystemClock.elapsedRealtime();
             lastNames = names;
+            pairedOffline = offline;
             lastMissing = missing;
             reportedLevels = reported;
             lowNotice(names, reported);
@@ -268,8 +273,11 @@ public final class QuickSettingsActivity extends Activity {
         batteries.start();
     }
 
-    private static void render(TextView list, List<String> names, boolean resetScroll) {
+    private void render(TextView list, List<String> names, boolean resetScroll) {
         String label = names.isEmpty() ? "Sin dispositivos conectados" : android.text.TextUtils.join("\n", names);
+        if (pairedOffline != null && !pairedOffline.isEmpty()) {
+            label += "\n\nVinculados sin conexión\n" + android.text.TextUtils.join("\n", pairedOffline);
+        }
         if (label.contentEquals(list.getText())) return;
         list.setText(label);
         if (resetScroll) ((View) list.getParent()).scrollTo(0, 0);
@@ -298,6 +306,11 @@ public final class QuickSettingsActivity extends Activity {
         int low = 101;
         for (int n : levels.values()) if (GoBluetooth.low(n)) low = Math.min(low, n);
         ImageView icon = findViewById(R.id.controlBluetooth).findViewById(R.id.icon);
+        for (Map.Entry<Integer,Integer> e : levels.entrySet()) {
+            String title = names.get(e.getKey());
+            int sep = title.lastIndexOf(" · ");
+            KitAlerts.battery(sep < 0 ? title : title.substring(0, sep), e.getValue());
+        }
         if (low <= 20) {
             icon.setColorFilter(0xFFFFA32B);
             btLabel.setText("Batería baja · " + low + " %");

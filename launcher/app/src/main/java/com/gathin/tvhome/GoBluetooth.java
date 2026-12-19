@@ -36,11 +36,11 @@ final class GoBluetooth {
     }
 
     static void readWithLevels(Context ctx, BiConsumer<List<String>, Map<Integer, BluetoothDevice>> done) {
-        readForPanel(ctx, (names, missing, reported) -> done.accept(names, missing));
+        readForPanel(ctx, (names, missing, reported, offline) -> done.accept(names, missing));
     }
 
     interface Report {
-        void accept(List<String> names, Map<Integer, BluetoothDevice> missing, Map<Integer, Integer> reported);
+        void accept(List<String> names, Map<Integer, BluetoothDevice> missing, Map<Integer, Integer> reported, List<String> offline);
     }
 
     static void readForPanel(Context ctx, Report done) {
@@ -48,25 +48,27 @@ final class GoBluetooth {
         new Thread(() -> {
             Map<Integer, BluetoothDevice> missing = new LinkedHashMap<>();
             Map<Integer, Integer> reported = new LinkedHashMap<>();
-            List<String> names = snapshot(app, missing, reported);
-            new Handler(Looper.getMainLooper()).post(() -> done.accept(names, missing, reported));
+            List<String> offline = new ArrayList<>();
+            List<String> names = snapshot(app, missing, reported, offline);
+            new Handler(Looper.getMainLooper()).post(() -> done.accept(names, missing, reported, offline));
         }, "TVHome-accessories").start();
     }
 
     static List<String> snapshot(Context app) {
-        return snapshot(app, new LinkedHashMap<>(), new LinkedHashMap<>());
+        return snapshot(app, new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>());
     }
 
     private static List<String> snapshot(Context app, Map<Integer, BluetoothDevice> missing,
-                                         Map<Integer, Integer> reported) {
+                                         Map<Integer, Integer> reported, List<String> offline) {
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P) {
-            List<String> active = activeLinks(app, missing, reported);
+            List<String> active = activeLinks(app, missing, reported, offline);
             if (active != null) {
                 Log.d("TVHome-BT", "links " + active.size());
                 return active;
             }
             missing.clear();
             reported.clear();
+            offline.clear();
         }
         // Older firmware may not expose the per-device link query. Do not substitute
         // the full list of remembered devices. Only use live input, audio and GATT data.
@@ -93,12 +95,18 @@ final class GoBluetooth {
     // Pie's cached level can be missing for HID over BLE. A failed query must never
     // remove the row, stand in for a dead battery or affect another accessory.
     @SuppressLint({"DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
-    private static int cachedLevel(BluetoothDevice device) {
+    static int cachedLevel(BluetoothDevice device) {
         try {
             Object value = BluetoothDevice.class.getMethod("getBatteryLevel").invoke(device);
             if (value instanceof Integer && valid((Integer) value)) return (Integer) value;
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
         return -1;
+    }
+
+    static boolean connected(BluetoothDevice device) {
+        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.P) return false;
+        try { return Boolean.TRUE.equals(BluetoothDevice.class.getMethod("isConnected").invoke(device)); }
+        catch (ReflectiveOperationException | RuntimeException ignored) { return false; }
     }
 
     static boolean valid(int level) { return level >= 0 && level <= 100; }
@@ -111,7 +119,7 @@ final class GoBluetooth {
 
     @SuppressLint({"MissingPermission", "DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
     private static List<String> activeLinks(Context app, Map<Integer, BluetoothDevice> missing,
-                                            Map<Integer, Integer> reported) {
+                                            Map<Integer, Integer> reported, List<String> offline) {
         try {
             BluetoothManager manager = app.getSystemService(BluetoothManager.class);
             BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
@@ -125,9 +133,12 @@ final class GoBluetooth {
             if (paired == null) return null;
             List<Link> links = new ArrayList<>();
             for (BluetoothDevice device : paired) {
-                if (device == null || !Boolean.TRUE.equals(connected.invoke(device))) continue;
-                links.add(new Link(device, label(device.getName())));
+                if (device == null) continue;
+                Link link = new Link(device, label(device.getName()));
+                if (Boolean.TRUE.equals(connected.invoke(device))) links.add(link);
+                else offline.add(link.name);
             }
+            offline.sort(String.CASE_INSENSITIVE_ORDER);
             links.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             String last = null;
             int sequence = 0;
@@ -146,7 +157,7 @@ final class GoBluetooth {
         }
     }
 
-    private static String label(CharSequence value) {
+    static String label(CharSequence value) {
         if (value == null || ADDRESS.matcher(value).find()) return "";
         String name = Cards.cleanLabel(value.toString(), "");
         return ADDRESS.matcher(name).find() ? "" : name;

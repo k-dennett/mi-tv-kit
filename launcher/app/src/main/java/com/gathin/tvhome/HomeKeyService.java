@@ -158,6 +158,7 @@ public class HomeKeyService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        KitAlerts.detach(this);
         if (running == this) running = null;
         handler.removeCallbacks(recheckRedirect);
         handler.removeCallbacks(stockHomeBack);
@@ -209,6 +210,7 @@ public class HomeKeyService extends AccessibilityService {
     private void loadConfig() {
         // Credentials and timer state are available here, including after direct boot.
         GoSleep.restore(this);
+        KitAlerts.attach(this);
         // Keycodes and the panel choice can also come from a theme; theme.sh restarts this service.
         Config config = Config.load(this);
         powerMenuViaSettings = config.powerMenuViaSettings;

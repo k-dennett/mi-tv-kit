@@ -35,8 +35,16 @@ final class WeatherClient {
     static final class Reading {
         final int degrees, code;
         final boolean day;
+        final DailyForecast[] days;
+        final long midnight;
 
         Reading(int degrees, int code, boolean day) {
+            this(degrees, code, day, null, 0L);
+        }
+
+        Reading(int degrees, int code, boolean day, DailyForecast[] days, long midnight) {
+            this.days = days;
+            this.midnight = midnight;
             this.degrees = degrees;
             this.code = code;
             this.day = day;
@@ -95,7 +103,8 @@ final class WeatherClient {
         // Double's string form always uses a decimal point, even on a Spanish-language TV.
         JSONObject reply = get("https://api.open-meteo.com/v1/forecast?latitude=" + city.lat
                 + "&longitude=" + city.lon + "&current=temperature_2m,weather_code,is_day"
-                + "&temperature_unit=celsius&forecast_days=1");
+                + "&temperature_unit=celsius&timezone=auto&forecast_days=6"
+                + "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max");
         JSONObject now = reply.optJSONObject("current");
         if (now == null) throw new IOException("Missing current weather");
         double temperature = now.optDouble("temperature_2m", Double.NaN);
@@ -105,7 +114,21 @@ final class WeatherClient {
                 || code < 0 || code > 99 || (day != 0 && day != 1)) {
             throw new IOException("Invalid current weather");
         }
-        return new Reading((int) Math.round(temperature), code, day == 1);
+        DailyForecast[] days = DailyForecast.parse(reply.optJSONObject("daily"));
+        long midnight = 0;
+        if (days != null) {
+            try {
+                java.time.ZoneId zone = java.time.ZoneId.of(reply.optString("timezone"));
+                midnight = days[0].date.atStartOfDay(zone).toInstant().toEpochMilli();
+            } catch (RuntimeException unavailable) {
+                int offset = reply.optInt("utc_offset_seconds", 0);
+                midnight = days[0].date.toEpochDay() * 86_400_000L - offset * 1000L;
+            }
+        }
+        // The forecast service may still return yesterday's daily block at midnight.
+        // Retain current conditions and retry on the usual schedule, never on every resume.
+        if (midnight <= System.currentTimeMillis()) days = null;
+        return new Reading((int) Math.round(temperature), code, day == 1, days, midnight);
     }
 
     private static JSONObject get(String url) throws IOException {

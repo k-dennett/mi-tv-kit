@@ -275,6 +275,8 @@ final class AppLibraryDialog {
     }
 
     private void fill(List<ResolveInfo> catalogue) {
+        if (activity instanceof LibraryPanelActivity)
+            ((LibraryPanelActivity) activity).prepareRows(catalogue, tvPackages);
         totalApps = catalogue.size();
         apps = catalogue;
         Map<String, Boolean> home = new HashMap<>();
@@ -453,10 +455,22 @@ final class AppLibraryDialog {
     }
 
     private void changeHome(ResolveInfo app, boolean add) {
+        if (add && !KitOptions.on(activity, KitOptions.SECOND)) {
+            Config cfg = Config.load(activity);
+            if (KitShelf.enabled(cfg)) {
+                int count = 0;
+                for (ResolveInfo item : apps) if (onHome.test(item.activityInfo.packageName)) count++;
+                if (count >= cfg.columns) {
+                    Toast.makeText(activity, R.string.kit_row_full, Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+        }
         if (!LibraryApps.save(activity, app.activityInfo.packageName, add)) {
             Toast.makeText(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
+        if (add) KitOptions.prefs(activity).edit().putString("last_shortcut", app.activityInfo.packageName).apply();
         if (selectionMode) {
             updateSelectionFocus(app, add);
             changed.run();

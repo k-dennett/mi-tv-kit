@@ -4,11 +4,11 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Versión en pruebas · 0.2.0-rc3**. Si ya tienes rc1 o rc2 de distribución, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
+**Mi TV Kit 0.3.0** · Si ya tienes una versión 0.2.0 de distribución, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
 
-| Android TV original | Mi TV Kit |
+| Android TV original en Home | Mi TV Kit 0.3.0 en Go |
 | --- | --- |
-| ![Inicio original del Mi TV Stick](documentacion/ejemplo/antes.png) | ![Piloto de Mi TV Kit ejecutándose en TV Stick Home](documentacion/piloto.png) |
+| ![Inicio original del Mi TV Stick](documentacion/ejemplo/antes.png) | ![Mi TV Kit 0.3.0 en TV Stick Go, con seis favoritas y el clima de mañana](documentacion/inicio-030.png) |
 
 ### Qué opción elegir
 
@@ -20,7 +20,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 | MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución inicial y habilitar **Ctrl + Espacio**, incluso sin instalar Mi TV Kit |
 
-**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y la [actualización de rc1 a rc2](documentacion/cambios.md#actualización-en-home). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
+**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y las actualizaciones [de rc1 a rc2 en Home](documentacion/cambios.md#actualización-en-home) y [de rc3 a 0.3.0 en Go](documentacion/cambios.md#prueba-en-go). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
 ## Cómo instalar desde Android TV de fábrica
 
@@ -43,13 +43,30 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 Con los atajos activos, toca **Aplicaciones** para abrir la biblioteca sobre la app actual. Mantén la tecla un segundo para abrir el Centro de control. **Atrás** cierra el panel. Algunas apps pueden pausar la reproducción al perder el foco.
 
-Si migraste desde Home o Go, la biblioteca oculta el acceso «Inicio» del launcher anterior. Sigue instalado para que puedas recuperarlo con la opción 8 del asistente.
+Si migraste desde Home o Go, el acceso «Inicio» del launcher anterior queda oculto tanto en la pantalla principal como en la biblioteca. La opción 8 del asistente permite recuperarlo.
 
 | Biblioteca | Centro de control |
 | --- | --- |
 | ![Biblioteca de aplicaciones](documentacion/ejemplo/biblioteca.png) | ![Controles de red, Bluetooth, memoria, ajustes y temporizador](documentacion/ejemplo/centro.png) |
 
-El orden de favoritos es YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube Music. El asistente utiliza las apps ya instaladas. El Centro de control permite consultar accesorios y la batería que informan, ver la RAM, acceder al almacenamiento y configurar el temporizador. Liberar memoria es una acción manual.
+El Centro de control permite ver la RAM, abrir Almacenamiento y programar el reposo. Liberar memoria es una acción manual. En **Bluetooth** verás primero los accesorios conectados y debajo los vinculados sin conexión. La batería aparece si el accesorio informa el porcentaje.
+
+### Personalizar Inicio
+
+**Mantén OK sobre el engranaje de Inicio** y elige **Personalizar Inicio**. También puedes mantener OK sobre **Ajustes** en el Centro de control. Usa las flechas, pulsa OK para cambiar una opción y vuelve con Atrás.
+
+| Función | Cómo usarla |
+| --- | --- |
+| Ordenar las apps | Mantén OK sobre una app. Elige **Mover**, **Fijar en favoritas** o **Quitar de Inicio** según la posición. Quitar el acceso conserva la app en la biblioteca. |
+| Reconocer el Stick al transmitir | Activa **Nombre del Stick**. Verás su nombre debajo de los accesos de la derecha. Puedes ocultar el nombre de la red por separado. |
+| Ver el tiempo | Con el clima activo, pulsa OK sobre la temperatura para ver cinco días con máximas, mínimas y probabilidad de precipitación. En **Opciones del clima** puedes corregir la ciudad o desactivar el clima. |
+| Cambiar los avisos | Ajusta por separado Wi-Fi, accesorios, desconexiones y batería baja (20 % o menos). Con los atajos activos también aparecen sobre otras apps. Si desactivas los atajos, verás los avisos solo en Inicio. |
+
+El orden inicial de las favoritas es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube Music**. Solo aparecen las apps instaladas. Con seis columnas, la séptima app visible abre [una segunda fila con el mismo fondo sombreado](documentacion/filas-030.png). Si tienes más de doce, las demás quedan en la biblioteca. Puedes desactivar la segunda fila y conservar solo las favoritas.
+
+| Pronóstico de cinco días | Personalizar Inicio |
+| --- | --- |
+| ![Pronóstico con temperaturas en grados Celsius y probabilidad de precipitación](documentacion/pronostico-030.png) | ![Opciones de las filas, la cabecera y los avisos](documentacion/personalizar-030.png) |
 
 ## Teclado físico
 
@@ -90,8 +107,8 @@ Si se interrumpe la conexión, vuelve a la misma red y usa la opción 3. Si ves 
 ## Datos y privacidad
 
 - La conexión ADB de Android 9 usa la red local sin cifrado. Evita redes compartidas. La instalación no requiere acceso root.
-- El clima opcional utiliza ipwho.is para estimar la ciudad mediante la IP pública y envía coordenadas aproximadas a Open-Meteo. La búsqueda manual envía el texto introducido a Open-Meteo. Desactívalo desde el reloj si lo prefieres.
-- El permiso de ubicación aproximada permite mostrar el nombre del Wi-Fi. Bluetooth permite consultar los accesorios conectados. El servicio de atajos filtra teclas y el enfoque de vinculación puede consultar ventanas de Ajustes. La confirmación de emparejamiento siempre la haces tú.
+- El clima opcional utiliza ipwho.is para estimar la ciudad mediante la IP pública y envía coordenadas aproximadas a Open-Meteo. La búsqueda manual envía el texto introducido a Open-Meteo. Puedes desactivarlo en **Opciones del clima**.
+- El permiso de ubicación aproximada permite mostrar el nombre del Wi-Fi. Bluetooth permite consultar los accesorios vinculados y su conexión. El nombre del accesorio puede aparecer unos segundos en pantalla. Para ocultarlo desactiva los avisos de Bluetooth y batería baja. El servicio de atajos filtra teclas y el enfoque de vinculación puede consultar ventanas de Ajustes. La confirmación de emparejamiento siempre la haces tú.
 - Si activas la comparación, el asistente guarda PNG y CSV privados de un minuto por fase. Pueden verse cuentas, ciudad, red y recomendaciones personales. Revísalos antes de compartirlos. El asistente no los publica.
 - El diagnóstico de TV Box consulta fabricante, modelo, versión, compilación e Inicio. La compatibilidad para instalar requiere comprobar cada modelo y firmware.
 

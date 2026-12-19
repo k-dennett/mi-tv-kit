@@ -16,7 +16,10 @@ import (
 var apk []byte
 
 const remoteDir = "/sdcard/Android/data/" + app + "/files/"
-const start = "am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "
+
+// Abrir explícitamente un Inicio para comprobarlo crea una tarea normal en Android 9.
+// Descartarla al salir deja solo la tarea de Inicio que abre la casita.
+const start = "am start -W --activity-no-history -a android.intent.action.MAIN -c android.intent.category.HOME -n "
 const setHome = "cmd package set-home-activity --user 0 "
 const basicList = "pm list packages -e --user 0"
 const disabledList = "pm list packages -d --user 0"

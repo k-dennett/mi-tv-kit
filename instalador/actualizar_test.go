@@ -19,7 +19,7 @@ const simulatedBase = "/data/app/" + app + "-abc123==/base.apk"
 
 type updateSim struct {
 	*stickSim
-	code, updates int
+	code, updates, previews, assignments, homes int
 }
 
 func installedKit(t *testing.T) *updateSim {
@@ -33,6 +33,12 @@ func installedKit(t *testing.T) *updateSim {
 
 func (d *updateSim) Shell(cmd string) (string, error) {
 	switch cmd {
+	case start + home:
+		d.previews++
+	case setHome + home:
+		d.assignments++
+	case "input keyevent 3":
+		d.homes++
 	case kitCodeQuery:
 		if d.fault == "versiones" {
 			return "versionCode=1\nversionCode=2", nil
@@ -82,7 +88,7 @@ func (d *updateSim) Update(file string) error {
 	case "atajos":
 		d.settings[services] = assistWithoutOurApps(d.settings[services])
 	}
-	if d.mode[app] != "3" {
+	if d.mode[app] != "3" && d.fault != "conserva casita" {
 		// Android puede perder la asociación de la casita al sustituir el APK.
 		d.owner, d.front = "", ""
 	}
@@ -98,6 +104,22 @@ func (d *updateSim) restoreOriginal() {
 	d.t.Helper()
 	if err := (&run{tv: d}).restore(d.saved(), d.path, false); err != nil {
 		d.t.Fatal(err)
+	}
+}
+
+func TestActualizarSoloAbreLaCasita(t *testing.T) {
+	for _, tc := range []struct {
+		fault  string
+		assign int
+	}{{"", 1}, {"conserva casita", 0}} {
+		d := installedKit(t)
+		d.fault = tc.fault
+		if err := d.update("ACTUALIZAR\n"); err != nil {
+			t.Fatal(err)
+		}
+		if d.previews != 0 || d.assignments != tc.assign || d.homes != 1 || d.front != home || d.owner != home {
+			t.Fatal("la actualización debe volver una vez al Inicio sin crear otra tarea")
+		}
 	}
 }
 

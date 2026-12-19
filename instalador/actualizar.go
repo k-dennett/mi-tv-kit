@@ -240,7 +240,14 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 		c.offerKeyboard(s, id)
 		return nil
 	}
-	s.switchMigrationHome(home)
+	// Mi TV Kit ya era el Inicio y upgradeKit verificó el nuevo APK.
+	// No lanzar otra tarea de prueba en paralelo con el Inicio de Android.
+	if lastLine(s.cmd(resolve)) != home {
+		s.cmd(setHome + home)
+	}
+	s.cmd("input keyevent 3")
+	s.pause(2 * time.Second)
+	s.checkHome(home)
 	if s.err != nil {
 		return fmt.Errorf("no se pudo verificar el Inicio actualizado. Conserva la copia y usa la opción de volver al Inicio anterior si lo necesitas. %w", s.err)
 	}

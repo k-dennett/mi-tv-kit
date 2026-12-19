@@ -401,6 +401,18 @@
                     android:drawableStart="@drawable/ic_settings"
                     android:nextFocusDown="@+id/grid" />
             </LinearLayout>
+            <TextView android:id="@+id/kitDevice" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_alignParentEnd="true"
+                android:layout_marginTop="69dp" android:maxWidth="230dp" android:textColor="#F2FFFFFF"
+                android:drawableStart="@drawable/kit_cast" android:drawablePadding="7dp" android:gravity="center_vertical"
+                android:fontFamily="@string/font_regular" android:textSize="15sp" android:singleLine="true"
+                android:ellipsize="end" android:visibility="gone"/>
+            <TextView android:id="@+id/kitTomorrow" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_alignParentStart="true"
+                android:layout_marginTop="69dp" android:maxWidth="230dp" android:singleLine="true"
+                android:gravity="center_vertical" android:drawablePadding="6dp" android:ellipsize="end"
+                android:fontFamily="@string/font_regular" android:textSize="15sp"
+                android:textColor="#F2FFFFFF" android:visibility="gone"/>
         </RelativeLayout>
 
         <!-- The wrapper clips at the grid's edge; the grid itself must not clip so scaled tiles can overflow their cells. -->

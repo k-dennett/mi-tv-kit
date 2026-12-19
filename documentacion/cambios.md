@@ -2,6 +2,27 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.3.0 · Inicio, clima y avisos
+
+- **Personalizar Inicio** permite elegir la segunda fila automática, el nombre del dispositivo y de la red, el clima de mañana, los segundos del reloj y los avisos. Mantén OK sobre el engranaje para abrir el menú.
+- Las dos filas comparten el sombreado. Con el diseño predeterminado hay hasta doce accesos visibles. El resto permanece en la biblioteca. El Inicio anterior queda oculto también en la pantalla principal.
+- Pulsa OK en el clima para ver los cinco días siguientes. El pronóstico se obtiene junto al tiempo actual y se reutiliza mientras esté vigente.
+- Los avisos breves de Wi-Fi y accesorios indican conexión y desconexión. En los avisos de accesorios se omite la palabra «Bluetooth», incluso si forma parte del nombre. La lista conserva los nombres originales y separa los vinculados sin conexión. La advertencia de batería baja depende de que se pueda leer el nivel.
+- Al actualizar, el asistente usa la casita para evitar que queden dos pantallas de Inicio en memoria. La instalación y la migración siguen comprobando que el nuevo Inicio abre antes de elegirlo como predeterminado.
+
+### Prueba en Go
+
+En un MiTV-AESP0 con Android TV 9 y PI.2055, usamos la opción 6 desde un Mac con Apple Silicon para pasar de 0.2.0-rc3 a 0.3.0. Después instalamos la revisión final sobre esa misma versión, sin borrar datos. Comprobamos el tema, la copia de recuperación, los servicios de accesibilidad, el salvapantallas y la lista de paquetes inhabilitados. Home continuó en rc3.
+
+Probamos el pronóstico, la personalización, la navegación entre filas y la vuelta de siete a seis aplicaciones al retirar la [app de prueba de la segunda fila](filas-030.png). Con el mando comprobamos los dos avisos de Wi-Fi. Al apagar y encender el teclado comprobamos los dos avisos del accesorio y repetimos la prueba con el texto definitivo.
+
+| Versión en Go | Memoria del proceso de Mi TV Kit en reposo |
+| --- | --- |
+| 0.2.0-rc3 | 16,8 a 18,6 MiB |
+| 0.3.0 | 17,7 a 19,1 MiB |
+
+Son cuatro lecturas de memoria proporcional (PSS) por versión, con Inicio visible, seis apps y sin reproducción. Son valores orientativos de este Stick. En la revisión final Android mostró una sola pantalla de Inicio. Falta probar la instalación desde fábrica en un equipo real.
+
 ## 0.2.0-rc3 · Teclado y biblioteca
 
 - Al instalar, migrar o actualizar, el asistente ofrece elegir la [distribución del teclado físico](../README.md#teclado-físico). Si el teclado estaba en reposo, puedes despertarlo y repetir la búsqueda sin salir del asistente. La opción 9 sigue disponible por separado.
@@ -11,7 +32,7 @@ La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](htt
 
 En TV Stick Go (MiTV-AESP0, Android TV 9), configuramos el teclado en Español (España) con la opción 9 y actualizamos de rc2 a rc3 con la opción 6 desde un Mac con Apple Silicon. Tras la actualización, Android seguía indicando Español (España). El tema y la copia de recuperación se conservaron.
 
-Antes de integrar las tres distribuciones en el instalador, probamos el atajo en Go con una herramienta temporal. Tras reiniciar con la depuración apagada, Ctrl + Espacio recorrió las tres distribuciones y volvió a Español (España).
+Antes de integrar las tres distribuciones en el instalador, probamos el atajo en Go con una herramienta temporal. Tras reiniciar con la depuración apagada, Ctrl + Espacio recorrió las tres distribuciones y volvió a Español (España). En Home comprobamos también el ciclo completo con las tres distribuciones configuradas desde el instalador.
 
 ## 0.2.0-rc2 · Actualización en el mismo dispositivo
 

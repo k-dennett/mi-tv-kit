@@ -92,6 +92,14 @@ Elige la opción adecuada y conserva las copias en el mismo computador.
   que uses, incluso con la depuración apagada. Intro conserva tus ajustes.
   Para dejar una sola distribución usa 9 y después 5.
 
+Con el mando
+· Mantén OK sobre el engranaje y elige Personalizar Inicio para ajustar
+  la segunda fila, los datos visibles y los avisos de conexión.
+· Con el clima activo, pulsa OK sobre la temperatura para ver cinco días.
+· Mantén OK sobre una app para cambiar su lugar o quitar el acceso.
+· Con los atajos activos, toca Aplicaciones para abrir la biblioteca.
+  Mantén Aplicaciones un segundo para abrir el Centro de control.
+
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
 `

@@ -47,10 +47,10 @@ final class GoWeather {
     private final int boot;
     private final float dp;
     final View button;
-    private final TextView temp, title, detail;
+    private final TextView temp, title, detail, tomorrow;
     private final ImageView icon;
     private City city;
-    private Reading sample;
+    private Reading sample, rendered;
     private long networkId = -1, next;
     private boolean active, focused, manual, enabled, immediate;
     private long stableAt, probeAt;
@@ -68,7 +68,12 @@ final class GoWeather {
         title = a.findViewById(R.id.goCity);
         detail = a.findViewById(R.id.goCondition);
         icon = a.findViewById(R.id.goSky);
-        button.setOnClickListener(v -> menu());
+        tomorrow = a.findViewById(R.id.kitTomorrow);
+        button.setOnClickListener(v -> {
+            if (freshForecast()) forecast();
+            else menu();
+        });
+        button.setOnLongClickListener(v -> { menu(); return true; });
         GoFeedback.bind(button);
         prefs = a.getSharedPreferences("go_weather", Context.MODE_PRIVATE);
         enabled = prefs.getBoolean("enabled", initialWeather);
@@ -80,8 +85,9 @@ final class GoWeather {
             String name = prefs.getString("name", "");
             if (!name.isEmpty()) city = new City(name, prefs.getInt("lat",0)/10., prefs.getInt("lon",0)/10.);
             if (city != null && prefs.contains("degrees")) {
-                sample = new Reading(prefs.getInt("degrees",0),prefs.getInt("code",0),prefs.getBoolean("day",true));
-                next = prefs.getLong("next", 0);
+                sample = new Reading(prefs.getInt("degrees",0), prefs.getInt("code",0), prefs.getBoolean("day",true),
+                        DailyForecast.decode(prefs.getString("daily", "")), prefs.getLong("midnight", 0));
+                next = prefs.contains("daily") ? prefs.getLong("next", 0) : 0;
             }
         }
         placeholder(enabled ? "Clima" : "Clima desactivado", enabled ? "" : "OK para activar");
@@ -95,7 +101,8 @@ final class GoWeather {
              .putInt("lon",(int)Math.round(city.lon*10));
             if (sample != null) {
                 e.putInt("degrees",sample.degrees).putInt("code",sample.code).putBoolean("day",sample.day)
-                 .putLong("next",next);
+                 .putLong("next",next).putString("daily", DailyForecast.encode(sample.days))
+                 .putLong("midnight", sample.midnight);
             }
         }
         e.apply();
@@ -165,6 +172,7 @@ final class GoWeather {
             save();
         }
         if (job != null) return;
+        if (sample != null && sample.days != null && sample.midnight <= System.currentTimeMillis()) next = 0;
         main.removeCallbacks(tick);
         // Use one absolute deadline: repeated onAvailable/onCapabilitiesChanged callbacks
         // cannot extend the wait or start concurrent requests. Valid cached data shows at once.
@@ -213,7 +221,8 @@ final class GoWeather {
         if (data != null) {
             city = place;
             failures = 0;
-            delay = HOUR;
+            long left = data.midnight - System.currentTimeMillis();
+            delay = left > 0 && left < HOUR ? left + 1000 : HOUR;
         } else {
             // After the initial retry sequence keep a single ten-minute timer until
             // the next success, a new network or an explicit refresh.
@@ -235,6 +244,8 @@ final class GoWeather {
         return i > 0 ? c.name.substring(0, i) : c.name;
     }
     private void placeholder(String name, String info) {
+        rendered = null;
+        if (tomorrow != null) tomorrow.setVisibility(View.GONE);
         temp.setVisibility(View.GONE);
         title.setText(name);
         detail.setText(info);
@@ -311,6 +322,8 @@ final class GoWeather {
             else placeholder("Clima no disponible", "OK para elegir ciudad");
             return;
         }
+        if (sample == rendered) return;
+        rendered = sample;
         Sky sky = new Sky(sample.code, sample.day);
         String summary = sky.summary;
         int art = sky.art;
@@ -319,7 +332,61 @@ final class GoWeather {
         title.setText(shortName(city));
         detail.setText(summary);
         icon.setImageResource(art);
-        button.setContentDescription(city.name + ", " + sample.degrees + " grados Celsius, " + summary);
+        button.setContentDescription(city.name + ", " + sample.degrees + " grados Celsius, " + summary
+                + (hasForecast() ? ". OK para ver cinco días" : ""));
+        if (tomorrow != null) {
+            if (hasForecast() && KitOptions.on(host, KitOptions.TOMORROW)) {
+                DailyForecast day = sample.days[0];
+                Drawable artTomorrow = host.getDrawable(new Sky(day.code, true).art);
+                artTomorrow.setBounds(0,0,px(18),px(18));
+                tomorrow.setCompoundDrawables(artTomorrow, null, null, null);
+                tomorrow.setText("Mañana   " + day.high + "° / " + day.low + "°");
+                tomorrow.setVisibility(View.VISIBLE);
+            } else tomorrow.setVisibility(View.GONE);
+        }
+    }
+
+    private boolean freshForecast() {
+        return hasForecast() && networkId == connection();
+    }
+
+    private boolean hasForecast() {
+        return sample != null && city != null && sample.days != null && next > SystemClock.elapsedRealtime()
+                && sample.midnight > System.currentTimeMillis();
+    }
+
+    private void forecast() {
+        LinearLayout box = begin(shortName(city));
+        label(box, "Próximos cinco días", 15);
+        LinearLayout row = new LinearLayout(host);
+        row.setPadding(0, px(14), 0, px(12));
+        box.addView(row, -1, -2);
+        for (int i = 0; i < sample.days.length; i++) {
+            DailyForecast d = sample.days[i];
+            LinearLayout col = new LinearLayout(host);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(i == 0 ? 0x334793D7 : 0x13FFFFFF);
+            bg.setCornerRadius(px(14));
+            col.setBackground(bg);
+            col.setPadding(0,px(10),0,px(9));
+            LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) slot.leftMargin = px(9);
+            row.addView(col, slot);
+            label(col, i == 0 ? "Mañana" : d.label(),16).setSingleLine();
+            Sky sky = new Sky(d.code,true);
+            ImageView symbol = new ImageView(host);
+            symbol.setImageResource(sky.art);
+            symbol.setContentDescription(sky.summary);
+            if (d.code <= 1) symbol.setColorFilter(0xFFFFD573);
+            col.addView(symbol,px(36),px(36));
+            label(col,d.high + "° / " + d.low + "°",18).setTextColor(Color.WHITE);
+            label(col,d.rain < 0 ? "—" : d.rain + " %",14).setTextColor(0xFFADDCFF);
+        }
+        label(box, "Máxima y mínima en °C   ·   Probabilidad de precipitación   ·   Open-Meteo",13);
+        TextView settings = action(box, "Opciones del clima", this::menu);
+        show(box, settings, 660);
     }
 
     void dismiss() {
@@ -363,13 +430,15 @@ final class GoWeather {
         box.addView(v,lp);
         return v;
     }
-    private void show(LinearLayout box, View focus) {
+    private void show(LinearLayout box, View focus) { show(box, focus, 478); }
+
+    private void show(LinearLayout box, View focus, int width) {
         panel.setContentView(box);
         Window w = panel.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setDimAmount(.54f);
-            w.setLayout(px(478), -2);
+            w.setLayout(Math.min(px(width), host.getResources().getDisplayMetrics().widthPixels - px(40)), -2);
         }
         panel.show();
         focus.requestFocus();

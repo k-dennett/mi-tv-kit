@@ -11,7 +11,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-/** Draws the tvOS style lighter band behind the first (dock) row and adds a gap below it. */
+/** One rounded band for the favorites and, when requested, the entire second row. */
 public class DockDecoration extends RecyclerView.ItemDecoration {
 
     private final int dockSize;
@@ -32,7 +32,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final boolean bandVisible;
     /** single_row: the tiles after the dock share its row, so they take the same offsets to stay level with it. */
     private final boolean singleRow;
-    /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
+    /** Include the second row in the same bounds. No extra bitmap or blur pass. */
     private final boolean bandAll;
 
     /**
@@ -43,13 +43,13 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
      * @param evenPadding the band's padding is the gap between the tiles on all four sides (dock_even_padding).
      * @param bandVisible false skips the band and its edge, so the tiles float on the wallpaper (dock_band).
      * @param singleRow   every app sits in the dock's row (single_row); the band covers the dock apps only, unless bandAll.
-     * @param bandAll     with singleRow, the band runs behind every app in the row (dock_band_all).
+     * @param bandAll     include every visible tile in the band.
      */
     DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
                    boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll) {
         this.dockSize = dockSize;
         this.singleRow = singleRow;
-        this.bandAll = singleRow && bandAll;
+        this.bandAll = bandAll;
         this.density = density;
         this.namesRoom = names ? 22 * density : 0;
         this.lightGlass = lightGlass;
