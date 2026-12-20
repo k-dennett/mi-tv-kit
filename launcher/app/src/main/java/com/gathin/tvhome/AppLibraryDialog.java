@@ -167,6 +167,7 @@ final class AppLibraryDialog {
         catalogWidth = Math.min(dp(800), Math.max(dp(200), decor.getWidth() - dp(64)));
         int width = catalogWidth;
         int height = dp(280);
+        NightMode.bind(panel);
         popup = new PopupWindow(panel, width, height, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
@@ -461,13 +462,13 @@ final class AppLibraryDialog {
                 int count = 0;
                 for (ResolveInfo item : apps) if (onHome.test(item.activityInfo.packageName)) count++;
                 if (count >= cfg.columns) {
-                    Toast.makeText(activity, R.string.kit_row_full, Toast.LENGTH_LONG).show();
+                    NightMode.toast(activity, R.string.kit_row_full, Toast.LENGTH_LONG).show();
                     return;
                 }
             }
         }
         if (!LibraryApps.save(activity, app.activityInfo.packageName, add)) {
-            Toast.makeText(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
+            NightMode.toast(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
         if (add) KitOptions.prefs(activity).edit().putString("last_shortcut", app.activityInfo.packageName).apply();
@@ -531,7 +532,7 @@ final class AppLibraryDialog {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try { activity.startActivity(intent); }
         catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
+            NightMode.toast(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -542,6 +543,7 @@ final class AppLibraryDialog {
         if (spring != null) spring.cancel();
         View menuPanel = activity.getLayoutInflater().inflate(R.layout.popup_inputs, panel, false);
         LinearLayout rows = menuPanel.findViewById(R.id.rows);
+        NightMode.bind(menuPanel);
         PopupWindow menu = new PopupWindow(menuPanel, dp(220), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         actionPopup = menu;
         menu.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -562,7 +564,7 @@ final class AppLibraryDialog {
             try {
                 activity.startActivity(info);
             } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
+                NightMode.toast(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
             }
         });
         int menuWidth = dp(220);

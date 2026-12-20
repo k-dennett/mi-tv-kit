@@ -27,7 +27,7 @@ final class KitOptions {
     private static final String[] KEYS = {SECOND, DEVICE, TOMORROW, SSID, SECONDS, CINEMA, DEPTH, DIM_CLOCK,
             WIFI, BT, LOSS, BATTERY};
     private static final String[] LABELS = {"Segunda fila automática", "Nombre del Stick", "Clima de mañana",
-            "Nombre del Wi-Fi", "Segundos del reloj", "Modo cine", "Atenuación de Inicio",
+            "Nombre del Wi-Fi", "Segundos del reloj", "Modo nocturno", "Atenuación de la interfaz",
             "Salvapantallas tenue", "Avisos de Wi-Fi", "Avisos de Bluetooth",
             "Avisar también al desconectar", "Avisar con batería baja (20 %)"};
 
@@ -78,11 +78,11 @@ final class KitOptions {
 
     private static void paint(Activity a, TextView row, int index) {
         String key = KEYS[index], state;
-        if (key.equals(CINEMA)) state = GoCinema.status(a);
+        if (key.equals(CINEMA)) state = NightMode.status(a);
         else if (key.equals(DEPTH)) {
-            int level = GoCinema.strength(a);
+            int level = NightMode.strength(a);
             state = level + " %";
-            if (level != 0 && !GoCinema.activeNow(a)) state += " de noche";
+            if (level != 0 && !NightMode.activeNow(a)) state += " de noche";
         } else state = on(a, key) ? "Sí" : "No";
         row.setText(LABELS[index] + "   ·   " + state);
     }
@@ -123,8 +123,8 @@ final class KitOptions {
             row.setGravity(Gravity.CENTER);
             paint(a, row, index);
             row.setOnClickListener(v -> {
-                if (key.equals(CINEMA)) GoCinema.cycle(a);
-                else if (key.equals(DEPTH)) GoCinema.cycleStrength(a);
+                if (key.equals(CINEMA)) NightMode.cycle(a);
+                else if (key.equals(DEPTH)) NightMode.cycleStrength(a);
                 else {
                     p.edit().putBoolean(key, !on(a,key)).apply();
                     if (key.equals(WIFI) || key.equals(BT) || key.equals(BATTERY) || key.equals(LOSS))
@@ -158,7 +158,7 @@ final class KitOptions {
             w.setDimAmount(.55f);
             w.setLayout(Math.round(450 * dp), -2);
         }
-        d.show();
+        NightMode.show(d);
         list.getChildAt(0).requestFocus();
     }
 

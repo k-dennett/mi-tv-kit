@@ -24,9 +24,9 @@ public class HomeSettingsActivity extends Activity {
         if (state != null) { left = true; return; }
         try {
             startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
-            Toast.makeText(this, R.string.home_settings_help, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.home_settings_help, Toast.LENGTH_LONG).show();
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.not_available, Toast.LENGTH_LONG).show();
             finish();
         }
     }

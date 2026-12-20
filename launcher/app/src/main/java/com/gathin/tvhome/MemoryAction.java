@@ -112,7 +112,7 @@ final class MemoryAction {
             window.setLayout(Math.round(440 * dp), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         current = new WeakReference<>(dialog);
-        dialog.show();
+        NightMode.show(dialog);
         reading.read();
         release.requestFocus();
     }

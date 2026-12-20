@@ -46,7 +46,7 @@ final class KitAlerts extends BroadcastReceiver {
         String message = batch.drain(KitOptions.on(app, KitOptions.LOSS));
         if (message == null || silent()) return;
         if (current != null) current.cancel();
-        current = Toast.makeText(app, message, Toast.LENGTH_SHORT);
+        current = NightMode.toast(app, message, Toast.LENGTH_SHORT);
         current.show();
     }
 

@@ -2,6 +2,17 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.3.2 · Modo nocturno
+
+- El antiguo Modo cine pasa a llamarse **Modo nocturno**. Se conservan el horario, el modo y la intensidad que tenías al actualizar.
+- La atenuación llega a la biblioteca, al Centro de control, a las fichas de red, accesorios, RAM y temporizador, al pronóstico, a los menús y a los avisos propios. Al abrir los atajos sobre otra aplicación, el cambio de intensidad se limita al panel.
+- Mantén **Aplicaciones** un segundo. En **Modo nocturno**, pulsa **OK** para cambiar entre Auto, Activado y Desactivado. Mantén **OK** para cambiar la intensidad. El 0 % lo apaga. En Auto se activa a las 19:00 y termina a las 07:00, hora local.
+- **Salvapantallas tenue** sigue siendo independiente. Mi TV Kit deja intactos el brillo del dispositivo y la configuración HDMI.
+
+### Prueba del Modo nocturno en Go
+
+Actualizamos Go desde la 0.3.1 sin borrar datos. Se conservaron la copia de recuperación, el tema, los servicios de accesibilidad y el salvapantallas. Con la intensidad al 45 %, el blanco de Inicio, la biblioteca, el pronóstico y el menú de personalización llegó a 140 sobre 255 en las capturas. El reloj mantuvo el brillo original con **Salvapantallas tenue** desactivado y el fondo permaneció negro en la captura de Android.
+
 ## 0.3.1 · Modo cine, salvapantallas e icono
 
 - En **Personalizar Inicio** puedes cambiar el modo y la intensidad del sombreado. El valor inicial es 45 %. Selecciona 0 % para desactivarlo, 26 % para el efecto suave o 60 % para oscurecer más. El modo automático sigue el horario local de 19:00 a 07:00.

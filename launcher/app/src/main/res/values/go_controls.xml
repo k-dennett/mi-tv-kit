@@ -1,7 +1,7 @@
 <resources>
     <string name="go_controls" translatable="false">Centro de control</string>
     <string name="go_sleep" translatable="false">Temporizador</string>
-    <string name="go_cinema" translatable="false">Modo cine</string>
+    <string name="go_cinema" translatable="false">Modo nocturno</string>
     <string name="go_wifi" translatable="false">Wi-Fi</string>
     <string name="go_bluetooth" translatable="false">Bluetooth</string>
     <string name="go_add_device" translatable="false">Añadir accesorio</string>

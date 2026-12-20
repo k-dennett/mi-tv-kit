@@ -440,7 +440,7 @@ final class GoWeather {
             w.setDimAmount(.54f);
             w.setLayout(Math.min(px(width), host.getResources().getDisplayMetrics().widthPixels - px(40)), -2);
         }
-        panel.show();
+        NightMode.show(panel);
         focus.requestFocus();
     }
 
@@ -526,7 +526,7 @@ final class GoWeather {
         for (City c : places) {
             TextView row = action(box,c.name,() -> {
                 if (network == connection()) choose(true,c);
-                else { dismiss(); Toast.makeText(host,"La red cambió. Vuelve a buscar.",Toast.LENGTH_SHORT).show(); }
+                else { dismiss(); NightMode.toast(host,"La red cambió. Vuelve a buscar.",Toast.LENGTH_SHORT).show(); }
             });
             if (first == null) first = row;
         }

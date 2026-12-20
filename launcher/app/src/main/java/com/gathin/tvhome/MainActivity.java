@@ -450,7 +450,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         @Override
         public void onReceive(Context context, Intent intent) {
             updateClockVisibility();
-            GoCinema.apply(root);
+            NightMode.refresh();
             clockRefresh.start();   // the wall clock was set: line the redraw up with the new minute
         }
     };
@@ -466,7 +466,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (festive) updateWifiLabel();
             sky.update();
             wallpaperPlayer.update();
-            GoCinema.apply(root);
+            NightMode.refresh();
             handler.postDelayed(this, MINUTE_MS);
         }
     };
@@ -528,6 +528,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         coocaaSources = cfg.coocaaSources;
 
         root = findViewById(R.id.root);
+        NightMode.bind(root);
         root.setBackgroundColor(cfg.backgroundColor);
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
@@ -1219,7 +1220,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (gameDay != null) gameDay.start();
         sky.update();
         wallpaperPlayer.start();
-        GoCinema.apply(root);
+        NightMode.refresh();
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
             lamp.start();
@@ -1625,7 +1626,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (!beginReorder()) return;
         focusTile(Math.max(0, Math.min(lastFocused, adapter.movableCount() - 1)));
-        Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
+        NightMode.toast(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
     }
 
     /** The start shared by reorder and edit-dock mode. False when there is nothing to move. */
@@ -1651,7 +1652,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         dockEditing = true;
         dockEditSlot = -1;
         focusTile(0);
-        Toast.makeText(this, R.string.dock_edit_hint, Toast.LENGTH_LONG).show();
+        NightMode.toast(this, R.string.dock_edit_hint, Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -1695,7 +1696,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         dockEditSlot = pos;
                         dimOthers();
                         focusTile(Math.min(COLUMNS, n - 1));
-                        Toast.makeText(this, R.string.dock_edit_pick_app, Toast.LENGTH_LONG).show();
+                        NightMode.toast(this, R.string.dock_edit_pick_app, Toast.LENGTH_LONG).show();
                     }
                 } else if (pos < n) {
                     swapIntoDock(dockEditSlot, pos);
@@ -1722,11 +1723,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             dockEditSlot = pos;
             dimOthers();
             focusTile(Math.min(COLUMNS, n - 1));
-            Toast.makeText(this, R.string.dock_edit_pick_app, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.dock_edit_pick_app, Toast.LENGTH_LONG).show();
         } else {
             dockEditAppKey = key;
             focusTile(0);
-            Toast.makeText(this, R.string.dock_edit_pick_place, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.dock_edit_pick_place, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1803,7 +1804,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (Order.save(Order.file(this), order)) {
                 adapter.setSavedOrder(Order.ranks(order, dockApps), Order.docked(order, dockApps));
             } else {
-                Toast.makeText(this, R.string.reorder_not_saved, Toast.LENGTH_SHORT).show();
+                NightMode.toast(this, R.string.reorder_not_saved, Toast.LENGTH_SHORT).show();
             }
         }
         if (fillDockLeavesSlots) reloadTiles();   // the empty dock slots left out while reordering come back
@@ -3459,7 +3460,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             return context.startService(i) != null;
         } catch (Exception e) {
-            Toast.makeText(context, R.string.not_available, Toast.LENGTH_SHORT).show();
+            NightMode.toast(context, R.string.not_available, Toast.LENGTH_SHORT).show();
             return false;
         }
     }
@@ -3469,7 +3470,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         try {
             startActivity(i);
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            NightMode.toast(this, R.string.not_available, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -3542,7 +3543,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return;
         } catch (ActivityNotFoundException | SecurityException e) {
             if (inputAction.isEmpty()) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                NightMode.toast(this, R.string.not_available, Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -3710,7 +3711,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         : "VOD".equals(s.name) ? R.drawable.ic_livetv : R.drawable.ic_av;
                 addInputRow(rows, popup, icon, s.label, -1, () -> {
                     if (!CoocaaSources.open(this, s)) {
-                        Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                        NightMode.toast(this, R.string.not_available, Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -3750,7 +3751,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             addInputRow(rows, popup, R.drawable.ic_livetv, getString(R.string.live_tv), -1, () -> open(liveTvIntent));
         }
         if (rows.getChildCount() == 0) {
-            Toast.makeText(this, R.string.no_inputs, Toast.LENGTH_SHORT).show();
+            NightMode.toast(this, R.string.no_inputs, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -3772,6 +3773,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private PopupWindow glassPopup(View panel, int width) {
+        NightMode.bind(panel);
         final PopupWindow popup = new PopupWindow(panel, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));   // needed for Back to dismiss
         popup.setOutsideTouchable(true);
@@ -4009,11 +4011,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (at < 0) return;
             focusTile(at);
             pickUp(at);
-            Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
         });
         if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
-            else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
+            else NightMode.toast(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
         });
         // Some firmware has no App info page at all; a row that only toasts "can't open" helps nobody.
         Intent info = SystemSettings.appInfo(this, pkg);
@@ -4152,7 +4154,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         keep.setOnKeyListener(keys);
         show.setOnKeyListener(keys);
         cardPrompt = dialog;
-        dialog.show();
+        NightMode.show(dialog);
         keep.requestFocus();
     }
 
@@ -4160,7 +4162,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void decideCard(Cards.Card card, boolean show) {
         boolean saved = CardFeature.run(() -> Cards.decide(Cards.storeFile(this), card, show), false);
         if (!saved) {
-            Toast.makeText(this, R.string.card_not_saved, Toast.LENGTH_SHORT).show();
+            NightMode.toast(this, R.string.card_not_saved, Toast.LENGTH_SHORT).show();
             promptsPaused = true;
         }
         reloadTiles();
@@ -4169,7 +4171,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Dropdown under the Settings pill (hold OK): every discovered card, its package and key; OK toggles Shown and Hidden. */
     private void showModuleCards() {
         if (cards.isEmpty() || !CardFeature.working()) {
-            Toast.makeText(this, R.string.no_module_cards, Toast.LENGTH_SHORT).show();
+            NightMode.toast(this, R.string.no_module_cards, Toast.LENGTH_SHORT).show();
             return;
         }
         CardFeature.run(() -> {

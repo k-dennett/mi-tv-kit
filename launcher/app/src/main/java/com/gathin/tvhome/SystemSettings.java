@@ -35,7 +35,7 @@ final class SystemSettings {
             }
             caller.startActivity(page);
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(caller, R.string.not_available, Toast.LENGTH_SHORT).show();
+            NightMode.toast(caller, R.string.not_available, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -53,13 +53,13 @@ final class SystemSettings {
         if (fallback != null) {
             try {
                 context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                Toast.makeText(context, R.string.go_play_hint, Toast.LENGTH_LONG).show();
+                NightMode.toast(context, R.string.go_play_hint, Toast.LENGTH_LONG).show();
                 return;
             } catch (ActivityNotFoundException | SecurityException unavailable) {
                 // The store might have been disabled or replaced.
             }
         }
-        Toast.makeText(context, R.string.go_play_missing, Toast.LENGTH_SHORT).show();
+        NightMode.toast(context, R.string.go_play_missing, Toast.LENGTH_SHORT).show();
     }
 
     static Intent intent(Context context, String action) {

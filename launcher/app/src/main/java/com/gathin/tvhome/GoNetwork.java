@@ -164,7 +164,7 @@ final class GoNetwork {
         });
         render(d, owner, tile);
         current = new WeakReference<>(d);
-        d.show();
+        NightMode.show(d);
         open.requestFocus();
     }
 

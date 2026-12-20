@@ -336,7 +336,7 @@ public class HomeKeyService extends AccessibilityService {
                 try {
                     startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (ActivityNotFoundException | SecurityException unavailable) {
-                    Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                    NightMode.toast(this, R.string.not_available, Toast.LENGTH_SHORT).show();
                 }
             }
             return true;
@@ -558,7 +558,7 @@ public class HomeKeyService extends AccessibilityService {
             try {
                 service.startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (ActivityNotFoundException | SecurityException missing) {
-                Toast.makeText(service, R.string.settings, Toast.LENGTH_SHORT).show();
+                NightMode.toast(service, R.string.settings, Toast.LENGTH_SHORT).show();
             }
         }
     }

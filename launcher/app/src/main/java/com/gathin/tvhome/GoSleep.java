@@ -168,7 +168,7 @@ final class GoSleep {
             // A device may have begun suspending while SCREEN_OFF is still queued.
             if (late > 30_000L || power == null || !power.isInteractive()) return;
             if (!HomeKeyService.sleepNow()) {
-                Toast.makeText(context, R.string.go_sleep_missed, Toast.LENGTH_LONG).show();
+                NightMode.toast(context, R.string.go_sleep_missed, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -206,7 +206,7 @@ final class GoSleep {
                 onChanged.run();
                 String message = when == 0 ? activity.getString(R.string.go_sleep_error)
                         : activity.getString(R.string.go_sleep_confirm, clock(activity, when));
-                Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+                NightMode.toast(activity, message, Toast.LENGTH_SHORT).show();
             });
             GoFeedback.bind(option);
         }
@@ -217,12 +217,12 @@ final class GoSleep {
                 cancel(activity);
                 dialog.dismiss();
                 onChanged.run();
-                Toast.makeText(activity, R.string.go_sleep_canceled, Toast.LENGTH_SHORT).show();
+                NightMode.toast(activity, R.string.go_sleep_canceled, Toast.LENGTH_SHORT).show();
             });
             GoFeedback.bind(stop);
         }
         current = new WeakReference<>(dialog);
-        dialog.show();
+        NightMode.show(dialog);
         dialog.findViewById(existing != 0 ? R.id.goSleepCancel : R.id.goSleep15).requestFocus();
     }
 }

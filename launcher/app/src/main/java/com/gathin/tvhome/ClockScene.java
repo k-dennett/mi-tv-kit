@@ -130,7 +130,7 @@ final class ClockScene {
     void start() {
         if (started) return;
         started = true;
-        GoCinema.clockStarted();
+        NightMode.clockStarted();
         GoWeather.updateClock(weather);
         content.setAlpha(0f);
         content.post(reveal);
@@ -144,7 +144,7 @@ final class ClockScene {
         if (!started) return;
         started = false;
         content.removeCallbacks(reveal);
-        GoCinema.clockStopped();
+        NightMode.clockStopped();
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
         content.animate().cancel();

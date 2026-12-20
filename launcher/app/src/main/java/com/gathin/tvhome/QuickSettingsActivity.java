@@ -96,6 +96,7 @@ public final class QuickSettingsActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_quick_settings);
+        NightMode.bind(findViewById(R.id.panel));
         findViewById(R.id.scrim).setOnClickListener(v -> finish());
         boolean fromHome = state == null && getIntent().getBooleanExtra(FROM_HOME, false);
         View wifi = button(R.id.controlWifi, R.drawable.ic_wifi, R.string.go_wifi,
@@ -128,18 +129,18 @@ public final class QuickSettingsActivity extends Activity {
                 () -> GoSleep.show(this, this::updateModes));
         View cinema = button(R.id.controlCinema, R.drawable.ic_go_cinema, R.string.go_cinema,
                 () -> {
-                    GoCinema.cycle(this);
+                    NightMode.cycle(this);
                     updateModes();
-                    Toast.makeText(this, "Modo cine · " + GoCinema.status(this), Toast.LENGTH_SHORT).show();
+                    NightMode.toast(this, "Modo nocturno · " + NightMode.status(this), Toast.LENGTH_SHORT).show();
                 });
         cinema.setOnLongClickListener(v -> {
-            GoCinema.cycleStrength(this);
+            NightMode.cycleStrength(this);
             updateModes();
-            int level = GoCinema.strength(this);
-            String text = "Atenuación de Inicio · " + level + " %";
-            if (level == 0) text += " · Modo cine desactivado";
-            else if (!GoCinema.activeNow(this)) text += " de noche";
-            Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+            int level = NightMode.strength(this);
+            String text = "Atenuación de la interfaz · " + level + " %";
+            if (level == 0) text += " · Modo nocturno desactivado";
+            else if (!NightMode.activeNow(this)) text += " de noche";
+            NightMode.toast(this, text, Toast.LENGTH_SHORT).show();
             return true;
         });
         updateModes();
@@ -196,11 +197,11 @@ public final class QuickSettingsActivity extends Activity {
         View cinema = findViewById(R.id.controlCinema);
         String time = GoSleep.status(this);
         value(timer, time);
-        value(cinema, GoCinema.status(this));
+        value(cinema, NightMode.status(this));
         ((ImageView) timer.findViewById(R.id.icon)).setColorFilter(
                 time.equals(getString(R.string.go_sleep_off)) ? 0xFF879DB7 : 0xFF3291FF);
         ((ImageView) cinema.findViewById(R.id.icon)).setColorFilter(
-                GoCinema.activeNow(this) ? 0xFF8D82FD : 0xFF879DB7);
+                NightMode.activeNow(this) ? 0xFF8D82FD : 0xFF879DB7);
     }
 
     private void showMemory(long free) {
@@ -388,7 +389,7 @@ public final class QuickSettingsActivity extends Activity {
             openAccessories();
         });
         devices = d;
-        d.show();
+        NightMode.show(d);
         reload.requestFocus();
         if (reading || refreshPending) return;
         if (lastNames != null && SystemClock.elapsedRealtime() - lastRead < 5_000) showLevels();
@@ -403,7 +404,7 @@ public final class QuickSettingsActivity extends Activity {
         else if (standard.resolveActivity(getPackageManager()) != null) open(standard);
         else {
             SystemSettings.openPage(this, Settings.ACTION_SETTINGS);
-            Toast.makeText(this, R.string.go_bt_hint, Toast.LENGTH_LONG).show();
+            NightMode.toast(this, R.string.go_bt_hint, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -411,7 +412,7 @@ public final class QuickSettingsActivity extends Activity {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            NightMode.toast(this, R.string.not_available, Toast.LENGTH_SHORT).show();
         }
     }
 

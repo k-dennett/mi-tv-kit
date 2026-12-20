@@ -4,7 +4,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Mi TV Kit 0.3.1** · Si ya tienes 0.3.0 o una versión 0.2.0 de distribución, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
+**Mi TV Kit 0.3.2** · Si ya tienes una versión de distribución 0.2.x o 0.3.x, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
 
 | Android TV original en Home | Mi TV Kit 0.3.0 en Go |
 | --- | --- |
@@ -20,7 +20,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 | MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución inicial y habilitar **Ctrl + Espacio**, incluso sin instalar Mi TV Kit |
 
-**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y las actualizaciones [de rc1 a rc2 en Home](documentacion/cambios.md#actualización-en-home) y [de rc3 a 0.3.0](documentacion/cambios.md#prueba-en-go) y [de 0.3.0 a 0.3.1 en Go](documentacion/cambios.md#reloj-y-modo-cine-en-go). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
+**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y las actualizaciones [en Home](documentacion/cambios.md#actualización-en-home) y [en Go hasta 0.3.2](documentacion/cambios.md#prueba-del-modo-nocturno-en-go). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
 ## Cómo instalar desde Android TV de fábrica
 
@@ -60,11 +60,11 @@ El Centro de control permite ver la RAM, abrir Almacenamiento y programar el rep
 | Ordenar las apps | Mantén OK sobre una app. Elige **Mover**, **Fijar en favoritas** o **Quitar de Inicio** según la posición. Quitar el acceso conserva la app en la biblioteca. |
 | Reconocer el Stick al transmitir | Activa **Nombre del Stick**. Verás su nombre debajo de los accesos de la derecha. Puedes ocultar el nombre de la red por separado. |
 | Ver el tiempo | Con el clima activo, pulsa OK sobre la temperatura para ver cinco días con máximas, mínimas y probabilidad de precipitación. En **Opciones del clima** puedes corregir la ciudad o desactivar el clima. |
-| Atenuar Inicio | En **Modo cine**, elige **Auto** (19:00 a 07:00), **Activado** o **Desactivado**. Cambia **Atenuación de Inicio** entre 0 %, 26 %, 45 % y 60 %. El 0 % desactiva el modo. Elegir otro nivel desde 0 % lo activa. |
+| Atenuar Mi TV Kit | En **Modo nocturno**, elige **Auto** (19:00 a 07:00), **Activado** o **Desactivado**. Cambia **Atenuación de la interfaz** entre 0 %, 26 %, 45 % y 60 %. El 0 % desactiva el modo. Elegir otro nivel desde 0 % lo activa. |
 | Recuperar el brillo original del reloj | En **Personalizar Inicio**, pon **Salvapantallas tenue** en **No**. El reloj, la fecha y el clima se mueven juntos cada minuto sobre fondo negro. |
 | Cambiar los avisos | Ajusta por separado Wi-Fi, accesorios, desconexiones y batería baja (20 % o menos). Con los atajos activos también aparecen sobre otras apps. Si desactivas los atajos, verás los avisos solo en Inicio. |
 
-En el Centro de control, pulsa **OK** en **Modo cine** para cambiar de modo. Mantén **OK** para elegir la intensidad. El sombreado se aplica solo a Inicio. El salvapantallas tiene su propio ajuste de brillo.
+En el Centro de control, pulsa **OK** en **Modo nocturno** para cambiar de modo. Mantén **OK** para elegir la intensidad. El Modo nocturno ajusta el brillo de Inicio, la biblioteca, el Centro de control, el pronóstico, los menús y los avisos propios de Mi TV Kit. Al abrir un panel sobre otra app solo cambia la intensidad del panel. El vídeo, los ajustes de Android y el salvapantallas conservan su brillo. Si quieres atenuar el reloj, usa **Salvapantallas tenue**.
 
 El orden inicial de las favoritas es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube Music**. Solo aparecen las apps instaladas. Con seis columnas, la séptima app visible abre [una segunda fila con el mismo fondo sombreado](documentacion/filas-030.png). Si tienes más de doce, las demás quedan en la biblioteca. Puedes desactivar la segunda fila y conservar solo las favoritas.
 
