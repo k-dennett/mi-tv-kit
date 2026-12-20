@@ -118,4 +118,6 @@ Si se interrumpe la conexión, vuelve a la misma red y usa la opción 3. Si ves 
 
 ## Origen y mantenimiento
 
+Para continuar el desarrollo, consulta la [guía del proyecto para Codex](AGENTS.md) y la [guía de compilación y firma](documentacion/compilar.md).
+
 Proyecto independiente basado en [CleanYourTV](https://github.com/Gathin23/cleanyourtv) de Gathin. Consulta los [cambios adaptados](documentacion/cambios.md), la [licencia MIT](LICENSE) y las licencias de [Outfit](launcher/FONT-LICENSE-OFL.txt) y [Fluent Emoji](launcher/ICONS-LICENSE-FLUENT-EMOJI.txt). Marcas y servicios pertenecen a sus respectivos titulares. Mi TV Kit es un proyecto comunitario sin afiliación con Xiaomi o Google.

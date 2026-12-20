@@ -2,6 +2,28 @@
 
 Si ya tienes el ZIP que corresponde a tu equipo, extrae su contenido y abre el instalador. Esta guía sirve para preparar tu propia copia desde el código fuente.
 
+## Mac de desarrollo de Mi TV Kit
+
+En el Mac ya preparado, abre la raíz del repositorio en Codex o en Terminal. Ejecuta solo la tarea que necesites. Cada compilación trabaja con una copia temporal de las fuentes actuales, incluidos cambios locales sin commit. Los comandos dejan los Stick y GitHub intactos.
+
+| Tarea | Comando | Resultado |
+| --- | --- | --- |
+| Comprobar el entorno | `./scripts/kit-mac doctor` | Muestra las versiones de las herramientas y si está disponible el asistente de firma. |
+| Comprobar cambios | `./scripts/kit-mac probar` | Ejecuta las pruebas de seguimiento, Android y Go, además de `go vet`. |
+| Crear instaladores de prueba | `./scripts/kit-mac piloto` | Ejecuta las pruebas y genera cuatro ZIP con la firma de desarrollo del APK. |
+| Preparar una actualización | `./scripts/kit-mac distribucion` | Tras las pruebas, compila y firma el APK de distribución y verifica los cuatro ZIP. |
+
+Los resultados quedan en `dist/<versión>/piloto/` o `dist/<versión>/distribucion/`. Cada carpeta contiene los ZIP, `SHA256SUMS.txt` y los recursos Android en `android/`. Usa la distribución para actualizar los Stick. La firma corresponde al APK de Android. Los ejecutables de escritorio carecen de firma de editor.
+
+El comando conserva los resultados idénticos y separa los pilotos distintos. Si ya existe una distribución diferente para la misma versión, se detiene y conserva la original. Para una versión nueva actualiza `versionName` y aumenta `versionCode` en `launcher/app/build.gradle`. Ajusta también `Name` y `Code` en `internal/version/version.go`.
+
+### Configuración local del Mac
+
+- El comando busca el JDK 17, el SDK 34 con Build-Tools 34.0.0, las herramientas de plataforma y las cachés en `~/Library/Application Support/MiTVKit/Desarrollo/`. Usa el wrapper de Gradle 8.9 con la distribución y las dependencias ya preparadas, Go instalado en el Mac y Python 3. Los cambios del entorno se limitan al proceso.
+- Solo la tarea `distribucion` invoca la herramienta local `Desarrollo/bin/firma-mi-tv-kit` con la acción `firmar`. Su fuente se conserva en `Desarrollo/src/`. Usa la identidad existente y el Llavero de macOS. El empaquetador comprueba el certificado público esperado por el proyecto.
+- La clave, su respaldo y las copias de recuperación de los Stick permanecen fuera de Git, en la carpeta de soporte de Mi TV Kit. Conserva también un respaldo protegido en otro medio. Cambiar la clave impediría actualizar los equipos actuales con esa firma.
+- Un clon de GitHub contiene las fuentes y las instrucciones. Para preparar otro equipo sigue la guía general que viene a continuación. Para firmar actualizaciones compatibles necesitarás la identidad original.
+
 ## Preparar el equipo
 
 1. Instala Go 1.22 o posterior y un JDK 17. Define `JAVA_HOME` con la carpeta del JDK.

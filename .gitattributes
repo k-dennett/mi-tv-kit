@@ -2,6 +2,7 @@
 *.bat text eol=crlf
 *.sh text eol=lf
 gradlew text eol=lf
+scripts/kit-mac text eol=lf
 *.csv text eol=lf
 *.jar binary
 *.ttf binary

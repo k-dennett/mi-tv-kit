@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Tareas locales de Mi TV Kit. Nunca conecta un Stick ni publica artefactos."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parent.parent
+DEV = Path.home() / "Library/Application Support/MiTVKit/Desarrollo"
+SIGNER = DEV / "bin/firma-mi-tv-kit"
+ASSETS = Path("instalador/assets")
+
+
+def run(*command, cwd=ROOT):
+    subprocess.run(command, cwd=cwd, check=True)
+
+
+def environment():
+    jdk = DEV / "jdk/Contents/Home"
+    sdk = DEV / "sdk"
+    tools = sdk / "build-tools/34.0.0"
+    for path in (jdk / "bin/javac", sdk / "platforms/android-34/android.jar",
+                 tools / "aapt", tools / "apksigner", tools / "lib/d8.jar"):
+        if not path.is_file():
+            sys.exit(f"Falta {path}. Consulta documentacion/compilar.md para otros entornos.")
+    os.environ.update(JAVA_HOME=str(jdk), ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk),
+                      ANDROID_USER_HOME=str(DEV / "android"), GRADLE_USER_HOME=str(DEV / "gradle"),
+                      GOCACHE=str(DEV / "cache-go"), GOWORK="off", GOPROXY="off", GOTOOLCHAIN="local")
+    os.environ["PATH"] = os.pathsep.join(map(str, (jdk / "bin", tools, sdk / "platform-tools",
+                                                   "/opt/homebrew/bin", os.environ["PATH"])))
+
+
+def snapshot(work):
+    # Trabajar con la edición actual, incluidos los archivos nuevos aún sin commit.
+    paths = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+         "go.mod", "go.sum", "LICENSE", "launcher", "instalador", "internal", "preparar",
+         "release", "teclado", ".github/scripts", "documentacion/ejemplo/mediciones.csv"], cwd=ROOT)
+    for raw in paths.split(b"\0"):
+        if not raw:
+            continue
+        path = Path(os.fsdecode(raw))
+        src = ROOT / path
+        if src.is_symlink():
+            sys.exit(f"Revisa el enlace simbólico antes de compilar: {path}")
+        if src.is_file():
+            (work / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, work / path)
+
+
+def test(work):
+    run(sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", ".github/scripts",
+        "-p", "test_*.py", cwd=work)
+    wrapper = work / "launcher/gradlew"
+    run(wrapper, "--offline", "--no-daemon", "--console=plain", "-PlocalPilot=true",
+        ":app:testReleaseUnitTest", cwd=work / "launcher")
+    reports = work / "launcher/app/build/test-results/testReleaseUnitTest"
+    suites = [ElementTree.parse(report).getroot() for report in reports.glob("TEST-*.xml")]
+    if not suites:
+        sys.exit("No se encontraron los resultados de las pruebas de Android.")
+    print("Pruebas Android ejecutadas", sum(int(s.get("tests")) - int(s.get("skipped", "0"))
+                                           for s in suites), flush=True)
+    run("go", "run", "./preparar", "-gradle", wrapper, "-offline", "-solo-compilar", cwd=work)
+    run("go", "test", "-count=1", "./...", cwd=work)
+    run("go", "vet", "./...", cwd=work)
+
+
+def pack(work, mode):
+    pilot = mode == "piloto"
+    if not pilot:
+        run("./gradlew", "--offline", "--no-daemon", "--console=plain", "-PlocalPilot=false",
+            ":app:assembleRelease", cwd=work / "launcher")
+        unsigned = work / "launcher/app/build/outputs/apk/release/app-release-unsigned.apk"
+        signed = work / "firmado.apk"
+        run(SIGNER, "firmar", unsigned, signed, cwd=work)
+        signed.replace(work / ASSETS / "launcher.apk")
+
+    # release valida versión, identidad y certificado antes de empaquetar la distribución.
+    out = work / "resultado"
+    run("go", "run", "./release", "-pilot=" + str(pilot).lower(), "-out", out, cwd=work)
+    run("shasum", "-a", "256", "-c", "SHA256SUMS.txt", cwd=out)
+    archives = list(out.glob("*.zip"))
+    if len(archives) != 4:
+        sys.exit("Se esperaban cuatro instaladores.")
+    for path in archives:
+        with ZipFile(path) as archive:
+            if archive.testzip() is not None:
+                sys.exit(f"ZIP dañado: {path.name}")
+    (out / "android").mkdir()
+    for name in ("launcher.apk", "teclado.jar"):
+        shutil.copy2(work / ASSETS / name, out / "android" / name)
+    gradle = (work / "launcher/app/build.gradle").read_text(encoding="utf-8")
+    version = re.search(r"""(?m)^\s*versionName\s+['"]([0-9][a-zA-Z0-9.+_-]*)['"]""", gradle)
+    if not version:
+        sys.exit("Falta una versión válida en Gradle.")
+    folder = ROOT / "dist" / version[1]
+    folder.mkdir(exist_ok=True)
+    dest = folder / mode
+    if dest.exists():
+        if all((dest / f.relative_to(out)).is_file() and
+               (dest / f.relative_to(out)).read_bytes() == f.read_bytes()
+               for f in out.rglob("*") if f.is_file()):
+            print("Resultado idéntico. Se conserva", dest)
+            return
+        if not pilot:
+            sys.exit("Ya existe una distribución distinta con esa versión. Se conserva la anterior. "
+                     "Comprueba los cambios y la versión antes de distribuir.")
+        dest = folder / ("piloto-" + work.name.split("-")[-1])
+    out.rename(dest)
+    print("Instaladores y recursos Android verificados en", dest)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tarea", choices=["doctor", "probar", "piloto", "distribucion"])
+    mode = parser.parse_args().tarea
+    os.umask(0o077)
+    environment()
+    if mode == "doctor":
+        run("go", "version")
+        run("java", "-version")
+        run("./gradlew", "--offline", "--version", cwd=ROOT / "launcher")
+        run("adb", "version")
+        print("Asistente de firma local", "disponible" if os.access(SIGNER, os.X_OK) else "ausente")
+        return
+    if mode == "distribucion" and not os.access(SIGNER, os.X_OK):
+        sys.exit("Falta la herramienta de firma de distribución de este Mac.")
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dist, prefix=".kit-") as temp:
+        work = Path(temp)
+        snapshot(work)
+        test(work)
+        if mode != "probar":
+            pack(work, mode)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except OSError as error:
+        sys.exit(str(error))

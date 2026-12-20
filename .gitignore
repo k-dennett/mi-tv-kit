@@ -11,6 +11,11 @@ local.properties
 *.keystore
 *.pem
 *.p12
+*.pfx
+*.pk8
+*.pkcs12
+Firma/
+Respaldo-firma/
 *.key
 *.der
 adbkey*
@@ -22,6 +27,7 @@ dist/
 out/
 .DS_Store
 *.log
+__pycache__/
 *.zip
 *.exe
 .idea/
