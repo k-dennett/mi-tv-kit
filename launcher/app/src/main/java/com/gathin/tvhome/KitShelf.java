@@ -21,8 +21,13 @@ final class KitShelf {
 
     static boolean eligible(String pkg, String self, Set<String> tv, Set<String> hidden,
                             Set<String> added, Set<String> removed) {
+        return eligible(pkg, self, tv.contains(pkg), hidden, added, removed);
+    }
+
+    private static boolean eligible(String pkg, String self, boolean tv, Set<String> hidden,
+                                    Set<String> added, Set<String> removed) {
         return !PREVIOUS.equals(pkg) && !self.equals(pkg)
-                && LibraryApps.visible(tv.contains(pkg), hidden.contains(pkg), added.contains(pkg), removed.contains(pkg));
+                && LibraryApps.visible(tv, hidden.contains(pkg), added.contains(pkg), removed.contains(pkg));
     }
 
     static int extraRows(int count, int columns) { return count > columns ? 1 : 0; }
@@ -82,7 +87,7 @@ final class KitShelf {
         Set<String> hidden = new HashSet<>(cfg.hiddenApps);
         List<LibraryCatalog.Entry> eligible = new ArrayList<>();
         for (LibraryCatalog.Entry a : catalog.entries) {
-            if (eligible(a.pkg, ctx.getPackageName(), catalog.tv, hidden, added, removed)) eligible.add(a);
+            if (eligible(a.pkg, ctx.getPackageName(), a.tv, hidden, added, removed)) eligible.add(a);
         }
         if (enabled(cfg)) limit(ctx, eligible, Order.ranks(Order.load(Order.file(ctx)), cfg.dockApps),
                 cfg.dockApps, added, cfg.columns, a -> a.pkg, a -> a.component.flattenToShortString());

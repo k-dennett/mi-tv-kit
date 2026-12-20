@@ -11,6 +11,14 @@ import java.util.Set;
 import static org.junit.Assert.*;
 
 public class KitHomeTest {
+    @Test public void theClockReusesOnlyAnUnchangedWeatherReading() {
+        GoWeather.ClockReading day = new GoWeather.ClockReading(18, 0, true);
+        assertEquals(day, new GoWeather.ClockReading(18, 0, true));
+        assertNotEquals(day, new GoWeather.ClockReading(18, 0, false));
+        assertNotEquals(day, new GoWeather.ClockReading(18, 2, true));
+        assertNotEquals(day, new GoWeather.ClockReading(17, 0, true));
+    }
+
     @Test public void onlyTheSecondRowChangesTheLayout() {
         KitOptions.Header original = new KitOptions.Header(true, true, true, true, true);
         for (int bits = 0; bits < 32; bits++) {

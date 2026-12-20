@@ -52,7 +52,7 @@ public final class LibraryPanelActivity extends Activity {
         // The popup's width is determined by the measured window. Never reveal a late
         // catalogue after Back, a second Apps press or another activity took focus.
         host.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
-            if (library != null || isFinishing() || isDestroyed() || r <= l) return;
+            if (library != null || config == null || isFinishing() || isDestroyed() || r <= l) return;
             library = new AppLibraryDialog(this, config.animations, config.reducedMotion,
                     config.appLibrarySelection, config.libraryOkOpens, this::onHome,
                     this::choicesChanged, this::finish, new HashSet<>(config.libraryExcludedApps));
@@ -64,8 +64,22 @@ public final class LibraryPanelActivity extends Activity {
 
     private void choicesChanged() { shortcutRevision++; }
 
-    @Override protected void onDestroy() {
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (library != null && MemoryTrimPolicy.pressure(level)) library.trimIcons();
+    }
+
+    private void releaseLibrary() {
+        if (config == null) return;
         if (config.appLibrary) unregisterReceiver(packages);
+        config = null;
+        if (library != null) library.close();
+        library = null;
+        visible = Collections.emptySet();
+    }
+
+    @Override protected void onDestroy() {
+        releaseLibrary();
         super.onDestroy();
     }
 
@@ -79,7 +93,7 @@ public final class LibraryPanelActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onPause() {
         super.onPause();
-        if (library != null) library.close();
+        releaseLibrary();
         if (!isFinishing()) finish();
         overridePendingTransition(0, 0);
     }

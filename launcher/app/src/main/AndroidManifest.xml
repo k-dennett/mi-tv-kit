@@ -65,6 +65,7 @@
     </queries>
 
     <application
+        android:name=".KitApplication"
         android:label="@string/kit_name"
         android:icon="@mipmap/ic_tvkit"
         android:banner="@drawable/tvkit_banner"

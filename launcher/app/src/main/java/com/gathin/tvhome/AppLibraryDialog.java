@@ -164,13 +164,22 @@ final class AppLibraryDialog {
     private void release() {
         if (closed) return;
         closed = true;
+        popup.setOnDismissListener(null);
+        panel.animate().cancel();
         tasks.close();
         main.removeCallbacksAndMessages(null);
         dismissActions();
         stopHighlight();
+        panel.removeAllViews();
+        apps.clear();
         loading.clear();
         icons.evictAll();
         dismissed.run();
+    }
+
+    void trimIcons() {
+        // Visible icons are owned by their ImageViews, not just the cache.
+        icons.evictAll();
     }
 
     void close() {
@@ -196,9 +205,9 @@ final class AppLibraryDialog {
     }
 
     private record Contents(LibraryCatalog catalog, Set<String> visible) {}
-    private Set<String> tvPackages;
 
     void refresh() {
+        if (closed) return;
         LibraryCatalog.clear();
         for (PanelTasks.Job job : loading.values()) job.cancel();
         loading.clear();
@@ -214,10 +223,11 @@ final class AppLibraryDialog {
         Context context = activity.getApplicationContext();
         LibraryPanelActivity host = activity instanceof LibraryPanelActivity panelHost ? panelHost : null;
         Config profile = host == null ? null : host.config;
+        Set<String> excluded = excludedApps;
         String language = activity.getResources().getConfiguration().getLocales().toLanguageTags();
         scan = tasks.submit(() -> {
             LibraryCatalog data = LibraryCatalog.read(context.getPackageManager(),
-                    context.getPackageName(), language, excludedApps);
+                    context.getPackageName(), language, excluded);
             if (data == null || Thread.currentThread().isInterrupted()) return null;
             // Shortcut choices and order can change independently of the installed packages.
             Set<String> visible = profile == null ? null : KitShelf.fromLibrary(context, profile, data);
@@ -225,7 +235,6 @@ final class AppLibraryDialog {
         }, result -> {
             if (result == null || !loads.isLatest(load)) return;
             if (host != null) host.visible = result.visible;
-            tvPackages = result.catalog.tv;
             fill(new ArrayList<>(result.catalog.entries));
             if (loads.takeReveal()) reveal();
         });
@@ -465,7 +474,7 @@ final class AppLibraryDialog {
         close();
         Intent intent = new Intent(Intent.ACTION_MAIN).setComponent(app.component);
         // TV apps keep the leanback launch intent, so an app already running resumes instead of restarting.
-        if (tvPackages.contains(app.pkg)) intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        if (app.tv) intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try { activity.startActivity(intent); }
         catch (ActivityNotFoundException | SecurityException e) {

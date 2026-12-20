@@ -47,6 +47,23 @@ public class PanelTasksTest {
         }
     }
 
+    @Test public void lateSystemCallCannotPostBackToAClosedPanel() throws Exception {
+        PanelTasks tasks = new PanelTasks(ui::add);
+        CountDownLatch started = new CountDownLatch(1), ended = new CountDownLatch(1);
+        tasks.submit(() -> {
+            started.countDown();
+            try { Thread.sleep(5000); }
+            catch (InterruptedException ignored) { /* simulate a system returning despite cancellation */ }
+            ended.countDown();
+            return 1;
+        }, value -> fail("late delivery"));
+        assertTrue(started.await(3, TimeUnit.SECONDS));
+        tasks.close();
+        tasks.close();
+        assertTrue(ended.await(3, TimeUnit.SECONDS));
+        assertTrue(ui.isEmpty());
+    }
+
     @Test public void closingInterruptsTheActiveReadAndDropsTheQueue() throws Exception {
         CountDownLatch started = new CountDownLatch(1), interrupted = new CountDownLatch(1);
         AtomicBoolean secondRead = new AtomicBoolean();

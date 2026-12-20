@@ -41,15 +41,25 @@ public class ConfigDirTest {
 
     @Test public void themeResetMountAndChoicesInvalidateTheSnapshot() {
         File dir = tmp.getRoot();
-        Map<String, ?> prefs = Map.of("columns", 6);
+        Config.Choices prefs = Config.Choices.from(Map.of("columns", 6));
         Config.Inputs key = new Config.Inputs(null, dir, true, "a", "1", "b", 10, prefs, true);
-        assertEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, Map.of("columns", 6), true));
+        assertEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10,
+                Config.Choices.from(Map.of("columns", 6, "unrelated", "value")), true));
         assertNotEquals(key, new Config.Inputs(null, dir, false, "a", "1", "b", 10, prefs, true));
         assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "2", "b", 10, prefs, true));
         assertNotEquals(key, new Config.Inputs(null, dir, true, "c", "1", "b", 10, prefs, true));
         assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 11, prefs, true));
-        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, Map.of(), true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10,
+                Config.Choices.from(Map.of()), true));
         assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, prefs, false));
+    }
+
+    @Test public void everyChoiceReadDuringBuildInvalidatesTheSnapshot() {
+        Config.Choices defaults = Config.Choices.from(Map.of());
+        Map.of("columns", 6, Config.ROWS_BELOW_DOCK_KEY, 1, "animations", false,
+               "advanced_effects", true, Config.DOCK_OPACITY_KEY, 80, Config.CLOCK_FORMAT_KEY, "24",
+               Config.WALLPAPER_CHOICE_KEY, "image.jpg").forEach((key, value) ->
+                assertNotEquals(key, defaults, Config.Choices.from(Map.of(key, value))));
     }
 
     @Test public void identicalOverlayDoesNotRewriteTheOfflineCopy() throws Exception {

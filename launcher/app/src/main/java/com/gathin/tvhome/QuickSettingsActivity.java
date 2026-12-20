@@ -476,7 +476,13 @@ public final class QuickSettingsActivity extends Activity {
             unregisterReceiver(links);
             linkEvents = false;
         }
-        if (devices != null) devices.dismiss();
+        if (devices != null) {
+            devices.findViewById(R.id.goReloadDevices).removeCallbacks(resetRefresh);
+            devices.dismiss();
+        }
+        devices = null;
+        pairedOffline = null;
+        wifiRead = memoryRead = null;
         reportedLevels = null;
         GoNetwork.dismiss(this);
         GoSleep.dismiss();

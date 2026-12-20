@@ -1479,19 +1479,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (appLibrary != null && MemoryTrimPolicy.pressure(level)) appLibrary.trimIcons();
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
-        LibraryCatalog.clear();
-        adapter.clear();
+        releaseTiles();
+        wallpaperPlayer.releaseForMemoryPressure();
+        tileRefresh.invalidate();
+    }
+
+    private void releaseTiles() {
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
         grid.setAdapter(null);
         grid.getRecycledViewPool().clear();
+        adapter.clear();
         heroArtCache.clear();
         heroArtKey = null;
-        wallpaperPlayer.releaseForMemoryPressure();
-        tileRefresh.invalidate();
     }
 
     @Override
@@ -1538,6 +1542,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             waitingForStorage = false;
         }
         wallpaperPlayer.close();
+        // A recreated Activity can outlive its window. Drop callbacks and artwork
+        // on destruction, never on an ordinary trip to another app.
+        handler.removeCallbacksAndMessages(null);
+        releaseTiles();
     }
 
     /**
