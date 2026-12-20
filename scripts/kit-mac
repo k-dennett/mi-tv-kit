@@ -41,7 +41,8 @@ def snapshot(work):
     paths = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
          "go.mod", "go.sum", "LICENSE", "launcher", "instalador", "internal", "preparar",
-         "release", "teclado", ".github/scripts", "documentacion/ejemplo/mediciones.csv"], cwd=ROOT)
+         "release", "teclado", ".github/scripts", "scripts/medir_go.py", "scripts/test_medir_go.py",
+         "documentacion/ejemplo/mediciones.csv"], cwd=ROOT)
     for raw in paths.split(b"\0"):
         if not raw:
             continue
@@ -56,6 +57,8 @@ def snapshot(work):
 
 def test(work):
     run(sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", ".github/scripts",
+        "-p", "test_*.py", cwd=work)
+    run(sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "scripts",
         "-p", "test_*.py", cwd=work)
     wrapper = work / "launcher/gradlew"
     run(wrapper, "--offline", "--no-daemon", "--console=plain", "-PlocalPilot=true",
