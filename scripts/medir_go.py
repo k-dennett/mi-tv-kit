@@ -52,9 +52,12 @@ def samples(raw):
         name, index = m[1], int(m[2] or 0)
         # La fila TOTAL de Android 9 separa PSS, Private Dirty y Private Clean.
         pss, dirty, clean = numbers(r"^ *TOTAL +(\d+) +(\d+) +(\d+)", block)
+        java, = numbers(r"Java Heap: +(\d+)", block)
+        native, = numbers(r"Native Heap: +(\d+)", block)
+        apk, apk_dirty, apk_clean = numbers(r"\.apk mmap +(\d+) +(\d+) +(\d+)", block)
         swap, = numbers(r"TOTAL SWAP PSS: +(\d+)", block)
         available, = numbers(r"MemAvailable: +(\d+)", block)
-        views, = numbers(r"^ +Views: +(\d+)", block)
+        views, roots = numbers(r"^ +Views: +(\d+) +ViewRootImpl: +(\d+)", block)
         activities, = numbers(r"Activities: +(\d+)", block)
         t = app_ticks = cpu_ticks = first = ""
         if name in ("IDLE", "BG", "CLOCK"):
@@ -73,8 +76,10 @@ def samples(raw):
             index = 1 if t == 12 else 2
         yield dict(escenario=SAMPLES[name], muestra=index, segundos=t, pss_kib=pss,
                    privada_kib=dirty + clean, compartida_proporcional_kib=pss - dirty - clean,
+                   java_kib=java, nativa_kib=native, apk_pss_kib=apk, apk_privada_kib=apk_dirty + apk_clean,
                    intercambio_kib=swap, disponible_kib=available, cpu_proceso_ticks=app_ticks,
-                   cpu_total_ticks=cpu_ticks, primer_fotograma_ms=first, vistas=views, actividades=activities)
+                   cpu_total_ticks=cpu_ticks, primer_fotograma_ms=first, vistas=views,
+                   raices_de_ventana=roots, actividades=activities)
 
 
 def frame_counts(raw):
@@ -123,11 +128,12 @@ def moves(raw):
     batches = re.findall(r"^SF\n(.*?)^END_SF$", raw, re.S | re.M)
     if len(batches) != 11:
         raise ValueError("Se esperaban once lecturas del salvapantallas")
-    seen, times = set(), {}
+    seen, times, periods = set(), {}, []
     for i, batch in enumerate(batches):
         period, *rows = batch.strip().splitlines()
         if not 16_000_000 <= int(period) <= 17_000_000:
             raise ValueError("La frecuencia de pantalla no es de 60 Hz")
+        periods.append(int(period))
         for row in rows:
             desired, present, _ = map(int, row.split())
             if desired <= 0 or not 0 < present < 10**18 or present in seen:
@@ -136,6 +142,7 @@ def moves(raw):
             if i:  # La primera lectura incluye el fundido de entrada.
                 times[desired] = present
     presented = bursts(times)
+    refresh_ms = median(periods) / 1e6
     # gfxinfo se reinicia después de la entrada. Su tiempo de finalización
     # incluye esperas y es distinto del intervalo entre presentaciones.
     frames = {int(t): int(end) for t, end in re.findall(r"^FRAME (\d+) (\d+)$", raw, re.M)
@@ -147,9 +154,12 @@ def moves(raw):
         gaps = [(times[b] - times[a]) / 1e6 for a, b in zip(group, group[1:])]
         if min(gaps) <= 0:
             raise ValueError("Presentaciones fuera de orden")
+        # A 60 Hz, 50 ms son tres refrescos. Solo dos de ellos son adicionales.
+        extra = sum(max(0, round(gap / refresh_ms) - 1) for gap in gaps)
         duration = median((frames[t] - t) / 1e6 for t in render)
         yield dict(movimiento=i, presentados=len(group), primer_intervalo_ms=round(gaps[0], 2),
                    maximo_ms=round(max(gaps), 2), intervalos_mayores_25_ms=sum(d > 25 for d in gaps),
+                   refrescos_adicionales=extra,
                    dibujados=len(render), mediana_hasta_finalizar_ms=round(duration, 2))
 
 

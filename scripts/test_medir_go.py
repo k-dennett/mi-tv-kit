@@ -29,6 +29,7 @@ class MetricsTest(unittest.TestCase):
                      if name in ("LIB", "CTRL") else "")
             chunks.append(f"{name} {i}\n{first}{10+i}.00 200.00\ncpu  {5+i} 1 2 3 4 5 6 7 8 9\n"
                           f"MemAvailable: 1000 kB\nSwapTotal: 2\nSwapFree: 1\n{2+i} 5\n"
+                          "   .apk mmap 10 1 2 0\n Java Heap: 12\n Native Heap: 15\n"
                           "  TOTAL   100 35 15 2\n TOTAL:   100   TOTAL SWAP PSS: 2\n"
                           " Views:  8    ViewRootImpl: 1\n AppContexts:  3    Activities: 1\n")
         result = list(bench.samples("".join(chunks)))
@@ -36,6 +37,11 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(result[0]["privada_kib"], 50)
         self.assertEqual(result[0]["compartida_proporcional_kib"], 50)
         self.assertEqual(result[0]["intercambio_kib"], 2)
+        self.assertEqual(result[0]["apk_pss_kib"], 10)
+        self.assertEqual(result[0]["apk_privada_kib"], 3)
+        self.assertEqual(result[0]["java_kib"], 12)
+        self.assertEqual(result[0]["nativa_kib"], 15)
+        self.assertEqual(result[0]["raices_de_ventana"], 1)
         self.assertEqual(result[14]["primer_fotograma_ms"], 250)
         self.assertEqual(result[-1]["cpu_proceso_ticks"], 10)
         self.assertEqual(result[-1]["cpu_total_ticks"], 10)
@@ -70,6 +76,7 @@ class MetricsTest(unittest.TestCase):
             self.assertEqual(burst["presentados"], 12)
             self.assertEqual(burst["mediana_hasta_finalizar_ms"], 20)
             self.assertEqual(burst["intervalos_mayores_25_ms"], 1)
+            self.assertEqual(burst["refrescos_adicionales"], 2)
         with self.assertRaises(ValueError):
             list(bench.moves("".join(data).rsplit("SF\n16666667", 1)[0]))
 
