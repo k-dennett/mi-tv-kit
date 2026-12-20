@@ -2,7 +2,23 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/ee97fcf1c02c95dd5ab0cbf96ad186ac349b1725) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
-## 0.3.3 · Fluidez y memoria · En desarrollo
+## 0.3.4 · Reloj y memoria
+
+- El reloj sigue mostrando los segundos y cambia de posición cada minuto. El fundido actúa directamente sobre los textos y los iconos del reloj. Se conservan el fondo negro y la opción **Salvapantallas tenue**.
+- La hora y la fecha se corrigen si se quedan atrasadas. El reloj evita cambiar el texto y el icono del clima cuando la lectura sigue siendo la misma.
+- Al cerrar la biblioteca o el Centro de control se liberan las consultas pendientes y sus referencias a la pantalla. Al reemplazar una pantalla de Inicio también se sueltan sus imágenes y tareas pendientes.
+- Se conservan menos datos de la configuración y del catálogo. Si Android necesita memoria, se pueden descartar datos que la aplicación sabe volver a cargar sin vaciar las filas visibles.
+- El lago, sus cuatro fases, las favoritas y los ajustes del usuario se mantienen.
+
+### Cómo comprobar la 0.3.4
+
+Abre la biblioteca con un toque en **Aplicaciones** y el Centro de control con una pulsación larga. Pulsa **Atrás** antes y después de que aparezcan los datos. Comprueba que recuperas el foco en Inicio. Deja que arranque el salvapantallas, observa dos cambios de posición y vuelve con **Atrás**. La [prueba en Go](rendimiento/go-034.md) separa el consumo en reposo de los tiempos de apertura y del movimiento del reloj.
+
+### Resultado de la 0.3.4 en Go
+
+Actualizamos Go con la opción 6. Se completaron las 60 aperturas y cierres cronometrados de la 0.3.4. En tres pasadas por versión, el consumo medio en reposo pasó de 21,70 a 26,47 MiB y con el reloj de 21,50 a 28,26 MiB. La primera pausa del fundido se acortó, pero aumentaron los intervalos largos durante la animación. Las versiones llevaban tiempos distintos en ejecución.
+
+## 0.3.3 · Fluidez y memoria
 
 - Inicio, la biblioteca y el reloj reutilizan la configuración mientras el tema y las preferencias sigan iguales. Se mantienen el lago y sus cuatro fases.
 - La biblioteca reutiliza la lista de aplicaciones hasta que cambia y limita los iconos que conserva al desplazarte. Al salir cancela las cargas pendientes.

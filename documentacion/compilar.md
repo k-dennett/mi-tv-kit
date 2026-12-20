@@ -9,7 +9,7 @@ En el Mac ya preparado, abre la raíz del repositorio en Codex o en Terminal. Ej
 | Tarea | Comando | Resultado |
 | --- | --- | --- |
 | Comprobar el entorno | `./scripts/kit-mac doctor` | Muestra las versiones de las herramientas y si está disponible el asistente de firma. |
-| Comprobar cambios | `./scripts/kit-mac probar` | Ejecuta las pruebas de seguimiento, Android y Go, además de `go vet`. |
+| Comprobar cambios | `./scripts/kit-mac probar` | Prueba el seguimiento, el análisis de rendimiento, Android y Go. También ejecuta `go vet`. |
 | Crear instaladores de prueba | `./scripts/kit-mac piloto` | Ejecuta las pruebas y genera cuatro ZIP con la firma de desarrollo del APK. |
 | Preparar una actualización | `./scripts/kit-mac distribucion` | Tras las pruebas, compila y firma el APK de distribución y verifica los cuatro ZIP. |
 

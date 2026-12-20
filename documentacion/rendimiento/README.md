@@ -1,5 +1,9 @@
 # Rendimiento en TV Stick Go
 
+[Ver la comparación de la 0.3.4 con la 0.3.3](go-034.md) · [Repetir la prueba en Go](go-034.md#cómo-repetir-la-prueba)
+
+## Comparación de la 0.3.3 con la 0.3.2
+
 **La biblioteca abrió un poco antes y la navegación mantuvo su fluidez.** Con los paneles abiertos el proceso ocupó menos memoria. En reposo y con el salvapantallas ocupó más. La prueba no permite afirmar que la 0.3.3 ahorre RAM en general.
 
 Medimos el mismo MiTV-AESP0 con Android TV 9, PI.2055 y 1 GB de RAM el 20 de diciembre de 2026. Tras medir la 0.3.2, actualizamos a la 0.3.3 con la opción 6. Verificamos que se conservaron la copia de recuperación, el tema, las cuatro imágenes, la lista de aplicaciones, los servicios de accesibilidad y el salvapantallas. Ambas series se hicieron sin reproducción, con el lago de día y en el mismo orden.
