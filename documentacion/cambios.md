@@ -1,6 +1,6 @@
 # Historial de Mi TV Kit
 
-La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
+La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/ee97fcf1c02c95dd5ab0cbf96ad186ac349b1725) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
 ## 0.3.2 · Modo nocturno
 
@@ -84,7 +84,7 @@ Al terminar, devolvimos Modo cine a **Auto** y verificamos que Home seguía usan
 
 ### Prueba de migración en Home
 
-El 18 de diciembre de 2026 usamos el [instalador de la revisión 9eee2f2f](https://github.com/k-dennett/mi-tv-kit/commit/9eee2f2f514155b8fb031285fee63d5ee28a3d4b) para Mac con Apple Silicon. Home era un Xiaomi Mi TV Stick MiTV-AESP0 con Android TV 9, compilación PI.2055 y el Inicio personalizado anterior. Ya tenía 21 paquetes inhabilitados.
+El 18 de diciembre de 2026 usamos el [instalador de la revisión 80f692d1](https://github.com/k-dennett/mi-tv-kit/commit/80f692d16149acdd67c0faf28e30c61304de5f1b) para Mac con Apple Silicon. Home era un Xiaomi Mi TV Stick MiTV-AESP0 con Android TV 9, compilación PI.2055 y el Inicio personalizado anterior. Ya tenía 21 paquetes inhabilitados.
 
 | Prueba | Resultado |
 | --- | --- |

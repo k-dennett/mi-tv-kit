@@ -4,6 +4,7 @@
 
 - Trabaja desde la raíz que contiene `go.mod`. Revisa `git status -sb` y los últimos commits. Conserva el trabajo local del usuario. Lee [README.md](README.md) y el [historial](documentacion/cambios.md) para ubicar la versión y las decisiones recientes.
 - Habla y documenta en español claro. Prioriza el resultado, cómo probarlo y cómo volver atrás. Omite detalles internos en textos para usuarios salvo que ayuden a resolver un problema o decidir.
+- Usa [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) en cada commit propio. Antes de confirmar, revisa que el título tenga la forma `tipo(ámbito): descripción`. Omite el ámbito si el cambio es general. Escribe un resumen breve en español, con el verbo en infinitivo y sin punto final. Deja las versiones y los detalles para el cuerpo. Por ejemplo, `feat(inicio): añadir el modo nocturno` o `fix(teclado): conservar la distribución al reiniciar`.
 - Este es un proyecto independiente basado en [CleanYourTV](https://github.com/Gathin23/cleanyourtv). `origin` es `k-dennett/mi-tv-kit`, privado. Conserva el historial y las atribuciones. Mantén `upstream` para consulta. [El seguimiento semanal](documentacion/actualizaciones.md) avisa de cambios. Revisa su utilidad y compatibilidad antes de integrarlos.
 - Trabajar en el código es independiente de instalar en un dispositivo, publicar una versión o hacer público el repositorio. Sigue el alcance que haya autorizado el propietario.
 
