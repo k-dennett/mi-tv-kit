@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screensaver (ClockDream): clock and date that drift around a black screen over an ambient glow. -->
+<!-- Solid black beneath the entire moving group. Other themes can opt into a picture. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -25,7 +25,7 @@
             android:orientation="horizontal"
             android:baselineAligned="true">
 
-            <TextClock
+            <TextClock android:id="@+id/dreamTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:format12Hour="h:mm:ss"
@@ -37,7 +37,7 @@
                 android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false" />
 
-            <TextClock
+            <TextClock android:id="@+id/dreamPeriod"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
@@ -50,7 +50,7 @@
                 android:textAllCaps="true" />
         </LinearLayout>
 
-        <TextClock
+        <TextClock android:id="@+id/dreamDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"

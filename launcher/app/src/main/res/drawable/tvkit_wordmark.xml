@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One scalable wordmark for the app list and the wide TV banner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="80dp" android:height="30dp" android:viewportWidth="420" android:viewportHeight="160">
+    <!-- tv -->
+    <path android:fillColor="#FFFFFF" android:pathData="
+        M16,49 V30 Q16,15 32,15 H38 Q52,15 52,30 V49 H63
+        C81,49 81,77 63,77 H52 V117 Q52,130 64,128
+        C78,125 83,150 70,155 Q63,158 53,158
+        Q16,158 16,122 V77 H14 C-4,77 -4,49 14,49 Z
+        M81,69 C74,51 87,47 97,47 H101 Q114,47 118,61
+        L136,116 L153,61 Q157,47 169,47 H174 C188,47 195,55 189,70
+        L157,143 Q151,158 137,158 H133 Q119,158 113,143 Z"/>
+    <!-- kit -->
+    <path android:pathData="
+        M197,142 V20 Q197,4 213,4 H217 Q233,4 233,20 V83
+        L268,52 C284,37 309,56 294,73 L264,99 L296,132
+        C312,151 287,168 270,153 L233,114 V142 Q233,158 217,158
+        H213 Q197,158 197,142 Z
+        M305,20 A19,19 0,1 1,343,20 A19,19 0,1 1,305,20 Z
+        M306,65 Q306,48 323,48 H325 Q342,48 342,65 V141
+        Q342,158 325,158 H323 Q306,158 306,141 Z
+        M363,49 V30 Q363,15 379,15 H385 Q399,15 399,30 V49 H406
+        C424,49 424,77 406,77 H399 V117 Q399,130 409,128
+        C421,125 425,150 415,155 Q408,158 399,158
+        Q363,158 363,122 V77 H361 C343,77 343,49 361,49 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="320" android:startY="5"
+                android:endX="290" android:endY="158"
+                android:startColor="#00F1F8" android:endColor="#00B6FF"/>
+        </aapt:attr>
+    </path>
+</vector>

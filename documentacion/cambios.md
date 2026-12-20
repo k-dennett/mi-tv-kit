@@ -2,6 +2,16 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/27f9013f5) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.3.1 · Modo cine, salvapantallas e icono
+
+- En **Personalizar Inicio** puedes cambiar el modo y la intensidad del sombreado. El valor inicial es 45 %. Selecciona 0 % para desactivarlo, 26 % para el efecto suave o 60 % para oscurecer más. El modo automático sigue el horario local de 19:00 a 07:00.
+- El salvapantallas retira el sombreado de Inicio. **Salvapantallas tenue** atenúa solo la hora, la fecha y el tiempo. Desactívalo para ver las letras con su brillo original. El grupo cambia de posición cada minuto.
+- Mi TV Kit se identifica con el icono **tvkit** en blanco y celeste sobre fondo oscuro.
+
+### Reloj y modo cine en Go
+
+Actualizamos un MiTV-AESP0 con Android TV 9 desde 0.3.0 con la opción 6 del instalador. Comparamos el salvapantallas con Modo cine en Auto y Desactivado. En las capturas de Android el fondo se mantuvo en negro puro en ambos casos. La captura permite comprobar lo que dibuja Android. La apariencia final también depende de la conexión y la pantalla.
+
 ## 0.3.0 · Inicio, clima y avisos
 
 - **Personalizar Inicio** permite elegir la segunda fila automática, el nombre del dispositivo y de la red, el clima de mañana, los segundos del reloj y los avisos. Mantén OK sobre el engranaje para abrir el menú.

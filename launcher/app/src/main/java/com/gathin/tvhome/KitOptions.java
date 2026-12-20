@@ -22,9 +22,13 @@ import java.util.Locale;
 final class KitOptions {
     static final String SECOND = "second", DEVICE = "device", TOMORROW = "tomorrow", SSID = "ssid",
             SECONDS = "seconds", WIFI = "wifi", BT = "bt", LOSS = "disconnect", BATTERY = "battery";
-    private static final String[] KEYS = {SECOND, DEVICE, TOMORROW, SSID, SECONDS, WIFI, BT, LOSS, BATTERY};
+    static final String DIM_CLOCK = "dim_clock";
+    private static final String CINEMA = "cinema_mode", DEPTH = "cinema_depth";
+    private static final String[] KEYS = {SECOND, DEVICE, TOMORROW, SSID, SECONDS, CINEMA, DEPTH, DIM_CLOCK,
+            WIFI, BT, LOSS, BATTERY};
     private static final String[] LABELS = {"Segunda fila automática", "Nombre del Stick", "Clima de mañana",
-            "Nombre del Wi-Fi", "Segundos del reloj", "Avisos de Wi-Fi", "Avisos de Bluetooth",
+            "Nombre del Wi-Fi", "Segundos del reloj", "Modo cine", "Atenuación de Inicio",
+            "Salvapantallas tenue", "Avisos de Wi-Fi", "Avisos de Bluetooth",
             "Avisar también al desconectar", "Avisar con batería baja (20 %)"};
 
     static SharedPreferences prefs(Context c) {
@@ -72,7 +76,20 @@ final class KitOptions {
         date.addOnLayoutChangeListener(align);
     }
 
-    static void show(Activity a) {
+    private static void paint(Activity a, TextView row, int index) {
+        String key = KEYS[index], state;
+        if (key.equals(CINEMA)) state = GoCinema.status(a);
+        else if (key.equals(DEPTH)) {
+            int level = GoCinema.strength(a);
+            state = level + " %";
+            if (level != 0 && !GoCinema.activeNow(a)) state += " de noche";
+        } else state = on(a, key) ? "Sí" : "No";
+        row.setText(LABELS[index] + "   ·   " + state);
+    }
+
+    static void show(Activity a) { show(a, null); }
+
+    static void show(Activity a, Runnable refreshPanel) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         float dp = a.getResources().getDisplayMetrics().density;
@@ -96,28 +113,38 @@ final class KitOptions {
         SharedPreferences p = prefs(a);
         boolean[] changed = {false};
         for (int i = 0; i < KEYS.length; ++i) {
-            String key = KEYS[i], label = LABELS[i];
+            final int index = i;
+            String key = KEYS[i];
             TextView row = new TextView(a, null, 0, R.style.TopButton);
             row.setFocusable(true);
             row.setTextSize(15);
             row.setSingleLine(true);
             row.setEllipsize(TextUtils.TruncateAt.END);
             row.setGravity(Gravity.CENTER);
-            Runnable paint = () -> row.setText(label + (on(a,key) ? "   ·   Sí" : "   ·   No"));
-            paint.run();
+            paint(a, row, index);
             row.setOnClickListener(v -> {
-                p.edit().putBoolean(key, !on(a,key)).apply();
-                if (key.equals(WIFI) || key.equals(BT) || key.equals(BATTERY) || key.equals(LOSS))
-                    KitAlerts.optionsChanged();
-                else changed[0] = true;
-                paint.run();
+                if (key.equals(CINEMA)) GoCinema.cycle(a);
+                else if (key.equals(DEPTH)) GoCinema.cycleStrength(a);
+                else {
+                    p.edit().putBoolean(key, !on(a,key)).apply();
+                    if (key.equals(WIFI) || key.equals(BT) || key.equals(BATTERY) || key.equals(LOSS))
+                        KitAlerts.optionsChanged();
+                    else if (!key.equals(DIM_CLOCK)) changed[0] = true;
+                }
+                if (key.equals(CINEMA) || key.equals(DEPTH)) {
+                    for (int k = 0; k < KEYS.length; k++) {
+                        if (CINEMA.equals(KEYS[k]) || DEPTH.equals(KEYS[k]))
+                            paint(a, (TextView) list.getChildAt(k), k);
+                    }
+                } else paint(a, row, index);
             });
             GoFeedback.bind(row);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.round(37*dp));
-            lp.topMargin = Math.round(4*dp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.round(33 * dp));
+            lp.topMargin = Math.round(2 * dp);
             list.addView(row, lp);
         }
         d.setOnDismissListener(ignored -> {
+            if (refreshPanel != null && !a.isFinishing() && !a.isDestroyed()) refreshPanel.run();
             if (!changed[0]) return;
             SharedPreferences s = a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
             String rev = Config.SETTINGS_REVISION_KEY;

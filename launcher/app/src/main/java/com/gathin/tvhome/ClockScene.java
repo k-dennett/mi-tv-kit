@@ -14,6 +14,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -27,9 +29,8 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The clock screensaver's scene (layout dream_clock): the thin clock and date on black over a slow ambient
- * glow. Every minute the clock drifts to a new spot and the glow shifts colour, so nothing burns in; a
- * ClockRefresh keeps its TextClocks current where Android would not.
+ * The clock, date and weather share an opaque black background in Mi TV Kit.
+ * The group moves every minute. ClockRefresh keeps old Android TV clocks current.
  * Shared by ClockDream (the system screensaver) and ClockActivity (Home left idle).
  */
 final class ClockScene {
@@ -52,8 +53,8 @@ final class ClockScene {
     private int glowColor;
     /** clock_wallpaper: a picture replaced the coloured glow. */
     private boolean wallpaperShown;
-    /** clock_glow false: plain black behind the clock, whether or not a picture shows. */
-    private boolean glowOff;
+    private boolean started;
+    private final Runnable reveal = this::revealClock;
     /** wallpaper_true_color: decode the screensaver's picture in 32-bit colour, as Home does. */
     private boolean trueColor;
     /** clock_wallpaper: the picture start() decodes, its darkening, and the resources to draw it with. */
@@ -82,28 +83,57 @@ final class ClockScene {
         }
     };
 
-    /** root is the inflated dream_clock layout. */
-    ClockScene(View root) {
+    static void blackWindow(Window window) {
+        window.setBackgroundDrawable(new ColorDrawable(0xFF000000));
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setWindowAnimations(0);
+    }
+
+    ClockScene(Context ctx, View root) {
+        Config cfg = Config.load(ctx);
+        ClockFormat.apply(root, cfg.clockFormat);
         content = root.findViewById(R.id.dreamContent);
         weather = content.findViewById(R.id.dreamWeather);
         clockRefresh = new ClockRefresh(content);
         ambient = root.findViewById(R.id.dreamAmbient);
-        glow = new GradientDrawable();
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        ambient.setBackground(glow);
-        ambient.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                glow.setGradientRadius((r - l) * 0.55f));
-        colorIndex = random.nextInt(PALETTE.length);
-        setGlow(PALETTE[colorIndex]);
+        if (KitOptions.on(ctx, KitOptions.DIM_CLOCK)) {
+            // Dim only the glyphs. Keep the black surface opaque through each fade.
+            ((TextView) root.findViewById(R.id.dreamTime)).setTextColor(0xFF999999);
+            ((TextView) root.findViewById(R.id.dreamPeriod)).setTextColor(0xFF747474);
+            ((TextView) root.findViewById(R.id.dreamDate)).setTextColor(0xFF696969);
+            weather.setAlpha(0.47f);
+        }
+        // The lake is for Home only. Do not allocate a gradient or decode a wallpaper here.
+        if (KitShelf.enabled(cfg) || (!cfg.clockGlow && !cfg.clockWallpaper)) {
+            ambient.setVisibility(View.GONE);
+            glow = null;
+            return;
+        }
+        if (cfg.clockGlow) {
+            glow = new GradientDrawable();
+            glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+            ambient.setBackground(glow);
+            ambient.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    glow.setGradientRadius((r - l) * 0.55f));
+            colorIndex = random.nextInt(PALETTE.length);
+            setGlow(PALETTE[colorIndex]);
+        } else glow = null;
+        if (cfg.clockWallpaper) useHomeWallpaper(ctx, cfg);
+    }
+
+    private void revealClock() {
+        if (!started) return;
+        placeClock();
+        content.animate().alpha(1f).setDuration(1200).start();
     }
 
     void start() {
+        if (started) return;
+        started = true;
+        GoCinema.clockStarted();
         GoWeather.updateClock(weather);
         content.setAlpha(0f);
-        content.post(() -> {
-            placeClock();
-            content.animate().alpha(1f).setDuration(1200).start();
-        });
+        content.post(reveal);
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, MOVE_MS);
         clockRefresh.start();
@@ -111,6 +141,10 @@ final class ClockScene {
     }
 
     void stop() {
+        if (!started) return;
+        started = false;
+        content.removeCallbacks(reveal);
+        GoCinema.clockStopped();
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
         content.animate().cancel();
@@ -124,17 +158,7 @@ final class ClockScene {
      * the glow stays, unless clock_glow is false.
      * Call before start(), which starts the decode (again after a stop() that dropped an unfinished one).
      */
-    void useHomeWallpaper(Context ctx) {
-        Config cfg;
-        try {
-            cfg = Config.load(ctx);
-        } catch (RuntimeException e) {
-            return;
-        }
-        // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
-        glowOff = !cfg.clockGlow;
-        if (glowOff) ambient.setBackground(null);
-        if (!cfg.clockWallpaper) return;
+    private void useHomeWallpaper(Context ctx, Config cfg) {
         // What Home plays, and Config puts the single wallpaper in it when a theme has no collection.
         // Reading cfg.wallpaper first held the screensaver on wallpaper.jpg while Home rotated.
         if (cfg.wallpapers.isEmpty()) {
@@ -252,14 +276,14 @@ final class ClockScene {
         float y = maxY * (0.1f + 0.8f * random.nextFloat());
         content.setX(x);
         content.setY(y);
-        if (parent.getWidth() > 0 && parent.getHeight() > 0) {
+        if (glow != null && parent.getWidth() > 0 && parent.getHeight() > 0) {
             glow.setGradientCenter((x + content.getWidth() / 2f) / parent.getWidth(),
                     (y + content.getHeight() / 2f) / parent.getHeight());
         }
     }
 
     private void shiftGlow() {
-        if (wallpaperShown || glowOff) return;
+        if (wallpaperShown || glow == null) return;
         int from = glowColor;
         colorIndex = (colorIndex + 1) % PALETTE.length;
         int to = PALETTE[colorIndex];

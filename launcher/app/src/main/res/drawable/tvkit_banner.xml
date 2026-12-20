@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="fill">
+        <shape android:shape="rectangle">
+            <size android:width="160dp" android:height="90dp"/>
+            <gradient android:angle="270" android:startColor="#24262C"
+                android:centerColor="#090A0C" android:endColor="#08080A"/>
+        </shape>
+    </item>
+    <item android:gravity="fill">
+        <inset android:drawable="@drawable/tvkit_wordmark"
+            android:insetLeft="13.75%" android:insetRight="13.75%"
+            android:insetTop="25.55%" android:insetBottom="25.55%"/>
+    </item>
+</layer-list>

@@ -121,7 +121,7 @@ public final class QuickSettingsActivity extends Activity {
         View settings = button(R.id.controlSettings, R.drawable.ic_settings, R.string.go_settings,
                 () -> SystemSettings.openPage(this, Settings.ACTION_SETTINGS));
         settings.setOnLongClickListener(v -> {
-            KitOptions.show(this);
+            KitOptions.show(this, this::updateModes);
             return true;
         });
         View sleep = button(R.id.controlSleep, R.drawable.ic_go_sleep, R.string.go_sleep,
@@ -132,6 +132,16 @@ public final class QuickSettingsActivity extends Activity {
                     updateModes();
                     Toast.makeText(this, "Modo cine · " + GoCinema.status(this), Toast.LENGTH_SHORT).show();
                 });
+        cinema.setOnLongClickListener(v -> {
+            GoCinema.cycleStrength(this);
+            updateModes();
+            int level = GoCinema.strength(this);
+            String text = "Atenuación de Inicio · " + level + " %";
+            if (level == 0) text += " · Modo cine desactivado";
+            else if (!GoCinema.activeNow(this)) text += " de noche";
+            Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+            return true;
+        });
         updateModes();
         sleep.setNextFocusRightId(cinema.getId());
         cinema.setNextFocusLeftId(sleep.getId());

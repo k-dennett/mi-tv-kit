@@ -95,6 +95,12 @@ Elige la opción adecuada y conserva las copias en el mismo computador.
 Con el mando
 · Mantén OK sobre el engranaje y elige Personalizar Inicio para ajustar
   la segunda fila, los datos visibles y los avisos de conexión.
+· En Personalizar Inicio puedes cambiar la atenuación de Inicio y el
+  brillo del reloj del salvapantallas por separado.
+· En el Centro de control, pulsa OK en Modo cine para elegir Auto,
+  Activado o Desactivado. Mantén OK para elegir 0 %, 26 %, 45 % o 60 %.
+  El 0 % desactiva Modo cine. Para volver al reloj original, desactiva
+  Salvapantallas tenue en Personalizar Inicio.
 · Con el clima activo, pulsa OK sobre la temperatura para ver cinco días.
 · Mantén OK sobre una app para cambiar su lugar o quitar el acceso.
 · Con los atajos activos, toca Aplicaciones para abrir la biblioteca.

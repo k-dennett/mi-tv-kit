@@ -66,8 +66,8 @@
 
     <application
         android:label="@string/kit_name"
-        android:icon="@mipmap/ic_launcher"
-        android:banner="@drawable/banner"
+        android:icon="@mipmap/ic_tvkit"
+        android:banner="@drawable/tvkit_banner"
         android:theme="@style/Theme.TvHome"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

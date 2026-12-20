@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="fill">
+        <shape android:shape="rectangle">
+            <size android:width="96dp" android:height="96dp"/>
+            <corners android:radius="21dp"/>
+            <gradient android:angle="270" android:startColor="#25272E"
+                android:centerColor="#090A0C" android:endColor="#08080A"/>
+            <stroke android:width="0.5dp" android:color="#554B5261"/>
+        </shape>
+    </item>
+    <!-- Scale with the bounds of the icon in Settings, including small 32dp rows. -->
+    <item android:gravity="fill">
+        <inset android:drawable="@drawable/tvkit_wordmark"
+            android:insetLeft="8.33%" android:insetRight="8.33%"
+            android:insetTop="34.375%" android:insetBottom="34.375%"/>
+    </item>
+</layer-list>
