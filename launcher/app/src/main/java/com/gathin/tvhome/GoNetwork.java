@@ -22,6 +22,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.util.function.Consumer;
 
 /** One local snapshot on demand. Android handles portal detection and sign-in.
  * No probes, polling, network identifiers in preferences or network changes. */
@@ -105,18 +106,14 @@ final class GoNetwork {
     static void show(Activity owner) { show(owner, null); }
 
     static void show(Activity owner, Runnable onChange) {
-        show(owner, onChange, null);
+        show(owner, onChange, null, onChange);
     }
 
-    static void showPanel(Activity owner, View tile) {
-        show(owner, null, tile);
+    static void showPanel(Activity owner, View tile, Runnable onClose) {
+        show(owner, null, tile, onClose);
     }
 
-    static void updateTile(Activity owner, View tile) {
-        render(null, owner, tile);
-    }
-
-    private static void show(Activity owner, Runnable onChange, View tile) {
+    private static void show(Activity owner, Runnable onChange, View tile, Runnable onClose) {
         if (owner.isFinishing() || owner.isDestroyed()) return;
         dismiss(owner);
         Dialog d = new Dialog(owner);
@@ -141,52 +138,80 @@ final class GoNetwork {
             dismiss(owner);
             SystemSettings.openPage(owner, Settings.ACTION_WIFI_SETTINGS);
         });
+        Context app = owner.getApplicationContext();
+        PanelTasks tasks = new PanelTasks(owner::runOnUiThread);
+        PanelTasks.Job[] pending = {null};
+        Runnable reset = () -> refresh.setText(R.string.go_network_refresh);
+        Consumer<Boolean> load = acknowledge -> {
+            if (pending[0] != null) pending[0].cancel();
+            refresh.removeCallbacks(reset);
+            refresh.setText(acknowledge ? R.string.go_bt_loading : R.string.go_network_refresh);
+            pending[0] = tasks.submit(() -> read(app, true), state -> {
+                if (!d.isShowing() || current.get() != d) return;
+                render(d, state, tile);
+                if (acknowledge) {
+                    refresh.setText("Actualizado");
+                    refresh.postDelayed(reset, 1100);
+                }
+            });
+        };
         toggle.setOnClickListener(v -> {
-            options(owner).edit().putBoolean(TRAVEL, !travel(owner)).apply();
-            render(d, owner, tile);
+            boolean enabled = !travel(owner);
+            options(owner).edit().putBoolean(TRAVEL, enabled).apply();
+            put(d, R.id.goNetworkTravel, enabled ? "Modo viaje · Activo" : "Modo viaje · Inactivo");
+            load.accept(false);
             if (onChange != null) onChange.run();
         });
-        Runnable reset = () -> refresh.setText(R.string.go_network_refresh);
         refresh.setOnClickListener(v -> {
-            render(d, owner, tile);
+            load.accept(true);
             if (onChange != null) onChange.run();
-            refresh.removeCallbacks(reset);
-            refresh.setText("Actualizado");
-            refresh.postDelayed(reset, 1100);
         });
         d.setOnDismissListener(closed -> {
+            tasks.close();
             refresh.removeCallbacks(reset);
             if (current.get() != closed) return; // Owner paused or switched to Settings.
             current.clear();
             if (owner.isFinishing() || owner.isDestroyed()) return;
-            if (tile != null && tile.isAttachedToWindow()) updateTile(owner, tile);
-            if (onChange != null) onChange.run();
+            if (onClose != null) onClose.run();
         });
-        render(d, owner, tile);
+        put(d, R.id.goNetworkName, "Wi‑Fi");
+        put(d, R.id.goNetworkState, owner.getString(R.string.go_bt_loading));
+        put(d, R.id.goNetworkOpen, "Ajustes de Wi‑Fi");
+        put(d, R.id.goNetworkTravel, travel(owner) ? "Modo viaje · Activo" : "Modo viaje · Inactivo");
         current = new WeakReference<>(d);
         NightMode.show(d);
         open.requestFocus();
+        load.accept(false);
     }
 
     private static void put(Dialog d, int id, String value) {
-        ((TextView) d.findViewById(id)).setText(value);
+        TextView field = d.findViewById(id);
+        if (!value.contentEquals(field.getText())) field.setText(value);
     }
 
-    private static void paintTile(View tile, boolean connected, boolean portal, boolean online, String name) {
+    record Snapshot(boolean connected, boolean portal, boolean online, boolean travel,
+                    String name, String ip, WifiInfo info) {}
+
+    static void paintTile(View tile, Snapshot state) {
         TextView status = tile.findViewById(R.id.status);
         ImageView icon = tile.findViewById(R.id.icon);
-        if (connected && !online) icon.setColorFilter(0xFFE39318);
-        else icon.clearColorFilter();
-        if (!connected) status.setText(R.string.go_wifi_choose);
-        else if (portal) status.setText("Iniciar sesión");
-        else if (name.isEmpty()) status.setText(online ? R.string.go_wifi_ok : R.string.go_wifi_limited);
-        else status.setText(online ? name : "Sin Internet · " + name);
+        boolean warning = state.connected && !state.online;
+        if (warning != (icon.getColorFilter() != null)) {
+            if (warning) icon.setColorFilter(0xFFE39318);
+            else icon.clearColorFilter();
+        }
+        String text;
+        if (!state.connected) text = tile.getContext().getString(R.string.go_wifi_choose);
+        else if (state.portal) text = "Iniciar sesión";
+        else if (state.name.isEmpty()) text = tile.getContext().getString(
+                state.online ? R.string.go_wifi_ok : R.string.go_wifi_limited);
+        else text = state.online ? state.name : "Sin Internet · " + state.name;
+        if (!text.contentEquals(status.getText())) status.setText(text);
     }
 
-    // One snapshot feeds both the detail dialog and its tile. Closing the dialog
-    // rechecks the link without fetching addresses or requesting focus.
+    // Worker only. The tile never requests the IP address.
     @SuppressWarnings("deprecation")
-    private static void render(Dialog d, Activity owner, View tile) {
+    static Snapshot read(Context owner, boolean details) {
         String name = "", ip = NONE;
         WifiInfo info = null;
         NetworkCapabilities caps = null;
@@ -195,7 +220,7 @@ final class GoNetwork {
             Network net = cm == null ? null : findWifi(cm);
             if (net != null) caps = cm.getNetworkCapabilities(net);
             if (wifi(caps)) {
-                if (d != null) ip = address(cm.getLinkProperties(net));
+                if (details) ip = address(cm.getLinkProperties(net));
                 WifiManager wm = owner.getApplicationContext().getSystemService(WifiManager.class);
                 if (wm != null) info = wm.getConnectionInfo();
                 name = GoWifi.name(owner, info);
@@ -204,11 +229,17 @@ final class GoNetwork {
         boolean online = wifi(caps) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         boolean enabled = travel(owner);
         boolean portal = enabled && isPortal(caps);
-        if (tile != null) paintTile(tile, wifi(caps), portal, online, name);
-        if (d == null) return;
+        return new Snapshot(wifi(caps), portal, online, enabled, name, ip, details ? info : null);
+    }
+
+    private static void render(Dialog d, Snapshot snapshot, View tile) {
+        if (tile != null) paintTile(tile, snapshot);
+        String name = snapshot.name, ip = snapshot.ip;
+        WifiInfo info = snapshot.info;
+        boolean online = snapshot.online, portal = snapshot.portal, enabled = snapshot.travel;
         put(d, R.id.goNetworkName, name.isEmpty() ? "Wi‑Fi" : name);
         TextView state = d.findViewById(R.id.goNetworkState);
-        state.setText(!wifi(caps) ? "Sin conexión Wi‑Fi" : online ? "Conectado a Internet"
+        put(d, R.id.goNetworkState, !snapshot.connected ? "Sin conexión Wi‑Fi" : online ? "Conectado a Internet"
                 : portal ? "Se requiere iniciar sesión" : "Acceso a Internet sin confirmar");
         state.setTextColor(online ? 0xFF94E8C4 : 0xFFFFCD86);
         put(d, R.id.goNetworkSignal, info == null ? NONE : signal(info.getRssi()));

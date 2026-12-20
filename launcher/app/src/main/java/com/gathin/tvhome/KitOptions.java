@@ -49,13 +49,25 @@ final class KitOptions {
         v.setVisibility(name.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    static void header(Activity a, Config cfg) {
+    record Header(boolean secondRow, boolean device, boolean tomorrow, boolean ssid, boolean seconds) {
+        boolean needsLayout(Header previous) { return secondRow != previous.secondRow; }
+    }
+
+    static Header headerOptions(Context c) {
+        SharedPreferences p = prefs(c);
+        return new Header(p.getBoolean(SECOND, true), p.getBoolean(DEVICE, true),
+                p.getBoolean(TOMORROW, true), p.getBoolean(SSID, true), p.getBoolean(SECONDS, true));
+    }
+
+    static void seconds(Activity a, String mode, boolean show) {
         TextClock clock = a.findViewById(R.id.clock);
-        if (!on(a, SECONDS)) {
-            clock.setFormat12Hour("h:mm");
-            clock.setFormat24Hour("HH:mm");
-            ClockFormat.apply(clock,cfg.clockFormat);
-        }
+        clock.setFormat12Hour(show ? "h:mm:ss" : "h:mm");
+        clock.setFormat24Hour(show ? "HH:mm:ss" : "HH:mm");
+        ClockFormat.apply(clock, mode);
+    }
+
+    static void header(Activity a, Config cfg) {
+        if (!on(a, SECONDS)) seconds(a, cfg.clockFormat, false);
         TextView next = a.findViewById(R.id.kitTomorrow);
         if (next == null || !cfg.dateBelowClock || !KitShelf.enabled(cfg)) return;
         TextClock date = a.findViewById(R.id.date);
@@ -111,7 +123,6 @@ final class KitOptions {
         scroll.addView(list);
         box.addView(scroll, -1, -2);
         SharedPreferences p = prefs(a);
-        boolean[] changed = {false};
         for (int i = 0; i < KEYS.length; ++i) {
             final int index = i;
             String key = KEYS[i];
@@ -129,7 +140,6 @@ final class KitOptions {
                     p.edit().putBoolean(key, !on(a,key)).apply();
                     if (key.equals(WIFI) || key.equals(BT) || key.equals(BATTERY) || key.equals(LOSS))
                         KitAlerts.optionsChanged();
-                    else if (!key.equals(DIM_CLOCK)) changed[0] = true;
                 }
                 if (key.equals(CINEMA) || key.equals(DEPTH)) {
                     for (int k = 0; k < KEYS.length; k++) {
@@ -145,11 +155,8 @@ final class KitOptions {
         }
         d.setOnDismissListener(ignored -> {
             if (refreshPanel != null && !a.isFinishing() && !a.isDestroyed()) refreshPanel.run();
-            if (!changed[0]) return;
-            SharedPreferences s = a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-            String rev = Config.SETTINGS_REVISION_KEY;
-            s.edit().putLong(rev, s.getLong(rev, 0)+1).apply();
-            if (a instanceof MainActivity && !a.isFinishing() && !a.isDestroyed()) a.recreate();
+            if (a instanceof MainActivity home && !a.isFinishing() && !a.isDestroyed())
+                home.applyOptions(false);
         });
         d.setContentView(box);
         Window w = d.getWindow();

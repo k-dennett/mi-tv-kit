@@ -11,6 +11,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -18,7 +19,20 @@ import javax.net.ssl.HttpsURLConnection;
 final class WeatherClient {
     private static final int MAX_BYTES = 64 * 1024;
 
-    private WeatherClient() {}
+    // Each lookup owns its connection. Opening a new dialog cannot cancel the next lookup.
+    private volatile boolean cancelled;
+    private final AtomicReference<HttpsURLConnection> active = new AtomicReference<>();
+
+    void cancel() {
+        cancelled = true;
+        HttpsURLConnection connection = active.getAndSet(null);
+        // Disconnect may block on the socket. Never wait for it on the UI thread.
+        if (connection != null) new Thread(connection::disconnect, "TVHome-weather-close").start();
+    }
+
+    private void checkActive() throws IOException {
+        if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Lookup cancelled");
+    }
 
     static final class City {
         final String name;
@@ -51,7 +65,7 @@ final class WeatherClient {
         }
     }
 
-    static City detect() throws IOException {
+    City detect() throws IOException {
         // Omit the address so the service uses the connection's public IPv4 or IPv6 address.
         JSONObject reply = get("https://ipwho.is/?fields=success,city,latitude,longitude&lang=es");
         if (!reply.optBoolean("success")) throw new IOException("City lookup failed");
@@ -60,7 +74,7 @@ final class WeatherClient {
         return city;
     }
 
-    static List<City> search(String query) throws IOException {
+    List<City> search(String query) throws IOException {
         List<City> cities = new ArrayList<>(6);
         String term = query == null ? "" : query.trim();
         if (term.length() < 2) return cities;
@@ -99,7 +113,7 @@ final class WeatherClient {
         return new City(name, lat, lon);
     }
 
-    static Reading current(City city) throws IOException {
+    Reading current(City city) throws IOException {
         // Double's string form always uses a decimal point, even on a Spanish-language TV.
         JSONObject reply = get("https://api.open-meteo.com/v1/forecast?latitude=" + city.lat
                 + "&longitude=" + city.lon + "&current=temperature_2m,weather_code,is_day"
@@ -131,15 +145,20 @@ final class WeatherClient {
         return new Reading((int) Math.round(temperature), code, day == 1, days, midnight);
     }
 
-    private static JSONObject get(String url) throws IOException {
+    private JSONObject get(String url) throws IOException {
+        checkActive();
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
+        active.set(connection);
         try {
+            checkActive();
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(5000);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setRequestProperty("Accept", "application/json");
+            checkActive();
             int status = connection.getResponseCode();
+            checkActive();
             if (status != 200) throw new IOException("Weather HTTP " + status);
             if (connection.getContentLengthLong() > MAX_BYTES) throw new IOException("Response too large");
             try (InputStream input = connection.getInputStream()) {
@@ -148,7 +167,8 @@ final class WeatherClient {
                 long start = System.nanoTime();
                 int count;
                 while ((count = input.read(chunk)) != -1) {
-                    if (Thread.currentThread().isInterrupted() || System.nanoTime() - start > 10_000_000_000L) {
+                    checkActive();
+                    if (System.nanoTime() - start > 10_000_000_000L) {
                         throw new IOException("Weather download interrupted");
                     }
                     if (buffer.size() + count > MAX_BYTES) throw new IOException("Response too large");
@@ -159,7 +179,7 @@ final class WeatherClient {
                 throw new IOException("Invalid weather response");
             }
         } finally {
-            connection.disconnect();
+            if (active.compareAndSet(connection, null)) connection.disconnect();
         }
     }
 }

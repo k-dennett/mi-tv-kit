@@ -1,20 +1,32 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.FrameLayout;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 /** Host the same library as Home, without moving Home in front of the current task. */
 public final class LibraryPanelActivity extends Activity {
+    // Both activities live in the same process. A new process already reads the saved choices.
+    static int shortcutRevision;
     private AppLibraryDialog library;
-    private Config config;
-    private Set<String> added, removed;
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
+                    && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            if (library != null) library.refresh();
+        }
+    };
+    Config config;
+    Set<String> visible = Collections.emptySet();
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -29,7 +41,12 @@ public final class LibraryPanelActivity extends Activity {
             finish();
             return;
         }
-        loadChoices();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        filter.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(packages, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(packages, filter);
         FrameLayout host = new FrameLayout(this);
         setContentView(host);
         // The popup's width is determined by the measured window. Never reveal a late
@@ -43,26 +60,13 @@ public final class LibraryPanelActivity extends Activity {
         });
     }
 
-    private void loadChoices() {
-        added = new HashSet<>(LibraryApps.load(this));
-        added.addAll(config.libraryApps);
-        removed = LibraryApps.loadRemoved(this);
-    }
-
-    private Set<String> visible = new HashSet<>();
-
-    void prepareRows(java.util.List<android.content.pm.ResolveInfo> all, Set<String> tv) {
-        visible = KitShelf.fromLibrary(this, config, all, tv, added, removed);
-    }
-
     private boolean onHome(String pkg) { return visible.contains(pkg); }
 
-    private void choicesChanged() {
-        loadChoices();
-        // Home only needs to reload its tiles if the user edited a shortcut here.
-        SharedPreferences prefs = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-        String key = Config.SETTINGS_REVISION_KEY;
-        prefs.edit().putLong(key, prefs.getLong(key, 0) + 1).apply();
+    private void choicesChanged() { shortcutRevision++; }
+
+    @Override protected void onDestroy() {
+        if (config.appLibrary) unregisterReceiver(packages);
+        super.onDestroy();
     }
 
     @Override

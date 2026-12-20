@@ -9,8 +9,6 @@ import android.content.Context;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.InputDevice;
 
@@ -20,8 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /** A fresh, local list of connected accessories. No discovery, pairing or persistence. */
@@ -31,27 +27,15 @@ final class GoBluetooth {
     private static final Pattern ADDRESS = Pattern.compile(
             "(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|[0-9a-f]{12}");
 
-    static void read(Context ctx, Consumer<List<String>> done) {
-        readWithLevels(ctx, (names, missing) -> done.accept(names));
-    }
+    static final class Report {
+        final Map<Integer, BluetoothDevice> missing = new LinkedHashMap<>();
+        final Map<Integer, Integer> reported = new LinkedHashMap<>();
+        final List<String> offline = new ArrayList<>();
+        final List<String> names;
 
-    static void readWithLevels(Context ctx, BiConsumer<List<String>, Map<Integer, BluetoothDevice>> done) {
-        readForPanel(ctx, (names, missing, reported, offline) -> done.accept(names, missing));
-    }
-
-    interface Report {
-        void accept(List<String> names, Map<Integer, BluetoothDevice> missing, Map<Integer, Integer> reported, List<String> offline);
-    }
-
-    static void readForPanel(Context ctx, Report done) {
-        Context app = ctx.getApplicationContext();
-        new Thread(() -> {
-            Map<Integer, BluetoothDevice> missing = new LinkedHashMap<>();
-            Map<Integer, Integer> reported = new LinkedHashMap<>();
-            List<String> offline = new ArrayList<>();
-            List<String> names = snapshot(app, missing, reported, offline);
-            new Handler(Looper.getMainLooper()).post(() -> done.accept(names, missing, reported, offline));
-        }, "TVHome-accessories").start();
+        Report(Context app) {
+            names = snapshot(app, missing, reported, offline);
+        }
     }
 
     static List<String> snapshot(Context app) {
@@ -133,6 +117,7 @@ final class GoBluetooth {
             if (paired == null) return null;
             List<Link> links = new ArrayList<>();
             for (BluetoothDevice device : paired) {
+                if (Thread.currentThread().isInterrupted()) return names;
                 if (device == null) continue;
                 Link link = new Link(device, label(device.getName()));
                 if (Boolean.TRUE.equals(connected.invoke(device))) links.add(link);
@@ -143,6 +128,7 @@ final class GoBluetooth {
             String last = null;
             int sequence = 0;
             for (Link link : links) {
+                if (Thread.currentThread().isInterrupted()) return names;
                 sequence = link.name.equalsIgnoreCase(last) ? sequence + 1 : 1;
                 last = link.name;
                 String title = sequence == 1 ? last : last + " (" + sequence + ")";

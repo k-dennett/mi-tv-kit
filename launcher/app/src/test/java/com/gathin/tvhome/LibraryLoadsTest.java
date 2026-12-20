@@ -4,6 +4,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LibraryLoadsTest {
+    @Test public void catalogueRespectsPackageChangesLanguageAndExclusions() {
+        java.util.Set<String> excluded = new java.util.HashSet<>();
+        LibraryCatalog catalog = new LibraryCatalog(17, "es", excluded);
+        assertTrue(catalog.reusable(17, "es", excluded));
+        assertFalse(catalog.reusable(18, "es", excluded));
+        assertFalse(catalog.reusable(17, "ca", excluded));
+        excluded.add("another.launcher");
+        assertFalse(catalog.reusable(17, "es", excluded));
+        assertFalse(new LibraryCatalog(-1, "es", excluded).reusable(-1, "es", excluded));
+    }
+
     @Test public void aRefreshDuringTheOpeningStillRevealsOnce() {
         LibraryLoads loads = new LibraryLoads();
         int opening = loads.start(true);

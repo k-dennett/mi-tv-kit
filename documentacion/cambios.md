@@ -2,6 +2,25 @@
 
 La rama principal conserva los 8.136 commits de [CleanYourTV hasta 2dddc260](https://github.com/Gathin23/cleanyourtv/commit/2dddc26058c59f5b308a4064d20b17be1346b105), incluidas sus fusiones y autorías. Los cambios del piloto se agruparon después en seis commits. [El resultado](https://github.com/k-dennett/mi-tv-kit/tree/ee97fcf1c02c95dd5ab0cbf96ad186ac349b1725) conserva los mismos archivos que [la etiqueta original del piloto](https://github.com/k-dennett/mi-tv-kit/tree/v0.1.0-pilot.1). La versión actual mantiene el launcher y las herramientas propias. Las demás herramientas originales se pueden consultar en el historial.
 
+## 0.3.3 · Fluidez y memoria · En desarrollo
+
+- Inicio, la biblioteca y el reloj reutilizan la configuración mientras el tema y las preferencias sigan iguales. Se mantienen el lago y sus cuatro fases.
+- La biblioteca reutiliza la lista de aplicaciones hasta que cambia y limita los iconos que conserva al desplazarte. Al salir cancela las cargas pendientes.
+- Al mover el foco, Inicio evita calcular colores y títulos ocultos. Se mantienen el resalte y la respuesta al pulsar.
+- El Centro de control permite navegar mientras consulta Wi-Fi, RAM, almacenamiento y accesorios. Al cerrarlo se cancelan las consultas pendientes.
+- Los segundos, el nombre del Stick, el nombre de la red y el clima de mañana se actualizan sin reiniciar Inicio. La segunda fila sigue ajustando la distribución.
+- Inicio deja de escuchar cambios de red y entradas mientras está cubierto por otra aplicación. Al cerrar la búsqueda de ciudad se cancela la consulta.
+
+### Cómo comprobarlo
+
+Prueba las dos pulsaciones de **Aplicaciones** desde Inicio y desde otra app. Cierra con **Atrás** durante la carga y comprueba el regreso y el foco. Cambia los cuatro ajustes de cabecera desde **Personalizar Inicio**, comprueba que se conservan y vuelve a dejarlos como estaban. Abre una búsqueda de ciudad y sal antes de que termine. La ficha debe permanecer cerrada.
+
+### Prueba de fluidez y memoria en Go
+
+Actualizamos Go desde la 0.3.2 con la opción 6. Se conservaron la copia de recuperación, el lago con sus cuatro fases, las aplicaciones, los servicios de accesibilidad y el salvapantallas. Las dos pulsaciones de **Aplicaciones** abrieron sus paneles y **Atrás** devolvió el foco a Inicio en los 20 intentos. También comprobamos el regreso desde Google Play con la casita.
+
+La mediana hasta el primer fotograma de la biblioteca pasó de 329 a 315 ms. La del Centro de control pasó de 750 a unos 742 ms, incluida la pulsación larga. Bajó la memoria observada con los paneles abiertos y subió en Inicio en reposo. La [comparación en el mismo Stick](rendimiento/README.md) detalla las condiciones y los límites de estas cifras.
+
 ## 0.3.2 · Modo nocturno
 
 - El antiguo Modo cine pasa a llamarse **Modo nocturno**. Se conservan el horario, el modo y la intensidad que tenías al actualizar.

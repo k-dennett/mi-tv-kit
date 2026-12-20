@@ -38,9 +38,9 @@ En el Mac del proyecto usa `./scripts/kit-mac doctor` para comprobar el entorno 
 
 ## Equipos y pendientes
 
-Referencia al cerrar la versión 0.3.2. Confirma el estado real antes de intervenir, ya que las versiones y las direcciones de red pueden cambiar.
+Referencia tras la prueba de la versión 0.3.3 en Go. Confirma el estado real antes de intervenir, ya que las versiones y las direcciones de red pueden cambiar.
 
-- **TV Stick Go**, de viaje, es el primer equipo para pruebas autorizadas. Quedó en 0.3.2 con Modo nocturno al 0 % y Salvapantallas tenue apagado. Se comprobaron las dos pulsaciones, la superposición de paneles y el regreso a Google Play.
+- **TV Stick Go**, de viaje, es el primer equipo para pruebas autorizadas. Se actualizó de 0.3.2 a 0.3.3 con la opción 6. Consulta las [mediciones en Go](documentacion/rendimiento/README.md) para repetir la comparación. En 0.3.2 quedó con Modo nocturno al 0 % y Salvapantallas tenue apagado. En esa versión se comprobaron las dos pulsaciones, la superposición de paneles y el regreso a Google Play.
 - **TV Stick Home**, de cocina, quedó registrado en 0.2.0-rc3. Mantén los cambios de Go separados hasta que el propietario pida aplicarlos a Home.
 - Al usar ADB comprueba el nombre, el modelo y el equipo de destino. Evita interrumpir la reproducción. Para actualizar usa la opción 6 con su copia de recuperación. Las opciones 7 y 8 corresponden a la migración del Inicio personalizado y su reversión.
 - Quedan pendientes la instalación desde Android TV de fábrica y la restauración completa en hardware. Se han simulado. No restablezcas un equipo de uso diario para realizar estas pruebas.

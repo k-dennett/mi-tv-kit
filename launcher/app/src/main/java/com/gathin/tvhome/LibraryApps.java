@@ -35,7 +35,8 @@ final class LibraryApps {
 
     static Set<String> loadRemoved(Context context) { return read(store(context, true)); }
 
-    private static Set<String> read(AtomicFile file) {
+    // The floating library reads on a worker. AtomicFile.openRead must not race a shortcut edit.
+    private static synchronized Set<String> read(AtomicFile file) {
         try { return readStrict(file); }
         catch (IOException | RuntimeException e) {
             Log.w("TvHome.Library", "Could not read shortcuts", e);
@@ -58,7 +59,7 @@ final class LibraryApps {
         }
     }
 
-    static boolean save(Context context, String pkg, boolean onHome) {
+    static synchronized boolean save(Context context, String pkg, boolean onHome) {
         Set<String> additions, removed;
         try {
             additions = readStrict(store(context, false));
@@ -105,6 +106,11 @@ final class LibraryApps {
     /** The pill after the last Home row: show_library_pill false hides it only while the top-bar button is a way in. */
     static boolean showPill(boolean library, boolean button, boolean pill) {
         return library && (pill || !button);
+    }
+
+    static int iconSlots(int viewport, int cell) {
+        // Include a partial card and one neighbour on each side.
+        return Math.max(1, (viewport + cell - 1) / cell) + 2;
     }
 
     /** A package on library_excluded_apps (config.xml): never offered in the catalogue, unlike hidden_apps,

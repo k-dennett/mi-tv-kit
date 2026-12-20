@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Admission to the two visible rows. Never change the recovery launcher or load overflow artwork. */
 final class KitShelf {
@@ -48,36 +49,45 @@ final class KitShelf {
 
     static void limit(Context ctx, List<ResolveInfo> apps, Map<String, Integer> ranks,
                       List<String> favorites, Set<String> added, int cols) {
+        limit(ctx, apps, ranks, favorites, added, cols, a -> a.activityInfo.packageName, KitShelf::key);
+    }
+
+    private static <T> void limit(Context ctx, List<T> apps, Map<String, Integer> ranks,
+                                  List<String> favorites, Set<String> added, int cols,
+                                  Function<T, String> pkg, Function<T, String> key) {
         Set<String> unique = new HashSet<>();
-        apps.removeIf(a -> !unique.add(a.activityInfo.packageName));
+        apps.removeIf(a -> !unique.add(pkg.apply(a)));
         int limit = cols * (KitOptions.on(ctx, KitOptions.SECOND) ? 2 : 1);
         if (apps.size() <= limit) return;
         apps.sort((a, b) -> {
-            String pa = a.activityInfo.packageName, pb = b.activityInfo.packageName;
-            int cmp = Integer.compare(priority(pa, ranks.get(key(a)), favorites, added, cols),
-                    priority(pb, ranks.get(key(b)), favorites, added, cols));
-            if (cmp == 0) cmp = Order.compare(ranks, key(a), key(b));
+            String pa = pkg.apply(a), pb = pkg.apply(b);
+            String ka = key.apply(a), kb = key.apply(b);
+            int cmp = Integer.compare(priority(pa, ranks.get(ka), favorites, added, cols),
+                    priority(pb, ranks.get(kb), favorites, added, cols));
+            if (cmp == 0) cmp = Order.compare(ranks, ka, kb);
             return cmp != 0 ? cmp : pa.compareTo(pb);
         });
         String recent = KitOptions.prefs(ctx).getString("last_shortcut", "");
-        ResolveInfo preferred = null;
+        T preferred = null;
         if (limit > cols && added.contains(recent)) {
-            for (ResolveInfo a : apps) if (recent.equals(a.activityInfo.packageName)) preferred = a;
+            for (T a : apps) if (recent.equals(pkg.apply(a))) preferred = a;
         }
         trim(apps, limit, preferred);
     }
 
-    static Set<String> fromLibrary(Context ctx, Config cfg, List<ResolveInfo> all, Set<String> tv,
-                                   Set<String> added, Set<String> removed) {
+    static Set<String> fromLibrary(Context ctx, Config cfg, LibraryCatalog catalog) {
+        Set<String> added = new HashSet<>(LibraryApps.load(ctx));
+        added.addAll(cfg.libraryApps);
+        Set<String> removed = LibraryApps.loadRemoved(ctx);
         Set<String> hidden = new HashSet<>(cfg.hiddenApps);
-        List<ResolveInfo> eligible = new ArrayList<>();
-        for (ResolveInfo a : all) {
-            if (eligible(a.activityInfo.packageName, ctx.getPackageName(), tv, hidden, added, removed)) eligible.add(a);
+        List<LibraryCatalog.Entry> eligible = new ArrayList<>();
+        for (LibraryCatalog.Entry a : catalog.entries) {
+            if (eligible(a.pkg, ctx.getPackageName(), catalog.tv, hidden, added, removed)) eligible.add(a);
         }
         if (enabled(cfg)) limit(ctx, eligible, Order.ranks(Order.load(Order.file(ctx)), cfg.dockApps),
-                cfg.dockApps, added, cfg.columns);
+                cfg.dockApps, added, cfg.columns, a -> a.pkg, a -> a.component.flattenToShortString());
         Set<String> visible = new HashSet<>();
-        for (ResolveInfo a : eligible) visible.add(a.activityInfo.packageName);
+        for (LibraryCatalog.Entry a : eligible) visible.add(a.pkg);
         return visible;
     }
 

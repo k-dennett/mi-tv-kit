@@ -56,6 +56,8 @@ final class GoWeather {
     private long stableAt, probeAt;
     private int failures, probes;
     private Thread job;
+    private WeatherClient forecastRequest, cityRequest;
+    private PanelTasks searches;
     private Dialog panel;
     private volatile int generation;
     private final ViewTreeObserver.OnWindowFocusChangeListener focus = this::focusChanged;
@@ -129,6 +131,8 @@ final class GoWeather {
         main.removeCallbacks(tick);
         generation++;
         if (job != null) job.interrupt();
+        if (forecastRequest != null) forecastRequest.cancel();
+        forecastRequest = null;
         job = null;
     }
 
@@ -197,16 +201,18 @@ final class GoWeather {
         }
         final City fixed = manual ? city : null;
         final int token = ++generation;
+        WeatherClient client = new WeatherClient();
+        forecastRequest = client;
         job = new Thread(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             try {
                 if (generation != token) return;
-                City place = fixed == null ? WeatherClient.detect() : fixed;
+                City place = fixed == null ? client.detect() : fixed;
                 if (generation != token || Thread.currentThread().isInterrupted()) return;
-                Reading data = WeatherClient.current(place);
-                main.post(() -> finish(token, place, data));
+                Reading data = client.current(place);
+                if (generation == token) main.post(() -> finish(token, place, data));
             } catch (IOException | RuntimeException unavailable) {
-                main.post(() -> finish(token, null, null));
+                if (generation == token) main.post(() -> finish(token, null, null));
             }
         }, "TVHome-weather");
         job.start();
@@ -215,6 +221,7 @@ final class GoWeather {
     private void finish(int token, City place, Reading data) {
         if (!active || generation != token) return;
         job = null;
+        forecastRequest = null;
         if (connection() != networkId) { refresh(); return; }
         sample = data;
         long delay;
@@ -334,8 +341,12 @@ final class GoWeather {
         icon.setImageResource(art);
         button.setContentDescription(city.name + ", " + sample.degrees + " grados Celsius, " + summary
                 + (hasForecast() ? ". OK para ver cinco días" : ""));
+        refreshTomorrow();
+    }
+
+    void refreshTomorrow() {
         if (tomorrow != null) {
-            if (hasForecast() && KitOptions.on(host, KitOptions.TOMORROW)) {
+            if (rendered == sample && hasForecast() && KitOptions.on(host, KitOptions.TOMORROW)) {
                 DailyForecast day = sample.days[0];
                 Drawable artTomorrow = host.getDrawable(new Sky(day.code, true).art);
                 artTomorrow.setBounds(0,0,px(18),px(18));
@@ -389,15 +400,27 @@ final class GoWeather {
         show(box, settings, 660);
     }
 
-    void dismiss() {
-        if (panel != null) panel.dismiss();
+    private void releasePanel() {
         panel = null;
+        if (searches != null) searches.close();
+        searches = null;
+        if (cityRequest != null) cityRequest.cancel();
+        cityRequest = null;
+    }
+
+    void dismiss() {
+        Dialog closing = panel;
+        releasePanel();
+        if (closing != null) closing.dismiss();
     }
 
     private int px(int count) { return Math.round(dp * count); }
     private LinearLayout begin(String caption) {
         dismiss();
         panel = new Dialog(host);
+        panel.setOnDismissListener(closed -> {
+            if (panel == closed) releasePanel(); // Back, including while a search is still in flight.
+        });
         panel.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(host);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -488,6 +511,7 @@ final class GoWeather {
         field.setTextSize(18);
         box.addView(field,-1,px(54));
         final Dialog owner = panel;
+        searches = new PanelTasks(main::post);
         TextView submit = action(box,"Buscar en Open-Meteo", () -> {
             String term = field.getText().toString().trim();
             if (term.length() < 2) { note.setText("Escribe al menos dos letras."); return; }
@@ -498,19 +522,19 @@ final class GoWeather {
             note.setText("Buscando…");
             View submitView = box.getChildAt(box.getChildCount()-1);
             submitView.setEnabled(false);
-            new Thread(() -> {
-                List<City> places;
-                try { places = WeatherClient.search(term); }
-                catch (IOException | RuntimeException e) { places = null; }
-                final List<City> matches = places;
-                main.post(() -> {
-                    if (!active || panel != owner || !owner.isShowing()) return;
-                    submitView.setEnabled(true);
-                    if (matches == null) note.setText("No se pudo consultar. Inténtalo de nuevo.");
-                    else if (matches.isEmpty()) note.setText("No se encontró la ciudad. Prueba con otro nombre.");
-                    else results(matches,id);
-                });
-            }, "TVHome-city").start();
+            WeatherClient client = new WeatherClient();
+            cityRequest = client;
+            searches.submit(() -> {
+                try { return client.search(term); }
+                catch (IOException | RuntimeException e) { return null; }
+            }, matches -> {
+                if (!active || panel != owner || !owner.isShowing()) return;
+                cityRequest = null;
+                submitView.setEnabled(true);
+                if (matches == null) note.setText("No se pudo consultar. Inténtalo de nuevo.");
+                else if (matches.isEmpty()) note.setText("No se encontró la ciudad. Prueba con otro nombre.");
+                else results(matches, id);
+            });
         });
         field.setOnEditorActionListener((v,code,event) -> {
             if (code != EditorInfo.IME_ACTION_SEARCH && code != EditorInfo.IME_ACTION_DONE) return false;

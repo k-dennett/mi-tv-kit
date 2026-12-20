@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Environment;
@@ -17,6 +18,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -34,7 +36,7 @@ import java.util.function.Supplier;
  * unknown or badly typed key is ignored, so a theme can change the dock and the look without a rebuild:
  * {@code tools/theme.sh themes/<name>} pushes a theme folder there and restarts Home.
  *
- * Read once in {@link MainActivity#onCreate}; nothing here touches the network.
+ * Shared by Home, the panels and the clock until their resources, theme or choices change.
  */
 final class Config {
     private static final String TAG = "TvHome.Config";
@@ -460,7 +462,43 @@ final class Config {
         return primary.isDirectory() ? primary : fallback.get();
     }
 
-    static Config load(Context ctx) {
+    // Keep one snapshot. Neither the key nor the values hold a Context.
+    record Inputs(Configuration resources, File directory, boolean mounted, String overlay,
+                  String revision, String wallpaper, long collection, Map<String, ?> choices,
+                  boolean secondRow) {}
+    private static Inputs lastInputs;
+    private static Config lastConfig;
+
+    static synchronized void invalidate() {
+        lastInputs = null;
+        lastConfig = null;
+    }
+
+    static synchronized Config load(Context ctx) {
+        File dir = dir(ctx);
+        File file = dir == null ? null : new File(dir, FILE_NAME);
+        boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+        String overlay = fileStamp(mounted ? file : new File(ctx.getFilesDir(), FILE_NAME));
+        String revision = mounted && dir != null ? revisionToken(new File(dir, THEME_REVISION_NAME)) : "absent";
+        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+        // Sync before taking the snapshot, including after a push or an on-TV reset.
+        if (mounted) syncThemeChoices(choices, overlay, revision);
+        Inputs inputs = new Inputs(new Configuration(ctx.getResources().getConfiguration()), dir,
+                mounted, overlay, revision, fileStamp(dir == null ? null : new File(dir, WALLPAPER_NAME)),
+                dir == null ? 0 : new File(dir, "wallpapers").lastModified(),
+                choices.getAll(), KitOptions.on(ctx, KitOptions.SECOND));
+        if (inputs.equals(lastInputs)) return lastConfig;
+        Config config = build(ctx, dir, file, mounted, choices, inputs.secondRow());
+        // Don't cache a transient read failure as the default profile.
+        if (config.overlayApplied || "absent".equals(overlay)) {
+            lastInputs = inputs;
+            lastConfig = config;
+        } else invalidate();
+        return config;
+    }
+
+    private static Config build(Context ctx, File dir, File file, boolean mounted,
+                                SharedPreferences choices, boolean secondRow) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
         boolean fillDock = res.getBoolean(R.bool.fill_dock);
@@ -575,9 +613,6 @@ final class Config {
         boolean dockBandAll = res.getBoolean(R.bool.dock_band_all);
         boolean applied = false;
 
-        File dir = dir(ctx);
-        File file = dir != null ? new File(dir, FILE_NAME) : null;
-        boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
         JSONObject json = readOverlay(ctx, file, mounted);
         if (json != null) {
             applied = true;
@@ -696,11 +731,6 @@ final class Config {
         }
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
-        // A theme push or reset invalidates choices made on the TV. On first use, remember the
-        // current theme without clearing choices from an older launcher version.
-        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
-        // Unmounted storage looks like a theme reset; compare only once the file is readable.
-        if (mounted) syncThemeChoices(choices, dir, file);
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
         int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
@@ -721,16 +751,15 @@ final class Config {
                 : string(json, "wallpaper_order", WallpaperRotation.ORDER_SHUFFLE);
         // An unknown order must not silently change how an existing collection rotates.
         if (!WallpaperRotation.validOrder(wallpaperOrder)) wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
-        List<File> wallpapers = new ArrayList<>();
-        if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
-            wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
-        }
-        if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
-        // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
-        // collection, or "none". Unset means the theme decides (off by default).
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
-        List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
-                : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
+        boolean rotate = rotationMinutes > 0 && wallpaperEnabled;
+        List<File> collection = dir != null && (rotate || wallpaperChoice != null)
+                ? WallpaperRotation.images(new File(dir, "wallpapers")) : Collections.emptyList();
+        List<File> wallpapers = new ArrayList<>();
+        if (rotate) wallpapers.addAll(collection);
+        if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
+        // An on-TV choice still takes precedence over the theme.
+        List<File> chosen = WallpaperRotation.chosen(collection, wallpaper, wallpaperChoice);
         if (chosen != null) {
             wallpapers.clear();
             wallpapers.addAll(chosen);
@@ -745,7 +774,7 @@ final class Config {
         // Apply the two-row layout to existing lake profiles too, without replacing their files.
         if (library && dockRow && dock.size() == 6 && appKeys.contains("284:library")) {
             singleRow = false;
-            rowsBelow = KitOptions.on(ctx, KitOptions.SECOND) ? 1 : 0;
+            rowsBelow = secondRow ? 1 : 0;
         }
         if (!libraryExcludedApps.contains(KitShelf.PREVIOUS)) {
             libraryExcludedApps = new ArrayList<>(libraryExcludedApps);
@@ -805,10 +834,8 @@ final class Config {
         return races;
     }
 
-    private static void syncThemeChoices(SharedPreferences choices, File dir, File config) {
-        File revision = dir == null ? null : new File(dir, THEME_REVISION_NAME);
-        String token = revisionToken(revision);
-        String signature = fileStamp(config) + ":" + token;
+    private static void syncThemeChoices(SharedPreferences choices, String stamp, String token) {
+        String signature = stamp + ":" + token;
         String seen = choices.getString(THEME_SIGNATURE_KEY, null);
         if (seen == null) {
             // Existing preferences survive an app upgrade, unless the first launch follows an
@@ -845,7 +872,6 @@ final class Config {
         }
     }
 
-    /** Reads and parses the overlay; any problem means "no overlay", never a crash on the home screen. */
     /**
      * The overlay, or before external storage is mounted, the copy kept from the last time it was read. Home can
      * start before the card is mounted (seen at every boot on a Xiaomi MiTV-MTEQ0), and without the copy it comes
@@ -858,13 +884,21 @@ final class Config {
         if (json == null) {
             copy.delete();
         } else {
-            try (FileOutputStream out = new FileOutputStream(copy)) {
-                out.write(json.toString().getBytes(StandardCharsets.UTF_8));
+            try {
+                keepCopy(copy, json.toString().getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
                 Log.w(TAG, "could not keep a copy of " + file + ": " + e.getMessage());
             }
         }
         return json;
+    }
+
+    static void keepCopy(File copy, byte[] bytes) throws IOException {
+        if (copy.isFile() && copy.length() == bytes.length
+                && Arrays.equals(bytes, Files.readAllBytes(copy.toPath()))) return;
+        try (FileOutputStream out = new FileOutputStream(copy)) {
+            out.write(bytes);
+        }
     }
 
     private static JSONObject read(File file) {

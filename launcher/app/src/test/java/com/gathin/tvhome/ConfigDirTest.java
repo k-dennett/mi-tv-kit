@@ -5,8 +5,12 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.util.Map;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
@@ -33,5 +37,31 @@ public class ConfigDirTest {
 
     @Test public void unavailableStorageStaysNull() {
         assertNull(Config.dir(new File(tmp.getRoot(), "missing"), () -> null));
+    }
+
+    @Test public void themeResetMountAndChoicesInvalidateTheSnapshot() {
+        File dir = tmp.getRoot();
+        Map<String, ?> prefs = Map.of("columns", 6);
+        Config.Inputs key = new Config.Inputs(null, dir, true, "a", "1", "b", 10, prefs, true);
+        assertEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, Map.of("columns", 6), true));
+        assertNotEquals(key, new Config.Inputs(null, dir, false, "a", "1", "b", 10, prefs, true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "2", "b", 10, prefs, true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "c", "1", "b", 10, prefs, true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 11, prefs, true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, Map.of(), true));
+        assertNotEquals(key, new Config.Inputs(null, dir, true, "a", "1", "b", 10, prefs, false));
+    }
+
+    @Test public void identicalOverlayDoesNotRewriteTheOfflineCopy() throws Exception {
+        File copy = tmp.newFile("config.json");
+        byte[] content = {1, 2, 3};
+        Config.keepCopy(copy, content);
+        Files.setLastModifiedTime(copy.toPath(), java.nio.file.attribute.FileTime.fromMillis(100000));
+        long stamp = copy.lastModified();
+        Config.keepCopy(copy, content);
+        assertEquals(stamp, copy.lastModified());
+        byte[] replacement = {1, 9, 3};
+        Config.keepCopy(copy, replacement);
+        assertArrayEquals(replacement, Files.readAllBytes(copy.toPath()));
     }
 }

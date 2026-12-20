@@ -66,13 +66,14 @@ final class MemoryAction {
         Reading reading = new Reading(manager, amount, release);
         dialog.setOnDismissListener(d -> {
             canceled.set(true);
-            reading.cancel();
+            reading.close();
             if (current.get() != d) return; // Panel paused or replaced the dialog.
             current.clear();
             if (!activity.isFinishing() && !activity.isDestroyed()) onReturn.accept(reading.recent());
         });
         if (!fromHome) release.setOnClickListener(reading);
         else release.setOnClickListener(v -> {
+            reading.cancel();
             release.setEnabled(false);
             release.setText("Consultando…");
             reading.available = -1;
@@ -117,10 +118,20 @@ final class MemoryAction {
         release.requestFocus();
     }
 
-    /** Reading is immediate. Only the button's acknowledgement is timed. */
+    static ActivityManager.MemoryInfo memoryInfo(ActivityManager manager) {
+        try {
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(info);
+            return info;
+        } catch (RuntimeException unavailable) { return null; }
+    }
+
+    /** Read only on demand. A new request always takes precedence over the initial reading. */
     private static final class Reading implements View.OnClickListener {
         final ActivityManager manager;
         final TextView amount, button;
+        final PanelTasks tasks;
+        PanelTasks.Job pending;
         final Runnable automatic = this::readAttached;
         final Runnable reset = this::reset;
         final Runnable done = this::finish;
@@ -131,9 +142,17 @@ final class MemoryAction {
             this.manager = manager;
             this.amount = amount;
             this.button = button;
+            tasks = new PanelTasks(button::post);
+            amount.setText(R.string.go_bt_loading);
+        }
+
+        void close() {
+            cancel();
+            tasks.close();
         }
 
         void cancel() {
+            if (pending != null) pending.cancel();
             button.removeCallbacks(automatic);
             button.removeCallbacks(done);
             button.removeCallbacks(reset);
@@ -150,18 +169,20 @@ final class MemoryAction {
         }
 
         void read() {
-            try {
-                ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
-                manager.getMemoryInfo(m);
-                available = m.availMem >> 20;
-                measured = SystemClock.elapsedRealtime();
-                amount.setText(available + " MB disponibles de " + (m.totalMem >> 20) + " MB");
-                valid = true;
-            } catch (RuntimeException unavailable) {
-                available = -1;
-                amount.setText("Lectura no disponible");
-                valid = false;
-            }
+            if (pending != null) pending.cancel();
+            available = -1;
+            pending = tasks.submit(() -> memoryInfo(manager), info -> {
+                if (!button.isAttachedToWindow()) return;
+                valid = info != null;
+                if (valid) {
+                    available = info.availMem >> 20;
+                    measured = SystemClock.elapsedRealtime();
+                }
+                String text = valid ? available + " MB disponibles de " + (info.totalMem >> 20) + " MB"
+                        : "Lectura no disponible";
+                if (!text.contentEquals(amount.getText())) amount.setText(text);
+                if (busy) button.postDelayed(done, 260);
+            });
         }
 
         @Override public void onClick(View v) {
@@ -171,7 +192,6 @@ final class MemoryAction {
             button.setText("Actualizando…");
             amount.setTextColor(0xFF9ECDFF);
             read();
-            button.postDelayed(done, 260);
         }
 
         private void finish() {

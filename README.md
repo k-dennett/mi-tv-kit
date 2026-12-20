@@ -4,7 +4,9 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 
 [Ver las mediciones](documentacion/ejemplo/README.md) · [Compilar desde el código](documentacion/compilar.md) · [Historial](documentacion/cambios.md) · [Seguimiento de CleanYourTV](documentacion/actualizaciones.md)
 
-**Mi TV Kit 0.3.2** · Si ya tienes una versión de distribución 0.2.x o 0.3.x, extrae el ZIP nuevo en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
+**Mi TV Kit 0.3.3 en desarrollo** · En Go, los paneles mostraron su primer fotograma un poco antes. El consumo de memoria varió según la pantalla. Consulta la [comparación con la 0.3.2](documentacion/rendimiento/README.md).
+
+**Actualizar desde una distribución 0.2.x o 0.3.x** · Extrae el ZIP de distribución en el computador que utilizaste para instalar o migrar. Elige **6 · Actualizar o reactivar Mi TV Kit** y confirma con `ACTUALIZAR`. Conserva la copia de recuperación. El [piloto 0.1.0](https://github.com/k-dennett/mi-tv-kit/releases/tag/v0.1.0-pilot.1) usaba otra firma.
 
 | Android TV original en Home | Mi TV Kit 0.3.0 en Go |
 | --- | --- |
@@ -20,7 +22,7 @@ Un Inicio ligero para el **Xiaomi Mi TV Stick de primera generación**. Elige la
 | Mismo modelo y compilación con el Inicio personalizado de Home o Go basado en CleanYourTV | **7** para migrar y **8** para deshacer la migración |
 | MiTV-AESP0 con Android TV 9, PI.2055 y teclado físico conectado | **9** para elegir la distribución inicial y habilitar **Ctrl + Espacio**, incluso sin instalar Mi TV Kit |
 
-**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y las actualizaciones [en Home](documentacion/cambios.md#actualización-en-home) y [en Go hasta 0.3.2](documentacion/cambios.md#prueba-del-modo-nocturno-en-go). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
+**Estado de las pruebas.** Con un MiTV-AESP0 real y un Mac con Apple Silicon se comprobaron la [migración y la vuelta atrás](documentacion/cambios.md#prueba-de-migración-en-home) y las actualizaciones [en Home](documentacion/cambios.md#actualización-en-home) y [en Go hasta 0.3.3](documentacion/cambios.md#prueba-de-fluidez-y-memoria-en-go). La instalación desde fábrica y la recuperación de Android TV se probaron en un simulador de ADB y siguen pendientes en hardware. Las [mediciones de Home](documentacion/ejemplo/README.md) corresponden a la personalización anterior que dio origen al proyecto.
 
 ## Cómo instalar desde Android TV de fábrica
 

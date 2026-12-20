@@ -178,7 +178,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ValueAnimator ambientAnimator;
     /** config.xml glow_snap: the glow takes a new colour in one frame instead of the dip-and-fade. */
     private boolean glowSnap;
-    private boolean heroShown;
+    private boolean heroShown, focusDetails;
     private boolean animations;
     private boolean advancedEffects;
     private TextView greeting;
@@ -188,8 +188,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean showInputsPill = true;
     private TextView btnWifi;
     private GoWeather weather;
+    private KitOptions.Header headerOptions;
+
+    private final Runnable connectionUpdate = this::refreshConnection;
+
+    private void connectionChanged() {
+        if (!started) return;
+        handler.removeCallbacks(connectionUpdate);
+        handler.post(connectionUpdate);
+    }
 
     private void refreshConnection() {
+        if (!started) return;
         updateWifiLabel();
         if (weather != null) weather.refresh();
     }
@@ -347,6 +357,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
     private int packageSequence;
+    private int shortcutRevision;
     /** The Inputs or Module cards dropdown while one is open, so onPause can close it. */
     private PopupWindow openPopup;
     /** Reorder mode is on (top-bar button). */
@@ -384,12 +395,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
         @Override
         public void onAvailable(@NonNull Network network) {
-            handler.post(MainActivity.this::refreshConnection);
+            connectionChanged();
         }
 
         @Override
         public void onLost(@NonNull Network network) {
-            handler.post(MainActivity.this::refreshConnection);
+            connectionChanged();
         }
 
         /** wifi_status_warnings follows validation; signal-strength updates also land here, so skip those. */
@@ -399,36 +410,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
             boolean validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
             // open_on_start_network_wait: the boot's app opens on the first validated network.
-            if (validated && startPending != null) handler.post(openWhenOnline);
+            if (started && validated && startPending != null) handler.post(openWhenOnline);
             boolean portal = GoNetwork.isPortal(caps);
             if (validated == lastValidated && portal == lastPortal) return;
             lastValidated = validated;
             lastPortal = portal;
-            handler.post(MainActivity.this::refreshConnection);
+            connectionChanged();
         }
     };
     /** Shows the Inputs pill once the TV registers an input: at boot HDMI inputs can appear after Home is shown. */
     private final TvInputManager.TvInputCallback inputCallback = new TvInputManager.TvInputCallback() {
         @Override
         public void onInputAdded(String inputId) {
-            updateInputsButton();
+            if (started) updateInputsButton();
         }
 
         @Override
         public void onInputRemoved(String inputId) {
-            updateInputsButton();
+            if (started) updateInputsButton();
         }
     };
     /** Listens for any VPN coming up or going down, even one this app's traffic is excluded from. */
     private final ConnectivityManager.NetworkCallback vpnCallback = new ConnectivityManager.NetworkCallback() {
         @Override
         public void onAvailable(@NonNull Network network) {
-            handler.post(MainActivity.this::refreshConnection);
+            connectionChanged();
         }
 
         @Override
         public void onLost(@NonNull Network network) {
-            handler.post(MainActivity.this::refreshConnection);
+            connectionChanged();
         }
     };
     private final IntentFilter packageFilter = new IntentFilter();
@@ -438,6 +449,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // Updates send REMOVED followed by ADDED; keep the tile until the new APK is ready.
             if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
                     && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            LibraryCatalog.clear();
             // In the background this only marks the tiles stale; onResume rebuilds them once.
             if (!tileRefresh.onPackagesChanged()) return;
             reloadApps(false);
@@ -460,13 +472,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         @Override
         public void run() {
             updateGreeting();
-            updatePanel();
+            if (gameDay != null || !raceCalendar.isEmpty()) updatePanel();
             // The pill follows the network callbacks and each return to Home; only the festive light follows the
             // signal level, so only it needs this minute's binder calls (about 7 ms on the UI thread).
             if (festive) updateWifiLabel();
             sky.update();
             wallpaperPlayer.update();
-            NightMode.refresh();
             handler.postDelayed(this, MINUTE_MS);
         }
     };
@@ -561,6 +572,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroDotsShown = cfg.cinematicDots;
         cinematicWhiteFocus = cfg.cinematicWhiteFocus;
         heroArtAlpha = cfg.cinematicArt / 100f;
+        focusDetails = cfg.dockTitle || cfg.ambientGlow || cfg.cinematicHome && heroArtAlpha > 0f;
         if (cinematic) setUpCinematicShelf(cfg.cinematicScrim);
         // dock_title false: the name above the dock (and the cinematic lines under it) never shows; the glow
         // still follows the dock.
@@ -866,6 +878,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
+        headerOptions = KitOptions.headerOptions(this);
         KitOptions.header(this, cfg);
         weather = new GoWeather(this, cfg.initialWeather);
         btnInputs.setOnClickListener(v -> showInputs());
@@ -1031,19 +1044,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             handler.postDelayed(storageTimeout, 10_000);
         }
 
-        // From the application, not this activity: on Android 12 a ConnectivityManager keeps the context it was
-        // made with (its static sInstance, and the callback Messenger the system holds), so every recreate() left
-        // the previous Home and its bitmaps behind.
-        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
-        TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
-        if (tim != null) tim.registerCallback(inputCallback, handler);
-        if (cm != null) {
-            cm.registerDefaultNetworkCallback(networkCallback);
-            cm.registerNetworkCallback(new NetworkRequest.Builder()
-                    .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
-                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    .build(), vpnCallback);
-        }
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent()) && !openLibraryIfAsked(getIntent())) {
             openInputsIfAsked(getIntent());
@@ -1153,6 +1153,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onStart();
         stopped = false;
         started = true;
+        // From the application, not this activity: on Android 12 a ConnectivityManager keeps the context it was
+        // made with (its static sInstance, and the callback Messenger the system holds), so every recreate() left
+        // the previous Home and its bitmaps behind.
+        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
+        TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
+        if (tim != null && showInputsPill) tim.registerCallback(inputCallback, handler);
+        if (cm != null) {
+            cm.registerDefaultNetworkCallback(networkCallback, handler);
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    .build(), vpnCallback, handler);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -1180,13 +1193,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             recreate();
             return;
         }
-        KitOptions.device(this);
+        if (!applyOptions(true)) return;
         KitAlerts.attach(this);
         restartIdleClock();
         promptsPaused = false;
         if (weather != null) weather.resume();
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
-        switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
+        boolean shortcutsChanged = shortcutRevision != LibraryPanelActivity.shortcutRevision;
+        switch (tileRefresh.onResume(shortcutsChanged || packagesChangedSinceRebuild())) {
             case REBUILD:
                 tilesReady = false;
                 reloadApps(true);
@@ -1205,10 +1219,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Back from an app opened from its tile, focus is still on that tile, so the cinematic "Last opened" line kept
         // the time from before this launch ("2 days ago" right after opening it). Refresh it.
         if (cinematic && heroMeta != null && lastFocused >= 0 && lastFocused < adapter.appCount()) updateHeroMeta(lastFocused);
-        // The network and Inputs pills keep their state while Home is in the background, and callbacks update them
-        // when the network or the inputs change, so this refresh only catches anything missed. Its binder calls
-        // (about 7 ms on a TCL C755, most of it WifiManager.getConnectionInfo) would hold up the first frame back
-        // on Home, so after the first resume it runs once that frame is drawn.
+        // Recheck after returning from another app. Keep service calls out of the first frame back.
         if (pillsShown) {
             refreshPillsAfterNextDraw();
         } else {
@@ -1230,6 +1241,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.postDelayed(this::playPetalShower, 450);
             }
         }
+    }
+
+    // The menu may have been opened here or in the separate control panel.
+    boolean applyOptions(boolean resuming) {
+        KitOptions.Header current = KitOptions.headerOptions(this);
+        if (current.needsLayout(headerOptions)) {
+            recreate();
+            return false;
+        }
+        if (current.seconds() != headerOptions.seconds())
+            KitOptions.seconds(this, clockFormat, current.seconds());
+        if (current.tomorrow() != headerOptions.tomorrow()) weather.refreshTomorrow();
+        // Resume also picks up changes to the device name in Android settings and refreshes Wi-Fi below.
+        if (resuming || current.device() != headerOptions.device()) KitOptions.device(this);
+        if (!resuming && current.ssid() != headerOptions.ssid()) updateWifiLabel();
+        headerOptions = current;
+        return true;
     }
 
     /** Launcher settings' change count (Config.SETTINGS_REVISION_KEY); onResume rebuilds Home when it moved. */
@@ -1352,6 +1380,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
         packageSequence = currentPackageSequence(packageSequence);
+        shortcutRevision = LibraryPanelActivity.shortcutRevision;
     }
 
     /**
@@ -1421,6 +1450,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onStop() {
         super.onStop();
         started = false;
+        handler.removeCallbacks(connectionUpdate);
+        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
+        TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
+        if (tim != null && showInputsPill) tim.unregisterCallback(inputCallback);
+        if (cm != null) {
+            cm.unregisterNetworkCallback(networkCallback);
+            cm.unregisterNetworkCallback(vpnCallback);
+        }
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
         handler.removeCallbacks(clockCheck);
@@ -1445,6 +1482,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
+        LibraryCatalog.clear();
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
@@ -1500,13 +1538,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             waitingForStorage = false;
         }
         wallpaperPlayer.close();
-        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
-        TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
-        if (tim != null) tim.unregisterCallback(inputCallback);
-        if (cm != null) {
-            cm.unregisterNetworkCallback(networkCallback);
-            cm.unregisterNetworkCallback(vpnCallback);
-        }
     }
 
     /**
@@ -1995,11 +2026,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (!animations || reducedMotion) grid.scrollBy(0, dy);
                 else grid.smoothScrollBy(0, dy);
             }
-            showHero(position, scroll ? r.top - dy : r.top);
+            if (focusDetails) showHero(position, scroll ? r.top - dy : r.top);
         } else {
             // Below the dock (or in a plain grid) the glow follows the tile without the big name; letting it
             // fade out left the grid on plain black.
-            showGlowOnly(position);
+            if (focusDetails) showGlowOnly(position);
             // Scroll just enough so the whole glass (not only the tile) is visible.
             revealRect.set(0, -(int) pad * 2, item.getWidth(), item.getHeight() + (int) pad);
             grid.requestChildRectangleOnScreen(item, revealRect, reducedMotion);
@@ -2032,7 +2063,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
-        int color = adapter.ambientColorAt(position);
+        int color = ambientGlow ? adapter.ambientColorAt(position) : 0;
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
@@ -2311,7 +2342,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * name above the dock does not show (every grid tile has its name underneath).
      */
     private void showGlowOnly(int position) {
-        int color = adapter.ambientColorAt(position);
+        if (!heroShown && !ambientGlow) return;
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -2320,6 +2351,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroArt.setAlpha(0f);
         heroShown = false;
         if (!ambientGlow) return;
+        int color = adapter.ambientColorAt(position);
         if (!animations || reducedMotion) {
             setAmbient(color);
             ambient.setAlpha(1f);
@@ -2860,6 +2892,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void updateGreeting() {
+        if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
+        if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));
+        if (greeting.getVisibility() == View.GONE) return;
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         int res;
         // Locale-specific day parts (app language on Android 13+).
@@ -2904,8 +2939,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
         }
-        if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
-        if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));
     }
 
     // ---- race-weekend panel (a theme's race_calendar) -----------------------------------------------
@@ -3064,7 +3097,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 // Posted from inside the frame's traversal, so it runs after that frame is drawn. A post straight
                 // from onResume would run first: the frame is only scheduled after onResume returns.
                 handler.post(() -> {
-                    if (isDestroyed()) return;
+                    if (!started || isDestroyed()) return;
                     updateWifiLabel();
                     updateInputsButton();
                 });
@@ -3111,7 +3144,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 icon = R.drawable.ic_ethernet;
                 flame = 4;
                 steady = true;
-            } else if (wifi) {
+            } else if (wifi && (festive || KitOptions.on(this, KitOptions.SSID))) {
                 WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 WifiInfo info = wm != null ? wm.getConnectionInfo() : null;
                 flame = info != null ? Math.max(1, Math.min(4, WifiManager.calculateSignalLevel(info.getRssi(), 5))) : 3;

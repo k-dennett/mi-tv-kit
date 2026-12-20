@@ -11,6 +11,31 @@ import java.util.Set;
 import static org.junit.Assert.*;
 
 public class KitHomeTest {
+    @Test public void onlyTheSecondRowChangesTheLayout() {
+        KitOptions.Header original = new KitOptions.Header(true, true, true, true, true);
+        for (int bits = 0; bits < 32; bits++) {
+            KitOptions.Header next = new KitOptions.Header((bits & 1) != 0, (bits & 2) != 0,
+                    (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0);
+            assertEquals(!next.secondRow(), next.needsLayout(original));
+            assertEquals(!next.secondRow(), original.needsLayout(next));
+        }
+    }
+
+    @Test public void iconBudgetIncludesPartialCardsAndTwoNeighbours() {
+        assertEquals(3, LibraryApps.iconSlots(80, 144));
+        assertEquals(7, LibraryApps.iconSlots(720, 144));
+        assertEquals(8, LibraryApps.iconSlots(800 - 44, 144));
+        assertEquals(8, LibraryApps.iconSlots(2 * (800 - 44), 288));
+    }
+
+    @Test public void cancelledWeatherRequestsStopBeforeConnecting() {
+        WeatherClient cancelled = new WeatherClient();
+        cancelled.cancel();
+        cancelled.cancel();
+        assertThrows(java.io.IOException.class, () -> cancelled.search("Santiago"));
+        assertThrows(java.io.IOException.class, cancelled::detect);
+    }
+
     @Test public void restoredHomeIsNeverAnAppEvenIfManuallyAdded() {
         Set<String> old = Collections.singleton(KitShelf.PREVIOUS);
         Set<String> empty = Collections.emptySet();

@@ -36,6 +36,8 @@ import java.util.Map;
 /** A transient panel over the current task. Take fresh snapshots only when opened. */
 public final class QuickSettingsActivity extends Activity {
     private static final String FROM_HOME = "com.gathin.tvhome.PANEL_FROM_HOME";
+    private final PanelTasks tasks = new PanelTasks(this::runOnUiThread);
+    private PanelTasks.Job wifiRead, memoryRead;
     private Map<Integer, Integer> reportedLevels;
     private boolean reloading;
     private Dialog devices;
@@ -100,19 +102,25 @@ public final class QuickSettingsActivity extends Activity {
         findViewById(R.id.scrim).setOnClickListener(v -> finish());
         boolean fromHome = state == null && getIntent().getBooleanExtra(FROM_HOME, false);
         View wifi = button(R.id.controlWifi, R.drawable.ic_wifi, R.string.go_wifi,
-                () -> GoNetwork.showPanel(this, findViewById(R.id.controlWifi)));
+                () -> {
+                    if (wifiRead != null) wifiRead.cancel();
+                    GoNetwork.showPanel(this, findViewById(R.id.controlWifi), this::readWifi);
+                });
         wifi.setOnLongClickListener(v -> {
             SystemSettings.openPage(this, Settings.ACTION_WIFI_SETTINGS);
             return true;
         });
-        GoNetwork.updateTile(this, wifi);
+
         View bt = button(R.id.controlBluetooth, R.drawable.ic_go_bt, R.string.go_bluetooth,
                 this::showDevices);
         btLabel = bt.findViewById(R.id.status);
         btLabel.setText(R.string.go_bt_loading);
         View memory = button(R.id.controlMemory, R.drawable.ic_memory_go,
                 fromHome ? R.string.go_memory : R.string.go_memory_info,
-                () -> MemoryAction.show(this, fromHome, this::showMemory));
+                () -> {
+                    if (memoryRead != null) memoryRead.cancel();
+                    MemoryAction.show(this, fromHome, this::readMemory);
+                });
         View storage = button(R.id.controlStorage, R.drawable.ic_go_storage, R.string.go_storage,
                 () -> SystemSettings.openPage(this, Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         View apps = button(R.id.controlApps, R.drawable.ic_apps, R.string.go_apps,
@@ -166,7 +174,21 @@ public final class QuickSettingsActivity extends Activity {
             rows[i-1].setNextFocusDownId(rows[i].getId());
             rows[i].setNextFocusUpId(rows[i-1].getId());
         }
+        String loading = getString(R.string.go_bt_loading);
+        value(wifi, loading);
+        value(memory, loading);
+        value(storage, loading);
         wifi.requestFocus();
+        // The view is still detached. Let the first layout and focus finish before querying services.
+        wifi.post(this::startReadings);
+    }
+
+    private void startReadings() {
+        if (isFinishing() || isDestroyed()) return;
+        readWifi();
+        readMemory(-1);
+        tasks.submit(QuickSettingsActivity::freeStorage,
+                text -> value(findViewById(R.id.controlStorage), text));
         // No polling. Only watch hot-plug events while the control panel is visible.
         inputs = getSystemService(InputManager.class);
         if (inputs != null) inputs.registerInputDeviceListener(monitor, null);
@@ -182,14 +204,12 @@ public final class QuickSettingsActivity extends Activity {
             } catch (SecurityException ignored) { /* Manual refresh remains available. */ }
         }
         readDevices();
-        showMemory(-1);
-        showStorage(storage);
     }
 
     private static void value(View row, String text) {
         TextView status = row.findViewById(R.id.status);
-        status.setText(text);
-        status.setVisibility(View.VISIBLE);
+        if (!text.contentEquals(status.getText())) status.setText(text);
+        if (status.getVisibility() != View.VISIBLE) status.setVisibility(View.VISIBLE);
     }
 
     private void updateModes() {
@@ -204,24 +224,35 @@ public final class QuickSettingsActivity extends Activity {
                 NightMode.activeNow(this) ? 0xFF8D82FD : 0xFF879DB7);
     }
 
-    private void showMemory(long free) {
-        if (isFinishing() || isDestroyed()) return;
-        if (free < 0) {
-            try {
-                ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-                getSystemService(ActivityManager.class).getMemoryInfo(info);
-                free = info.availMem >> 20;
-            } catch (RuntimeException ignored) { }
+    private void readWifi() {
+        Context app = getApplicationContext();
+        if (wifiRead != null) wifiRead.cancel();
+        wifiRead = tasks.submit(() -> GoNetwork.read(app, false),
+                state -> GoNetwork.paintTile(findViewById(R.id.controlWifi), state));
+    }
+
+    private void readMemory(long recent) {
+        if (memoryRead != null) memoryRead.cancel();
+        if (recent >= 0) {
+            showMemory(recent);
+            return;
         }
+        Context app = getApplicationContext();
+        memoryRead = tasks.submit(() -> {
+            ActivityManager.MemoryInfo info = MemoryAction.memoryInfo(app.getSystemService(ActivityManager.class));
+            return info == null ? -1L : info.availMem >> 20;
+        }, this::showMemory);
+    }
+
+    private void showMemory(long free) {
         value(findViewById(R.id.controlMemory), free < 0 ? "Sin lectura" : free + " MB libres");
     }
 
-    private void showStorage(View storage) {
+    private static String freeStorage() {
         try {
             StatFs data = new StatFs(Environment.getDataDirectory().getAbsolutePath());
-            value(storage, String.format(new Locale("es"), "%.1f GB libres",
-                    data.getAvailableBytes() / 1_000_000_000d));
-        } catch (RuntimeException ignored) { }
+            return String.format(new Locale("es"), "%.1f GB libres", data.getAvailableBytes() / 1_000_000_000d);
+        } catch (RuntimeException unavailable) { return "Sin lectura"; }
     }
 
     private static final class Level {
@@ -235,7 +266,8 @@ public final class QuickSettingsActivity extends Activity {
         if (reading) return; // A stale completion starts the replacement after the debounce.
         reading = true;
         int token = snapshot;
-        GoBluetooth.readForPanel(this, (names, missing, reported, offline) -> {
+        Context app = getApplicationContext();
+        tasks.submit(() -> new GoBluetooth.Report(app), report -> {
             reading = false;
             if (isFinishing() || isDestroyed()) return;
             if (token != snapshot) {
@@ -243,11 +275,11 @@ public final class QuickSettingsActivity extends Activity {
                 return;
             }
             lastRead = SystemClock.elapsedRealtime();
-            lastNames = names;
-            pairedOffline = offline;
-            lastMissing = missing;
-            reportedLevels = reported;
-            lowNotice(names, reported);
+            lastNames = report.names;
+            pairedOffline = report.offline;
+            lastMissing = report.missing;
+            reportedLevels = report.reported;
+            lowNotice(lastNames, reportedLevels);
             acknowledgeRefresh();
             if (devices != null && devices.isShowing()) showLevels();
         });
@@ -322,12 +354,11 @@ public final class QuickSettingsActivity extends Activity {
             int sep = title.lastIndexOf(" · ");
             KitAlerts.battery(sep < 0 ? title : title.substring(0, sep), e.getValue());
         }
-        if (low <= 20) {
-            icon.setColorFilter(0xFFFFA32B);
-            btLabel.setText("Batería baja · " + low + " %");
-        } else {
-            icon.clearColorFilter();
-            btLabel.setText(summary(names));
+        String label = low <= 20 ? "Batería baja · " + low + " %" : summary(names);
+        if (!label.contentEquals(btLabel.getText())) {
+            if (low <= 20) icon.setColorFilter(0xFFFFA32B);
+            else icon.clearColorFilter();
+            btLabel.setText(label);
         }
         if (devices != null && devices.isShowing()) {
             TextView header = devices.findViewById(R.id.goDeviceStatus);
@@ -434,6 +465,7 @@ public final class QuickSettingsActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     protected void onPause() {
+        tasks.close();
         invalidateDevices();
         levels.clear();
         if (inputs != null) {
