@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - 'fase-1/**'
   pull_request:
   workflow_dispatch:
 
@@ -55,10 +54,10 @@ jobs:
 
       - name: Ejecutar pruebas unitarias del launcher
         working-directory: launcher
-        run: bash ./gradlew --no-daemon --console=plain -PlocalPilot=true :app:testReleaseUnitTest
+        run: bash ./gradlew --no-daemon --console=plain -PlocalSigning=true :app:testReleaseUnitTest
 
       # El instalador de Go incorpora el APK. En un clon limpio hay que crearlo primero.
-      - name: Compilar el APK piloto y la utilidad de teclado desde las fuentes
+      - name: Compilar el APK con firma local y la utilidad de teclado desde las fuentes
         run: |
           test ! -e instalador/assets/launcher.apk
           test ! -e instalador/assets/teclado.jar
@@ -71,11 +70,11 @@ jobs:
           go test -count=1 ./...
           go vet ./...
 
-      - name: Comprobar los cuatro ZIP piloto en el espacio temporal del runner
+      - name: Comprobar los cuatro ZIP locales en el espacio temporal del runner
         run: |
-          go run ./release -pilot=true -out "$RUNNER_TEMP/pilotos"
-          cd "$RUNNER_TEMP/pilotos"
+          go run ./release -local=true -out "$RUNNER_TEMP/locales"
+          cd "$RUNNER_TEMP/locales"
           sha256sum --check --strict SHA256SUMS.txt
           for destino in macos-arm64 macos-intel windows-x64 linux-x64; do
-            unzip -tq "mi-tv-kit-piloto-$destino.zip"
+            unzip -tq "mi-tv-kit-local-$destino.zip"
           done

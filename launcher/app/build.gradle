@@ -5,13 +5,14 @@ plugins {
 android {
     namespace 'com.gathin.tvhome'
     compileSdk 34
+    buildFeatures { buildConfig true }
 
     defaultConfig {
         applicationId 'app.mitvkit.home'
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName '0.3.4'
+        versionCode 15
+        versionName '1.0.0'
         // CleanYourTV #4994. Explicit opt-in for MFTP0 test builds only.
         def processName = providers.gradleProperty('launcherProcessName').getOrElse(applicationId)
         if (processName != applicationId && processName != ':home') {
@@ -27,7 +28,7 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Public builds are unsigned until the maintainer signs them outside the repository.
-            if (providers.gradleProperty('localPilot').orNull == 'true') {
+            if (providers.gradleProperty('localSigning').orNull == 'true') {
                 signingConfig signingConfigs.debug
             }
         }

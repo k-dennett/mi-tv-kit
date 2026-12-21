@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -178,35 +177,38 @@ func TestPerfilSeleccion(t *testing.T) {
 	}
 }
 
-func TestPerfilCoincideConMediciones(t *testing.T) {
-	f, err := os.Open(filepath.Join("..", "documentacion", "ejemplo", "mediciones.csv"))
+func TestPerfilCoincideConLaGuia(t *testing.T) {
+	guia, err := os.ReadFile(filepath.Join("..", "documentacion", "paquetes.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
-	rows, err := csv.NewReader(f).ReadAll()
-	if err != nil {
-		t.Fatal(err)
+	// Revisar también qué paquetes se desactivan juntos en el perfil personalizado.
+	grupos := map[string]options{
+		"Todos los perfiles":                    {},
+		"Limpieza adicional":                    {Clean: true},
+		"Elección individual o perfil completo": fullOptions(""),
 	}
-	if len(rows) < 2 || len(rows[0]) != 11 || rows[0][6] != "paquete" || rows[0][9] != "inhabilitado_despues" {
-		t.Fatal("columnas inesperadas en el informe de ejemplo")
-	}
-	var want, got []string
-	for _, r := range rows[1:] {
-		if r[0] == "paquete" && r[8] == "No" && r[9] == "Sí" && r[10] == "Sí" {
-			want = append(want, r[6])
+	vistos := map[string]bool{}
+	for _, line := range strings.Split(string(guia), "\n") {
+		cols := strings.Split(line, "|")
+		if len(cols) != 5 {
+			continue
 		}
+		grupo := strings.TrimSpace(cols[1])
+		perfil, ok := grupos[grupo]
+		if !ok {
+			continue
+		}
+		id := strings.Trim(strings.TrimSpace(cols[3]), "`")
+		if vistos[id] || !perfil.selected(id) ||
+			(options{}).selected(id) != (grupo == "Todos los perfiles") ||
+			(options{Clean: true}).selected(id) != (grupo != "Elección individual o perfil completo") {
+			t.Errorf("revisa el grupo o el paquete de la guía: %s", line)
+		}
+		vistos[id] = true
 	}
-	for _, p := range packages {
-		got = append(got, p.ID)
-	}
-	if len(got) != 21 || got[0] != original {
-		t.Fatal("el perfil debe contener 21 paquetes y empezar por el Inicio original")
-	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(want, got) || len(slices.Compact(want)) != 21 {
-		t.Errorf("paquetes distintos del informe\nperfil  %v\ninforme %v", got, want)
+	if len(vistos) != 21 || len(packages) != 21 || packages[0].ID != original {
+		t.Fatal("la guía y el perfil deben incluir 21 paquetes, con el Inicio original en primer lugar del perfil")
 	}
 }
 

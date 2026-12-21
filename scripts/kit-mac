@@ -40,9 +40,9 @@ def snapshot(work):
     # Trabajar con la edición actual, incluidos los archivos nuevos aún sin commit.
     paths = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         "go.mod", "go.sum", "LICENSE", "launcher", "instalador", "internal", "preparar",
-         "release", "teclado", ".github/scripts", "scripts/medir_go.py", "scripts/test_medir_go.py",
-         "documentacion/ejemplo/mediciones.csv"], cwd=ROOT)
+         "go.mod", "go.sum", "LICENSE", "README.md", "launcher", "instalador", "internal", "preparar",
+         "release", "teclado", ".github/scripts", "scripts/medir_go.py", "scripts/medir-go.sh", "scripts/test_medir_go.py",
+         "documentacion/paquetes.md"], cwd=ROOT)
     for raw in paths.split(b"\0"):
         if not raw:
             continue
@@ -61,7 +61,7 @@ def test(work):
     run(sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "scripts",
         "-p", "test_*.py", cwd=work)
     wrapper = work / "launcher/gradlew"
-    run(wrapper, "--offline", "--no-daemon", "--console=plain", "-PlocalPilot=true",
+    run(wrapper, "--offline", "--no-daemon", "--console=plain", "-PlocalSigning=true",
         ":app:testReleaseUnitTest", cwd=work / "launcher")
     reports = work / "launcher/app/build/test-results/testReleaseUnitTest"
     suites = [ElementTree.parse(report).getroot() for report in reports.glob("TEST-*.xml")]
@@ -75,9 +75,9 @@ def test(work):
 
 
 def pack(work, mode):
-    pilot = mode == "piloto"
-    if not pilot:
-        run("./gradlew", "--offline", "--no-daemon", "--console=plain", "-PlocalPilot=false",
+    local = mode == "local"
+    if not local:
+        run("./gradlew", "--offline", "--no-daemon", "--console=plain", "-PlocalSigning=false",
             ":app:assembleRelease", cwd=work / "launcher")
         unsigned = work / "launcher/app/build/outputs/apk/release/app-release-unsigned.apk"
         signed = work / "firmado.apk"
@@ -86,7 +86,7 @@ def pack(work, mode):
 
     # release valida versión, identidad y certificado antes de empaquetar la distribución.
     out = work / "resultado"
-    run("go", "run", "./release", "-pilot=" + str(pilot).lower(), "-out", out, cwd=work)
+    run("go", "run", "./release", "-local=" + str(local).lower(), "-out", out, cwd=work)
     run("shasum", "-a", "256", "-c", "SHA256SUMS.txt", cwd=out)
     archives = list(out.glob("*.zip"))
     if len(archives) != 4:
@@ -111,17 +111,17 @@ def pack(work, mode):
                for f in out.rglob("*") if f.is_file()):
             print("Resultado idéntico. Se conserva", dest)
             return
-        if not pilot:
+        if not local:
             sys.exit("Ya existe una distribución distinta con esa versión. Se conserva la anterior. "
                      "Comprueba los cambios y la versión antes de distribuir.")
-        dest = folder / ("piloto-" + work.name.split("-")[-1])
+        dest = folder / ("local-" + work.name.split("-")[-1])
     out.rename(dest)
     print("Instaladores y recursos Android verificados en", dest)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tarea", choices=["doctor", "probar", "piloto", "distribucion"])
+    parser.add_argument("tarea", choices=["doctor", "probar", "local", "distribucion"])
     mode = parser.parse_args().tarea
     os.umask(0o077)
     environment()

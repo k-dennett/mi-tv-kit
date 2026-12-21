@@ -10,11 +10,11 @@ import (
 	"testing"
 )
 
-func TestPilotIdentity(t *testing.T) {
+func TestLocalIdentity(t *testing.T) {
 	id := strings.Repeat("ab", 32)
 	cert := "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\r\nSigner #1 certificate SHA-256 digest: " + id + "\r\n"
-	info := "package: name='app.mitvkit.home' versionCode='1' versionName='0.1.0'\r\n"
-	if got, err := pilotCert(cert, info); err != nil || id != got {
+	info := "package: name='app.mitvkit.home' versionCode='1' versionName='1.0.0'\r\n"
+	if got, err := localCert(cert, info); err != nil || id != got {
 		t.Fatal(got, err)
 	}
 	for _, bad := range [][2]string{
@@ -22,10 +22,10 @@ func TestPilotIdentity(t *testing.T) {
 		{cert + "Signer #2 certificate DN: CN=Android Debug\n", info},
 		{strings.Replace(cert, id, "bad", 1), info},
 		{cert, info + "application-debuggable\n"},
-		{cert, "package: name='app.mitvkit.home2' versionCode='1' versionName='0.1.0'\n"},
+		{cert, "package: name='app.mitvkit.home2' versionCode='1' versionName='1.0.0'\n"},
 		{"", info},
 	} {
-		if _, err := pilotCert(bad[0], bad[1]); err == nil {
+		if _, err := localCert(bad[0], bad[1]); err == nil {
 			t.Fatal("se aceptó un APK inesperado")
 		}
 	}
@@ -55,7 +55,7 @@ func TestStage(t *testing.T) {
 		if string(b) == "publica" {
 			return "", errors.New("firma pública")
 		}
-		if string(b) == "otro piloto" {
+		if string(b) == "otra firma local" {
 			return "otro certificado", nil
 		}
 		return "mismo certificado", nil
@@ -70,7 +70,7 @@ func TestStage(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("segunda")
-	for _, original := range []string{"publica", "otro piloto"} {
+	for _, original := range []string{"publica", "otra firma local"} {
 		save(dest, original)
 		if stage(source, dest, verify) == nil {
 			t.Fatal("reemplazó una versión protegida")
@@ -83,7 +83,7 @@ func TestStage(t *testing.T) {
 		t.Fatal("origen no verificado")
 	}
 	check("segunda")
-	if matches, _ := filepath.Glob(filepath.Join(dir, ".piloto-*")); len(matches) > 0 {
+	if matches, _ := filepath.Glob(filepath.Join(dir, ".local-*")); len(matches) > 0 {
 		t.Fatal("sobraron temporales")
 	}
 }
@@ -92,7 +92,7 @@ func TestGradleCommand(t *testing.T) {
 	tools := tools{java: filepath.Join(t.TempDir(), "java")}
 	cmd, err := tools.buildCommand(options{})
 	if err != nil || cmd.Dir != "launcher" || !slices.Contains(cmd.Args, "org.gradle.wrapper.GradleWrapperMain") ||
-		!slices.Contains(cmd.Args, "-PlocalPilot=true") || !slices.Contains(cmd.Args, ":app:assembleRelease") {
+		!slices.Contains(cmd.Args, "-PlocalSigning=true") || !slices.Contains(cmd.Args, ":app:assembleRelease") {
 		t.Fatal(cmd, err)
 	}
 	if _, err := tools.buildCommand(options{offline: true}); err == nil {

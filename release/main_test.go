@@ -4,35 +4,38 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"os"
 	"strings"
 	"testing"
+
+	"mitvkit/internal/version"
 )
 
 func TestArchive(t *testing.T) {
-	licenses := map[string][]byte{"clave_privada": []byte("fuera")}
+	assets := map[string][]byte{"clave_privada": []byte("fuera")}
 	for _, name := range notices {
-		licenses[name] = []byte("Aviso " + name)
+		assets[name] = []byte("Archivo " + name)
 	}
 	seen := map[string]bool{}
 	for _, platform := range targets {
-		for _, pilot := range []bool{true, false} {
-			name := platform.filename(pilot)
-			if seen[name] || strings.Contains(name, "piloto") != pilot {
+		for _, local := range []bool{true, false} {
+			name := platform.filename(local)
+			if seen[name] || strings.Contains(name, "local-") != local {
 				t.Fatal(name)
 			}
 			seen[name] = true
 			var buf bytes.Buffer
-			if err := archive(&buf, platform, pilot, strings.NewReader("programa"), licenses); err != nil {
+			if err := archive(&buf, platform, local, strings.NewReader("programa"), assets); err != nil {
 				t.Fatal(err)
 			}
 			files, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(files.File) != 5 {
+			want := []string{platform.executable, "LEEME.txt", "LICENSE", "launcher/FONT-LICENSE-OFL.txt", "launcher/ICONS-LICENSE-FLUENT-EMOJI.txt"}
+			if len(files.File) != len(want) {
 				t.Fatal("número de archivos en ZIP", len(files.File))
 			}
-			want := []string{platform.executable, "LEEME.txt", "LICENSE", "launcher/FONT-LICENSE-OFL.txt", "launcher/ICONS-LICENSE-FLUENT-EMOJI.txt"}
 			for i, f := range files.File {
 				if f.Name != want[i] || !f.Mode().IsRegular() || f.Comment != "" {
 					t.Fatal(f.Name, f.Mode())
@@ -55,12 +58,19 @@ func TestArchive(t *testing.T) {
 						t.Fatal("ejecutable alterado")
 					}
 				case 1:
-					if strings.Contains(string(raw), "PILOTO LOCAL") != pilot || !strings.Contains(string(raw), platform.executable) {
+					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB"} {
+						if !strings.Contains(string(raw), required) {
+							t.Fatalf("%s: falta %q en la guía", name, required)
+						}
+					}
+					if !strings.HasPrefix(string(raw), "Mi TV Kit "+version.Name+"\n") ||
+						strings.Contains(string(raw), "COMPILACIÓN LOCAL") != local || !strings.Contains(string(raw), platform.executable) ||
+						!strings.Contains(string(raw), "INSTALAR") || (!local && strings.Contains(string(raw), "firma de desarrollo")) {
 						t.Fatal(name, "guía incorrecta")
 					}
 				default:
-					if !bytes.Equal(raw, licenses[f.Name]) {
-						t.Fatal("aviso incorrecto", f.Name)
+					if !bytes.Equal(raw, assets[f.Name]) {
+						t.Fatal("archivo incorrecto", f.Name)
 					}
 				}
 			}
@@ -91,6 +101,23 @@ func TestCheckSigner(t *testing.T) {
 	} {
 		if checkSigner(bad, cert) == nil {
 			t.Fatal("se aceptó una firma no válida")
+		}
+	}
+}
+
+func TestDescargasDeLaGuia(t *testing.T) {
+	raw, err := os.ReadFile("../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := "https://github.com/k-dennett/mi-tv-kit/releases/download/v" + version.Name + "/"
+	names := []string{"SHA256SUMS.txt"}
+	for _, platform := range targets {
+		names = append(names, platform.filename(false))
+	}
+	for _, name := range names {
+		if !strings.Contains(string(raw), "("+base+name+")") {
+			t.Errorf("falta el enlace de descarga de %s para %s", name, version.Name)
 		}
 	}
 }

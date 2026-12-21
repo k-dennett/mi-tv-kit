@@ -1,4 +1,4 @@
-// go run ./preparar compila el piloto desde el clon y abre el asistente local.
+// go run ./preparar compila el APK de desarrollo desde el clon y abre el asistente local.
 package main
 
 import (
@@ -91,14 +91,14 @@ func (t tools) buildCommand(o options) (*exec.Cmd, error) {
 	if o.offline {
 		args = append(args, "--offline")
 	}
-	args = append(args, "--quiet", "--no-daemon", "--console=plain", "-PlocalPilot=true", ":app:assembleRelease")
+	args = append(args, "--quiet", "--no-daemon", "--console=plain", "-PlocalSigning=true", ":app:assembleRelease")
 	cmd := exec.Command(program, args...)
 	cmd.Dir = "launcher"
 	cmd.Env = append(os.Environ(), "ANDROID_HOME="+t.sdk, "ANDROID_SDK_ROOT="+t.sdk)
 	return cmd, nil
 }
 
-func pilotCert(signature, badging string) (string, error) {
+func localCert(signature, badging string) (string, error) {
 	lines := strings.Split(strings.ReplaceAll(badging, "\r", ""), "\n")
 	if !strings.HasPrefix(lines[0], "package: name='app.mitvkit.home' ") || strings.Contains(badging, "application-debuggable") {
 		return "", errors.New("se esperaba el APK optimizado de Mi TV Kit")
@@ -136,17 +136,17 @@ func (t tools) verify(path string) (string, error) {
 	if err != nil {
 		return "", errors.New("aapt no pudo leer la identidad del APK")
 	}
-	// El APK piloto que ya existe puede pertenecer a la versión anterior.
+	// El APK local que ya existe puede pertenecer a la versión anterior.
 	if filepath.Clean(path) != filepath.Clean(asset) && !version.MatchAPK(string(info)) {
 		return "", errors.New("la versión del launcher no coincide con el asistente")
 	}
-	return pilotCert(string(sign), string(info))
+	return localCert(string(sign), string(info))
 }
 
-// Solo sustituir un piloto anterior con la misma firma. Copiar primero a un
+// Solo sustituir un APK local anterior con la misma firma. Copiar primero a un
 // archivo temporal permite verificar exactamente lo que va a usar go:embed.
 func stage(source, dest string, verify func(string) (string, error)) error {
-	protected := errors.New("se conservó el APK existente. Prepara el piloto en una copia separada del proyecto")
+	protected := errors.New("se conservó el APK existente. Prepara el APK de desarrollo en una copia separada del proyecto")
 	old, err := os.Lstat(dest)
 	if err != nil && !os.IsNotExist(err) || old != nil && !old.Mode().IsRegular() {
 		return protected
@@ -155,7 +155,7 @@ func stage(source, dest string, verify func(string) (string, error)) error {
 	if err != nil || len(data) == 0 {
 		return errors.New("Gradle no produjo el APK esperado")
 	}
-	f, err := os.CreateTemp(filepath.Dir(dest), ".piloto-*.apk")
+	f, err := os.CreateTemp(filepath.Dir(dest), ".local-*.apk")
 	if err != nil {
 		return errors.New("revisa los permisos de instalador/assets")
 	}
@@ -203,7 +203,7 @@ func stage(source, dest string, verify func(string) (string, error)) error {
 		return protected
 	}
 	if err = os.Rename(tmp, dest); err != nil {
-		return errors.New("no se pudo actualizar el APK de prueba anterior")
+		return errors.New("no se pudo reemplazar el APK local")
 	}
 	return nil
 }
@@ -223,7 +223,7 @@ func run(o options) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Compilando el piloto de Mi TV Kit con Gradle…")
+	fmt.Println("Compilando Mi TV Kit con firma local…")
 	if err = cmd.Run(); err != nil {
 		if o.offline {
 			return errors.New("falló Gradle sin conexión. Comprueba la caché, el JDK 17 y el SDK 34")
@@ -239,13 +239,13 @@ func run(o options) error {
 	if err = stage(built, asset, t.verify); err != nil {
 		return err
 	}
-	fmt.Println("APK piloto verificado en", asset)
+	fmt.Println("APK de desarrollo verificado en", asset)
 	if o.buildOnly {
 		return nil
 	}
 	args := []string{"run", "-trimpath", "-buildvcs=false"}
 	if o.zip {
-		args = append(args, "./release", "-pilot=true", "-out", o.out)
+		args = append(args, "./release", "-local=true", "-out", o.out)
 	} else {
 		args = append(args, "./instalador")
 	}
@@ -261,10 +261,10 @@ func run(o options) error {
 func main() {
 	var o options
 	flag.StringVar(&o.gradle, "gradle", "", "ruta al ejecutable local de Gradle 8.9")
-	flag.StringVar(&o.out, "out", "dist", "carpeta para los ZIP de prueba")
+	flag.StringVar(&o.out, "out", "dist", "carpeta para los ZIP locales")
 	flag.BoolVar(&o.offline, "offline", false, "compilar con la caché local y -gradle")
 	flag.BoolVar(&o.buildOnly, "solo-compilar", false, "verificar el APK sin abrir el asistente")
-	flag.BoolVar(&o.zip, "zip", false, "generar los ZIP piloto en lugar de iniciar el asistente")
+	flag.BoolVar(&o.zip, "zip", false, "generar los ZIP locales en lugar de iniciar el asistente")
 	flag.Parse()
 	if flag.NArg() > 0 {
 		flag.Usage()

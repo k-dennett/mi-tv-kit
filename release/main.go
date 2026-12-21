@@ -39,74 +39,85 @@ var targets = []target{
 	{"linux", "amd64", "linux-x64", "mi-tv-kit"},
 }
 
-func (t target) filename(pilot bool) string {
-	if pilot {
-		return "mi-tv-kit-piloto-" + t.label + ".zip"
+func (t target) filename(local bool) string {
+	if local {
+		return "mi-tv-kit-local-" + t.label + ".zip"
 	}
 	return "mi-tv-kit-" + t.label + ".zip"
 }
 
-func (t target) instructions(pilot bool) string {
+func (t target) instructions(local bool) string {
 	text := "Mi TV Kit " + version.Name + "\n"
-	if pilot {
-		text += "\nPILOTO LOCAL · Solo para pruebas. Utiliza una firma de desarrollo para Android.\n"
-	}
-	if t.os == "darwin" || t.os == "windows" {
-		text += "\nEl instalador de escritorio carece de firma de editor. Si el sistema lo bloquea,\n" +
-			"verifica su origen antes de continuar. Mantén activas las protecciones del equipo.\n"
+	if local {
+		text += "\nCOMPILACIÓN LOCAL · El APK usa una firma de desarrollo de Android.\n"
+	} else {
+		text += "El APK de Android lleva la firma de distribución.\n"
 	}
 	open := "Abre «" + t.executable + "» con un doble clic."
 	if t.os == "linux" {
 		open = "Abre una terminal en la carpeta extraída y ejecuta ./mi-tv-kit"
 	}
 	return text + `
-Compatible con Xiaomi Mi TV Stick MiTV-AESP0, Android TV 9, compilación PI.2055.
+Antes de instalar
+· Xiaomi Mi TV Stick de primera generación, modelo MiTV-AESP0, Android TV 9,
+  compilación PI.2055 release-keys y un solo usuario. Para otros modelos
+  usa la opción 5, que solo consulta información.
+· El ciclo completo de instalación y recuperación desde el Inicio de fábrica
+  está pendiente de validación en un Stick físico.
+· Los ejecutables de escritorio carecen de firma de editor. Verifica el origen
+  del ZIP y mantén activas las protecciones de tu equipo.
 
+Instalación desde Android TV
 1. Extrae el ZIP. ` + open + `
-2. Empieza con la simulación sin conexión para revisar el plan.
-3. Para instalar, conecta el equipo y el Stick a la misma red de confianza.
-   Activa las opciones para desarrolladores y la depuración USB en el Stick.
-   Deja la TV en Inicio, sin reproducir contenido.
-4. Elige una opción de la lista de abajo e indica la IP. Si falta ADB, el asistente puede
-   descargarlo de Google con tu autorización. Acepta en la TV únicamente
-   la solicitud de depuración de tu equipo.
-5. Revisa las opciones antes de confirmar. Conserva la copia de restauración.
-   El borrado de datos de apps es irreversible, incluso si restauras Inicio.
-6. Comprueba que la depuración USB quede desactivada al terminar.
-
-Elige la opción adecuada y conserva las copias en el mismo computador.
-· Desde Android TV de fábrica, instala con 2. Vuelve a Android TV con 3.
-· Para actualizar Mi TV Kit o reactivarlo tras usar 3, elige 6.
-  Android exige la misma firma. El piloto usaba una firma de desarrollo.
-· Si usas el Inicio personalizado de Home o Go, migra con 7. Para volver
-  al Inicio personalizado usa 8. Se conservan sus datos y las demás apps.
-  Si habías elegido la ciudad manualmente, vuelve a elegirla en Mi TV Kit.
-· Tras instalar, actualizar o migrar, el asistente te ofrece configurar el
-  teclado físico. También puedes elegir 9 en cualquier momento. Si está
-  en reposo, pulsa Mayús, espera unos segundos y vuelve a buscarlo.
-  Elige la distribución inicial y confirma. Las tres quedan habilitadas.
-  1   Español (Latinoamérica) · AltGr + Q para @
-  2   Español (España) · AltGr + 2 para @
-  3   Inglés (EE. UU., internacional) · Mayús + 2 para @
-  Ctrl + Espacio cambia de distribución. Android recuerda la última
-  que uses, incluso con la depuración apagada. Intro conserva tus ajustes.
-  Para dejar una sola distribución usa 9 y después 5.
+2. Elige 1 para simular sin conexión. Vuelve a abrir el asistente para instalar.
+3. Conecta los dos equipos a la misma red privada de confianza. La conexión
+   ADB de Android 9 no está cifrada. En el Stick abre Ajustes → Preferencias
+   del dispositivo → Información y pulsa siete veces Compilación. Activa
+   Depuración USB en Opciones para desarrolladores. Consulta la IP en
+   Información → Estado. Deja el Stick en Inicio, sin reproducir contenido.
+4. Elige 2 e indica la IP. Si falta ADB, el asistente puede descargarlo de
+   Google con tu autorización. Acepta en la TV solo la solicitud de tu equipo.
+5. Elige Solo Inicio para empezar o Personalizar para activar los atajos
+   sin limpieza. El perfil completo puede desactivar hasta 21 paquetes,
+   incluidos TalkBack, Mi Cast y el actualizador de Xiaomi.
+6. Revisa el nombre del Stick y los cambios. Si se ofrece borrar, pulsa
+   Intro para conservar los datos. BORRAR elimina de forma irreversible
+   datos y caché de los paquetes seleccionados, incluido el diseño original.
+   Escribe INSTALAR para aplicar el plan. Conserva la copia de recuperación
+   en el mismo computador. Deja encendido el Stick y espera al resumen.
+7. Comprueba la casita, los atajos, Google Cast, la voz y el mando del móvil.
+   Apaga la depuración USB al terminar, también si cancelas la operación.
 
 Con el mando
-· Mantén OK sobre el engranaje y elige Personalizar Inicio para ajustar
-  la segunda fila, los datos visibles y los avisos de conexión.
-· En Personalizar Inicio puedes cambiar la atenuación de Mi TV Kit y el
-  brillo del reloj del salvapantallas por separado.
-· En el Centro de control, pulsa OK en Modo nocturno para elegir Auto,
-  Activado o Desactivado. Mantén OK para elegir 0 %, 26 %, 45 % o 60 %.
-  El 0 % desactiva el Modo nocturno. Este ajuste solo cambia el brillo
-  de Mi TV Kit. Para volver al reloj original, desactiva
-  Salvapantallas tenue en Personalizar Inicio.
-· Con el clima activo, pulsa OK sobre la temperatura para ver cinco días.
-· Mantén OK sobre una app para cambiar su lugar o quitar el acceso.
+· Mantén OK en el engranaje y elige Personalizar Inicio. En Diseño, prueba
+  de 4 a 7 columnas y hasta dos filas adicionales. OK guarda cada cambio.
 · Con los atajos activos, toca Aplicaciones para abrir la biblioteca.
   Mantén Aplicaciones un segundo para abrir el Centro de control.
+  Atrás cierra el panel y te devuelve a la pantalla anterior.
+· En la biblioteca, mantén OK sobre una app y elige Editar Inicio.
+  Pulsa OK en cada acceso que quieras añadir o quitar. La app se conserva.
+· En Pantalla, ajusta el Modo nocturno y Salvapantallas tenue por separado.
+  La atenuación de Mi TV Kit deja intacto el brillo del vídeo.
+· Con el clima activo, pulsa OK en la temperatura para ver cinco días.
+  En Opciones del clima puedes corregir la ciudad o desactivar el clima.
+· Para el teclado físico, elige 9 en el computador. Elige la distribución
+  inicial y usa Ctrl + Espacio para cambiar entre las disponibles.
+  Para escribir @, usa AltGr + Q en Español (Latinoamérica), AltGr + 2
+  en Español (España) o Mayús + 2 en Inglés (EE. UU., internacional).
+  Si el teclado está en reposo, pulsa Mayús y repite la búsqueda.
 
+Recuperación desde el computador de la instalación
+· Si instalaste con 2, vuelve a activar la depuración y elige 3. Confirma
+  con RESTAURAR para recuperar Android TV y los ajustes guardados. La copia
+  no recupera los datos borrados. Con 4 puedes reactivar solo el actualizador
+  de Xiaomi. Con 6 puedes comprobar o reactivar Mi TV Kit.
+· Si usas un Inicio compatible de CleanYourTV, la opción 7 permite migrar
+  conservando ese Inicio y sus datos. Para volver a él, usa 8 y REVERTIR.
+· Si se corta la conexión, vuelve a conectar el mismo Stick y usa 3 u 8
+  según el caso. Si aparece la recuperación de Google, mantén el Stick
+  encendido y evita reiniciarlo hasta recuperar el Inicio original.
+
+Guía y preguntas frecuentes · https://github.com/k-dennett/mi-tv-kit#readme
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv
 Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
 `
@@ -115,7 +126,7 @@ Los avisos de licencias se incluyen en LICENSE y en la carpeta launcher.
 // Solo se copian estos archivos. Nunca se recorre el directorio de trabajo.
 var notices = []string{"LICENSE", "launcher/FONT-LICENSE-OFL.txt", "launcher/ICONS-LICENSE-FLUENT-EMOJI.txt"}
 
-func archive(w io.Writer, t target, pilot bool, binary io.Reader, licenses map[string][]byte) error {
+func archive(w io.Writer, t target, local bool, binary io.Reader, assets map[string][]byte) error {
 	z := zip.NewWriter(w)
 	add := func(name string, mode os.FileMode, data io.Reader) error {
 		h := zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)}
@@ -130,21 +141,21 @@ func archive(w io.Writer, t target, pilot bool, binary io.Reader, licenses map[s
 	if err := add(t.executable, 0755, binary); err != nil {
 		return err
 	}
-	if err := add("LEEME.txt", 0644, strings.NewReader(t.instructions(pilot))); err != nil {
+	if err := add("LEEME.txt", 0644, strings.NewReader(t.instructions(local))); err != nil {
 		return err
 	}
 	for _, name := range notices {
-		if len(licenses[name]) == 0 {
-			return fmt.Errorf("falta el aviso %s", name)
+		if len(assets[name]) == 0 {
+			return fmt.Errorf("falta el archivo %s", name)
 		}
-		if err := add(name, 0644, bytes.NewReader(licenses[name])); err != nil {
+		if err := add(name, 0644, bytes.NewReader(assets[name])); err != nil {
 			return err
 		}
 	}
 	return z.Close()
 }
 
-func build(t target, dir string, pilot bool, licenses map[string][]byte, launcher, keyboard []byte) (string, error) {
+func build(t target, dir string, local bool, assets map[string][]byte, launcher, keyboard []byte) (string, error) {
 	bin := filepath.Join(dir, t.executable)
 	cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", "-s -w", "-o", bin, "./instalador")
 	cmd.Env = append(os.Environ(), "GOOS="+t.os, "GOARCH="+t.arch, "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOPROXY=off")
@@ -162,13 +173,13 @@ func build(t target, dir string, pilot bool, licenses map[string][]byte, launche
 	if !bytes.Contains(src, keyboard) {
 		return "", fmt.Errorf("el ejecutable %s no incluye la utilidad de teclado esperada", t.label)
 	}
-	name := t.filename(pilot)
+	name := t.filename(local)
 	dst, err := os.Create(filepath.Join(dir, name))
 	if err != nil {
 		return "", err
 	}
 	hash := sha256.New()
-	if err := archive(io.MultiWriter(dst, hash), t, pilot, bytes.NewReader(src), licenses); err != nil {
+	if err := archive(io.MultiWriter(dst, hash), t, local, bytes.NewReader(src), assets); err != nil {
 		dst.Close()
 		return "", err
 	}
@@ -205,7 +216,7 @@ func checkSigner(output, expected string) error {
 	for _, line := range strings.Split(output, "\n") {
 		line = strings.ToLower(strings.TrimSpace(line))
 		if strings.HasPrefix(line, "signer #1 certificate dn:") && strings.Contains(line, "android debug") {
-			return fmt.Errorf("la firma de desarrollo solo sirve para el piloto")
+			return fmt.Errorf("la distribución requiere una firma de Android propia")
 		}
 		if strings.HasPrefix(line, "signer #2 certificate") {
 			return fmt.Errorf("se esperaba un único firmante del APK")
@@ -220,11 +231,11 @@ func checkSigner(output, expected string) error {
 	return nil
 }
 
-func verifyAPK(pilot bool, cert string) error {
+func verifyAPK(local bool, cert string) error {
 	if st, err := os.Stat(apk); err != nil || !st.Mode().IsRegular() || st.Size() == 0 {
 		return fmt.Errorf("prepara el APK en %s antes de empaquetar", apk)
 	}
-	if pilot {
+	if local {
 		return nil
 	}
 	cert = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(cert), ":", ""))
@@ -248,8 +259,8 @@ func verifyAPK(pilot bool, cert string) error {
 	return nil
 }
 
-func run(out string, pilot bool, cert string) error {
-	if err := verifyAPK(pilot, cert); err != nil {
+func run(out string, local bool, cert string) error {
+	if err := verifyAPK(local, cert); err != nil {
 		return err
 	}
 	launcher, err := os.ReadFile(apk)
@@ -260,13 +271,13 @@ func run(out string, pilot bool, cert string) error {
 	if err != nil {
 		return err
 	}
-	licenses := make(map[string][]byte)
+	assets := make(map[string][]byte)
 	for _, name := range notices {
 		text, err := os.ReadFile(name)
 		if err != nil {
 			return err
 		}
-		licenses[name] = text
+		assets[name] = text
 	}
 	if err := os.MkdirAll(out, 0755); err != nil {
 		return err
@@ -279,13 +290,13 @@ func run(out string, pilot bool, cert string) error {
 	var sums strings.Builder
 	var files []string
 	for _, t := range targets {
-		fmt.Println("Preparando", t.filename(pilot))
-		line, err := build(t, dir, pilot, licenses, launcher, keyboard)
+		fmt.Println("Preparando", t.filename(local))
+		line, err := build(t, dir, local, assets, launcher, keyboard)
 		if err != nil {
 			return err
 		}
 		sums.WriteString(line)
-		files = append(files, t.filename(pilot))
+		files = append(files, t.filename(local))
 	}
 	if err := os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), []byte(sums.String()), 0644); err != nil {
 		return err
@@ -301,14 +312,14 @@ func run(out string, pilot bool, cert string) error {
 
 func main() {
 	out := flag.String("out", "dist", "carpeta de destino de los cuatro ZIP")
-	pilot := flag.Bool("pilot", true, "generar un piloto local para pruebas")
-	cert := flag.String("cert", strings.TrimSpace(distributionCert), "certificado público alternativo para una distribución propia con -pilot=false")
+	local := flag.Bool("local", true, "generar paquetes locales con un nombre distinto al de distribución")
+	cert := flag.String("cert", strings.TrimSpace(distributionCert), "certificado público alternativo para una distribución propia con -local=false")
 	flag.Parse()
 	if flag.NArg() > 0 || strings.TrimSpace(*out) == "" {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := run(*out, *pilot, *cert); err != nil {
+	if err := run(*out, *local, *cert); err != nil {
 		log.SetFlags(0)
 		log.Fatal(err)
 	}
