@@ -8,15 +8,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class MemoryTrimPolicyTest {
-    @Test public void dropOnlyRebuildableDataWhenTheUiIsHiddenOrUnderPressure() {
-        assertFalse(MemoryTrimPolicy.discardSnapshots(0));
-        assertFalse(MemoryTrimPolicy.discardSnapshots(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE));
-        assertTrue(MemoryTrimPolicy.discardSnapshots(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN));
-        assertTrue(MemoryTrimPolicy.discardSnapshots(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
-        assertTrue(MemoryTrimPolicy.discardSnapshots(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL));
-        assertTrue(MemoryTrimPolicy.discardSnapshots(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND));
-    }
-
     @Test
     public void ordinaryBackgroundTransitionKeepsWarmResources() {
         assertFalse(MemoryTrimPolicy.shouldRelease(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, false));

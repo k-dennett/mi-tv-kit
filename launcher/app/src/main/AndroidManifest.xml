@@ -65,7 +65,6 @@
     </queries>
 
     <application
-        android:name=".KitApplication"
         android:label="@string/kit_name"
         android:icon="@mipmap/ic_tvkit"
         android:banner="@drawable/tvkit_banner"
@@ -127,7 +126,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- Remote Settings button panel (settings_key_panel); own task so the app behind stays put.
+        <!-- Give the task to the Settings page when it replaces this transient panel. Otherwise
+             Android can bring that page back the next time the remote opens the control panel.
              No screenOrientation: a translucent activity may not request one on Android 8.0 (API 26),
              which throws IllegalStateException in onCreate (#1122); a TV is landscape anyway. -->
         <activity
@@ -135,6 +135,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation"
             android:exported="false"
             android:taskAffinity=""
+            android:relinquishTaskIdentity="true"
             android:launchMode="singleTop"
             android:excludeFromRecents="true"
             android:noHistory="true"

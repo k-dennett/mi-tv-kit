@@ -19,10 +19,8 @@ final class LibraryCatalog {
         final String pkg, label;
         final long installed;
         final int icon;
-        final boolean tv;
 
-        Entry(PackageManager pm, ResolveInfo info, boolean tv) {
-            this.tv = tv;
+        Entry(PackageManager pm, ResolveInfo info) {
             pkg = info.activityInfo.packageName;
             component = new ComponentName(pkg, info.activityInfo.name);
             icon = info.getIconResource();
@@ -47,6 +45,7 @@ final class LibraryCatalog {
     }
 
     final List<Entry> entries = new ArrayList<>();
+    final Set<String> tv = new HashSet<>();
     private final int sequence;
     private final String language;
     private final Set<String> excluded;
@@ -100,7 +99,8 @@ final class LibraryCatalog {
                 if (info.activityInfo == null || !info.activityInfo.exported) continue;
                 String pkg = info.activityInfo.packageName;
                 if (self.equals(pkg) || LibraryApps.excludedFromCatalog(excluded, pkg) || !seen.add(pkg)) continue;
-                result.entries.add(new Entry(pm, info, Intent.CATEGORY_LEANBACK_LAUNCHER.equals(category)));
+                if (Intent.CATEGORY_LEANBACK_LAUNCHER.equals(category)) result.tv.add(pkg);
+                result.entries.add(new Entry(pm, info));
             }
         }
         // An interrupted/obsolete load must not repopulate an invalidated catalogue.

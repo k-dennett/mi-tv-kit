@@ -19,7 +19,7 @@ import android.provider.Settings;
 final class SystemSettings {
     private SystemSettings() {}
 
-    /** Open a fresh page above the caller on TV Stick Go. Launching with NEW_TASK can
+    /** Open a fresh page above the caller on Android TV. Launching with NEW_TASK can
      * bring back a whole stack of old Settings pages. Do not clear another app's task. */
     static void openPage(Activity caller, String action) {
         Intent page = intent(caller, action);

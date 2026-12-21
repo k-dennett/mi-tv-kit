@@ -119,6 +119,14 @@ final class Order {
 
     // ---- file ------------------------------------------------------------------------------------
 
+    /** A smaller grid edits only the visible prefix. Keep the previous order beyond that limit. */
+    static List<String> preserveOverflow(List<String> visible, Order previous, List<String> dockApps) {
+        if (previous == null || !previous.dock.equals(dockKey(dockApps))) return visible;
+        List<String> full = new ArrayList<>(visible);
+        for (String key : previous.keys) if (!full.contains(key)) full.add(key);
+        return full;
+    }
+
     static File file(Context ctx) {
         return new File(ctx.getFilesDir(), FILE_NAME);
     }

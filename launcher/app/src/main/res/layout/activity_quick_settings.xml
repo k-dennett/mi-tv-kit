@@ -8,11 +8,11 @@
         android:orientation="vertical" android:background="@drawable/go_control_surface"
         android:padding="11dp" android:elevation="12dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginStart="12dp" android:layout_marginTop="7dp" android:layout_marginBottom="11dp"
+            android:layout_marginStart="12dp" android:layout_marginTop="5dp" android:layout_marginBottom="8dp"
             android:text="@string/go_controls" android:textColor="#FFFFFF" android:textSize="21sp"
             android:fontFamily="@string/font_medium" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:layout_marginBottom="4dp">
+            android:orientation="horizontal">
             <include android:id="@+id/controlWifi" layout="@layout/go_control_tile"/>
             <include android:id="@+id/controlBluetooth" layout="@layout/go_control_tile"/>
         </LinearLayout>
@@ -22,9 +22,15 @@
         <include android:id="@+id/controlUpdates" layout="@layout/go_control_row"/>
         <include android:id="@+id/controlSettings" layout="@layout/go_control_row"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:layout_marginTop="4dp">
+            android:orientation="horizontal">
             <include android:id="@+id/controlSleep" layout="@layout/go_control_mini"/>
             <include android:id="@+id/controlCinema" layout="@layout/go_control_mini"/>
         </LinearLayout>
+        <TextView android:id="@+id/controlHint" android:layout_width="match_parent"
+            android:layout_height="26dp" android:layout_marginTop="2dp" android:gravity="center"
+            android:text="@string/go_hint_wifi" android:fontFamily="@string/font_regular" android:textColor="#CEE3FF"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11sp"
+            android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"
+            android:maxLines="1" android:accessibilityLiveRegion="polite" />
     </LinearLayout>
 </FrameLayout>

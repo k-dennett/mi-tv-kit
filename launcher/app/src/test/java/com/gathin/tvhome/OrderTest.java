@@ -17,6 +17,26 @@ public class OrderTest {
 
     private static final List<String> DOCK = Arrays.asList("com.plexapp.android", "com.netflix.ninja");
 
+    @Test public void reorderingOneRowDoesNotLoseTheOtherTwo() {
+        List<String> all = new ArrayList<>();
+        for (int i = 1; i <= 18; ++i) all.add("app" + i);
+        Order before = new Order(Order.dockKey(DOCK), all);
+        List<String> first = new ArrayList<>(all.subList(0, 6));
+        Collections.swap(first, 1, 4);
+        List<String> merged = Order.preserveOverflow(first, before, DOCK);
+        Order after = Order.decode(Order.encode(new Order(before.dock, merged)));
+        assertEquals(first, after.keys.subList(0, 6));
+        assertEquals(all.subList(6, 18), after.keys.subList(6, 18));
+        assertEquals(18, Order.ranks(after, DOCK).size());
+        assertEquals(first, Order.preserveOverflow(first, before, List.of("other")));
+        assertEquals(first, Order.preserveOverflow(first, null, DOCK));
+    }
+
+    @Test public void promotedShortcutHasOnlyOnePlaceInTheSavedOrder() {
+        Order before = new Order(Order.dockKey(DOCK), List.of("a", "b", "c", "d"));
+        assertEquals(List.of("c", "a", "b", "d"), Order.preserveOverflow(List.of("c", "a"), before, DOCK));
+    }
+
     @Test
     public void roundTrips() {
         Order o = new Order(Order.dockKey(DOCK), Arrays.asList("b/.B", "a/.A", "c/.C"));

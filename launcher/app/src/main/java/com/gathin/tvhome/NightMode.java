@@ -33,7 +33,7 @@ final class NightMode {
         }
     }
 
-    // Keep the 0.3.1 preferences and its last nonzero intensity on upgrade.
+    // Keep the saved mode and its last nonzero intensity on upgrade.
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("go_cinema", Context.MODE_PRIVATE);
     }

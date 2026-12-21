@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Switch xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+    android:minHeight="48dp" android:layout_margin="4dp"
+    android:paddingHorizontal="14dp" android:paddingVertical="6dp"
+    android:background="@drawable/go_control_focus" android:focusable="true" android:clickable="true"
+    android:gravity="start|center_vertical" android:fontFamily="@string/font_medium"
+    android:textSize="15sp" android:textColor="@drawable/pill_text" android:textAllCaps="false"
+    android:showText="false" android:switchPadding="10dp" android:switchMinWidth="36dp"
+    android:splitTrack="false" android:thumb="@drawable/kit_switch_thumb" android:thumbTint="#FFFFFF"
+    android:track="@drawable/kit_switch_track" android:trackTint="@color/kit_switch_color" />

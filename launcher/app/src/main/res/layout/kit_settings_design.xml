@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kitDesignPage" style="@style/KitGroup">
+    <LinearLayout style="@style/KitLine">
+        <LinearLayout style="@style/KitGroup" android:layout_width="0dp" android:layout_weight="2">
+            <LinearLayout style="@style/KitLine">
+                <TextView style="@style/KitLabel" android:text="@string/kit_columns" />
+                <TextView android:id="@+id/columns4" style="@style/KitChoice" android:text="4" />
+                <TextView android:id="@+id/columns5" style="@style/KitChoice" android:text="5" />
+                <TextView android:id="@+id/columns6" style="@style/KitChoice" android:text="6" />
+                <TextView android:id="@+id/columns7" style="@style/KitChoice" android:text="7" />
+            </LinearLayout>
+            <LinearLayout style="@style/KitLine">
+                <TextView style="@style/KitLabel" android:layout_weight="2.25" android:text="@string/kit_extra_rows" />
+                <TextView android:id="@+id/rows0" style="@style/KitChoice" android:text="0" />
+                <TextView android:id="@+id/rows1" style="@style/KitChoice" android:text="1" />
+                <TextView android:id="@+id/rows2" style="@style/KitChoice" android:text="2" />
+            </LinearLayout>
+            <LinearLayout style="@style/KitLine">
+                <TextView style="@style/KitLabel" android:layout_weight="3.75" android:text="@string/kit_opacity" />
+                <TextView android:id="@+id/dock100" style="@style/KitChoice" android:text="100%" />
+                <TextView android:id="@+id/dock85" style="@style/KitChoice" android:text="85%" />
+                <TextView android:id="@+id/dock70" style="@style/KitChoice" android:text="70%" />
+                <TextView android:id="@+id/dock50" style="@style/KitChoice" android:text="50%" />
+                <TextView android:id="@+id/dock30" style="@style/KitChoice" android:text="30%" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout style="@style/KitGroup" android:layout_width="0dp" android:layout_weight="1"
+            android:gravity="center" android:layout_marginStart="10dp" android:paddingHorizontal="12dp">
+            <TextView style="@style/KitLabel" android:layout_width="wrap_content"
+                android:layout_weight="0" android:text="@string/kit_preview" />
+            <com.gathin.tvhome.KitGridPreview android:id="@+id/kitPreview"
+                android:layout_width="match_parent" android:layout_height="82dp"
+                android:layout_marginVertical="6dp" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/kitCapacity" style="@style/KitLabel"
+                android:layout_width="wrap_content" android:layout_weight="0"
+                android:textColor="#95C9FF" android:accessibilityLiveRegion="polite" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout style="@style/KitLine" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/animationsChoice" style="@style/KitChoice" />
+        <TextView android:id="@+id/advancedChoice" style="@style/KitChoice" />
+    </LinearLayout>
+    <LinearLayout style="@style/KitLine">
+        <TextView android:id="@+id/reorderChoice" style="@style/KitChoice" android:text="@string/reorder" />
+        <TextView android:id="@+id/followThemeChoice" style="@style/KitChoice" android:text="@string/kit_reset" />
+    </LinearLayout>
+</LinearLayout>

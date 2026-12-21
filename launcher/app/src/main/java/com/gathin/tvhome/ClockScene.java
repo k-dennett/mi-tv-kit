@@ -74,7 +74,8 @@ final class ClockScene {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (!started) return;
+            // Recheck freshness before fading, using the existing once-per-minute tick.
+            GoWeather.updateClock(weather);
             moveClock();
             shiftGlow();
             advanceWallpaper();
@@ -260,11 +261,9 @@ final class ClockScene {
     }
 
     private void moveClock() {
-        // No forced hardware layer on either leg. Only change the row while invisible.
-        content.animate().alpha(0f).setDuration(900).withEndAction(() -> {
-            if (!started) return;
-            GoWeather.updateClock(weather);
-            revealClock();
+        content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
+            placeClock();
+            content.animate().alpha(1f).setDuration(1200).withLayer().start();
         }).start();
     }
 

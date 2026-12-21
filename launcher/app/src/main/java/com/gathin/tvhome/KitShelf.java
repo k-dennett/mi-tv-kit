@@ -11,9 +11,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Admission to the two visible rows. Never change the recovery launcher or load overflow artwork. */
+/** Cap the visible shortcuts before loading artwork. Favorites always occupy the first row. */
 final class KitShelf {
     static final String PREVIOUS = "com.gathin.tvhome";
+    static final int MAX_EXTRA_ROWS = 2;
 
     static boolean enabled(Config c) {
         return c.appLibrary && c.dockRow && c.dockApps.size() == 6 && c.appKeys.contains("284:library");
@@ -21,16 +22,17 @@ final class KitShelf {
 
     static boolean eligible(String pkg, String self, Set<String> tv, Set<String> hidden,
                             Set<String> added, Set<String> removed) {
-        return eligible(pkg, self, tv.contains(pkg), hidden, added, removed);
-    }
-
-    private static boolean eligible(String pkg, String self, boolean tv, Set<String> hidden,
-                                    Set<String> added, Set<String> removed) {
         return !PREVIOUS.equals(pkg) && !self.equals(pkg)
-                && LibraryApps.visible(tv, hidden.contains(pkg), added.contains(pkg), removed.contains(pkg));
+                && LibraryApps.visible(tv.contains(pkg), hidden.contains(pkg), added.contains(pkg), removed.contains(pkg));
     }
 
-    static int extraRows(int count, int columns) { return count > columns ? 1 : 0; }
+    static int extraRows(int count, int columns) {
+        return count <= columns ? 0 : Math.min(MAX_EXTRA_ROWS, (count - 1) / columns);
+    }
+
+    static int capacity(int columns, int extraRows) {
+        return columns * (1 + Math.max(0, Math.min(MAX_EXTRA_ROWS, extraRows)));
+    }
 
     private static String key(ResolveInfo app) {
         return new ComponentName(app.activityInfo.packageName, app.activityInfo.name).flattenToShortString();
@@ -53,16 +55,16 @@ final class KitShelf {
     }
 
     static void limit(Context ctx, List<ResolveInfo> apps, Map<String, Integer> ranks,
-                      List<String> favorites, Set<String> added, int cols) {
-        limit(ctx, apps, ranks, favorites, added, cols, a -> a.activityInfo.packageName, KitShelf::key);
+                      List<String> favorites, Set<String> added, int cols, int extraRows) {
+        limit(ctx, apps, ranks, favorites, added, cols, extraRows, a -> a.activityInfo.packageName, KitShelf::key);
     }
 
     private static <T> void limit(Context ctx, List<T> apps, Map<String, Integer> ranks,
-                                  List<String> favorites, Set<String> added, int cols,
+                                  List<String> favorites, Set<String> added, int cols, int extraRows,
                                   Function<T, String> pkg, Function<T, String> key) {
         Set<String> unique = new HashSet<>();
         apps.removeIf(a -> !unique.add(pkg.apply(a)));
-        int limit = cols * (KitOptions.on(ctx, KitOptions.SECOND) ? 2 : 1);
+        int limit = capacity(cols, extraRows);
         if (apps.size() <= limit) return;
         apps.sort((a, b) -> {
             String pa = pkg.apply(a), pb = pkg.apply(b);
@@ -80,17 +82,46 @@ final class KitShelf {
         trim(apps, limit, preferred);
     }
 
-    static Set<String> fromLibrary(Context ctx, Config cfg, LibraryCatalog catalog) {
+    record Preview(int columns, int extraRows, int eligible) {
+        int capacity() { return KitShelf.capacity(columns, extraRows); }
+        int shown() { return Math.min(capacity(), Math.max(0, eligible)); }
+        int overflow() { return Math.max(0, eligible - capacity()); }
+    }
+
+    enum Addition { ADD, FULL, CONFIRM }
+
+    static Addition addition(int count, int columns, int rows) {
+        if (count < capacity(columns, rows)) return Addition.ADD;
+        return rows == 0 ? Addition.FULL : Addition.CONFIRM;
+    }
+
+    static List<LibraryCatalog.Entry> candidates(Context ctx, Config cfg, LibraryCatalog catalog) {
+        return candidates(ctx, cfg, catalog, additions(ctx, cfg));
+    }
+
+    private static Set<String> additions(Context ctx, Config cfg) {
         Set<String> added = new HashSet<>(LibraryApps.load(ctx));
         added.addAll(cfg.libraryApps);
+        return added;
+    }
+
+    private static List<LibraryCatalog.Entry> candidates(Context ctx, Config cfg, LibraryCatalog catalog,
+                                                          Set<String> added) {
         Set<String> removed = LibraryApps.loadRemoved(ctx);
         Set<String> hidden = new HashSet<>(cfg.hiddenApps);
         List<LibraryCatalog.Entry> eligible = new ArrayList<>();
         for (LibraryCatalog.Entry a : catalog.entries) {
-            if (eligible(a.pkg, ctx.getPackageName(), a.tv, hidden, added, removed)) eligible.add(a);
+            if (eligible(a.pkg, ctx.getPackageName(), catalog.tv, hidden, added, removed)) eligible.add(a);
         }
+        return eligible;
+    }
+
+    static Set<String> fromLibrary(Context ctx, Config cfg, LibraryCatalog catalog) {
+        Set<String> added = additions(ctx, cfg);
+        List<LibraryCatalog.Entry> eligible = candidates(ctx, cfg, catalog, added);
         if (enabled(cfg)) limit(ctx, eligible, Order.ranks(Order.load(Order.file(ctx)), cfg.dockApps),
-                cfg.dockApps, added, cfg.columns, a -> a.pkg, a -> a.component.flattenToShortString());
+                cfg.dockApps, added, cfg.columns, cfg.rowsBelowDock,
+                a -> a.pkg, a -> a.component.flattenToShortString());
         Set<String> visible = new HashSet<>();
         for (LibraryCatalog.Entry a : eligible) visible.add(a.pkg);
         return visible;

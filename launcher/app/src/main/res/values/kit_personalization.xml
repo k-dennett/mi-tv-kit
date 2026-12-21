@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_design" translatable="false">Diseño</string>
+    <string name="kit_header" translatable="false">Cabecera</string>
+    <string name="kit_display" translatable="false">Pantalla</string>
+    <string name="kit_alerts" translatable="false">Avisos</string>
+    <string name="kit_design_hint" translatable="false">Pulsa ↓ para probar filas y columnas. Guarda cada cambio con OK.</string>
+    <string name="kit_header_hint" translatable="false">Elige cómo ver el reloj, el clima y los nombres del Stick y de la red.</string>
+    <string name="kit_display_hint" translatable="false">Ajusta la luz de la interfaz, el salvapantallas y el fondo.</string>
+    <string name="kit_alerts_hint" translatable="false">Elige qué avisos de conexión y batería quieres recibir.</string>
+    <string name="kit_columns" translatable="false">Columnas</string>
+    <string name="kit_extra_rows" translatable="false">Filas debajo de favoritas</string>
+    <string name="kit_opacity" translatable="false">Opacidad de la barra</string>
+    <string name="kit_clock" translatable="false">Formato del reloj</string>
+    <string name="kit_preview" translatable="false">Vista previa</string>
+    <string name="kit_capacity" translatable="false">Hasta %1$d apps</string>
+    <string name="kit_columns_hint" translatable="false">Usa ← y → para probar el tamaño de cada fila. OK guarda la selección.</string>
+    <string name="kit_rows_hint" translatable="false">Las filas aparecen al llenarse la anterior. Pulsa OK para guardar el límite.</string>
+    <string name="kit_opacity_hint" translatable="false">Elige cuánto se ve el fondo a través de la barra de aplicaciones.</string>
+    <string name="kit_clock_hint" translatable="false">Sigue la hora del sistema o elige el formato de 12 o 24 horas.</string>
+    <string name="kit_animations_hint" translatable="false">Activa las transiciones de Inicio. Al apagarlas se desactivan los efectos avanzados.</string>
+    <string name="kit_effects_hint" translatable="false">Los efectos adicionales pueden ralentizar Inicio en equipos con poca memoria.</string>
+    <string name="kit_wallpaper_hint" translatable="false">Puedes conservar el fondo del tema o elegir una imagen de la lista.</string>
+    <string name="kit_start_hint" translatable="false">Elige qué app se abre al encender el Stick.</string>
+    <string name="kit_default_hint" translatable="false">Abre los ajustes de la aplicación de Inicio.</string>
+    <string name="kit_tv_hint" translatable="false">Abre los ajustes de Android TV.</string>
+    <string name="kit_reset" translatable="false">Restablecer ajustes del tema</string>
+    <string name="kit_reset_ok" translatable="false">Restablecer</string>
+    <string name="kit_reset_help" translatable="false">Restaura el diseño, el fondo, los efectos, el formato del reloj y la app al encender.</string>
+    <string name="kit_edit_home" translatable="false">Editar Inicio</string>
+    <string name="kit_edit_count" translatable="false">%1$d de %2$d en Inicio</string>
+    <string name="kit_edit_add" translatable="false">OK añade el acceso · Usa ← → para seguir editando · Atrás cierra</string>
+    <string name="kit_edit_remove" translatable="false">OK quita el acceso · Usa ← → para seguir editando · Atrás cierra</string>
+    <string name="kit_replace_title" translatable="false">¿Añadir %1$s a Inicio?</string>
+    <string name="kit_replace_message" translatable="false">Todas las filas están llenas. Otro acceso dejará de verse en Inicio. La app seguirá en la biblioteca.</string>
+    <string name="kit_count" translatable="false">%1$d de %2$d apps</string>
+    <string name="kit_overflow_count" translatable="false">%1$d de %2$d · %3$d fuera</string>
+    <string name="kit_alerts_title" translatable="false">Conexiones y batería de accesorios</string>
+    <string name="kit_header_title" translatable="false">Mostrar en la parte superior de Inicio</string>
+    <string name="kit_display_title" translatable="false">Brillo de Mi TV Kit y del reloj</string>
+    <string name="kit_info" translatable="false">Ayuda</string>
+    <string name="kit_version" translatable="false">Mi TV Kit · Versión %1$s</string>
+    <string name="kit_info_hint" translatable="false">Pulsa ↓ para conocer los atajos del mando.</string>
+    <string name="kit_info_apps" translatable="false">Aplicaciones   ·   Abre la biblioteca</string>
+    <string name="kit_info_control" translatable="false">Mantén Aplicaciones   ·   Abre el Centro de control</string>
+    <string name="kit_info_edit" translatable="false">Mantén OK sobre una app   ·   Edita sus accesos</string>
+    <string name="kit_info_back" translatable="false">Atrás   ·   Regresa a la pantalla anterior</string>
+    <string name="kit_guide_apps" translatable="false">Si los atajos están desactivados, abre la biblioteca desde la barra superior de Inicio.</string>
+    <string name="kit_guide_control" translatable="false">Con los atajos activos, mantén OK en Ajustes del dispositivo para personalizar Inicio.</string>
+    <string name="kit_guide_edit" translatable="false">En la biblioteca elige Editar Inicio para añadir o quitar varias apps con OK.</string>
+    <string name="kit_guide_back" translatable="false">Los cambios confirmados con OK se conservan al volver.</string>
+    <style name="KitSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingVertical">10dp</item>
+        <item name="android:textColor">#95C9FF</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+    </style>
+    <style name="KitGuide" parent="KitSection">
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/kit_choice_bg</item>
+        <item name="android:textColor">@drawable/pill_text</item>
+    </style>
+    <style name="KitChoice" parent="SettingsColumnChoice">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">42dp</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:background">@drawable/kit_choice_bg</item>
+        <item name="android:textColor">@drawable/pill_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+    </style>
+    <style name="KitLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="KitGroup" parent="KitLine">
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="KitLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">3</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">6dp</item>
+        <item name="android:textColor">#EBF1F9</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+    </style>
+</resources>

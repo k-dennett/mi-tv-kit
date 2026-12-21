@@ -3,8 +3,6 @@ package com.gathin.tvhome;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
-import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,7 +12,7 @@ import android.widget.TextClock;
  * Keeps the TextClocks under a view ticking on their own. Before Android 12 a TextClock without seconds only
  * advances on ACTION_TIME_TICK; some firmware stops sending it for good after a sleep (a TCL Android 9 TV, once
  * the power button has been used), which freezes every clock until a reboot. From Android 12 a TextClock times
- * itself, so there this does nothing. Otherwise it checks them at each minute change of the wall clock, and as
+ * itself, so there this does nothing. Otherwise it redraws them at each minute change of the wall clock, and as
  * soon as the display comes back on: the wait to the next minute runs on uptime, which stands still while the set
  * sleeps. A display listener rather than ACTION_SCREEN_ON, as that same TCL firmware leaves the app that was on
  * screen out of that broadcast.
@@ -27,7 +25,6 @@ final class ClockRefresh implements Runnable, DisplayManager.DisplayListener {
     private final DisplayManager displays;
     /** The display's last state seen by onDisplayChanged; it is on when start() runs. */
     private boolean on = true;
-    private boolean running;
 
     /** root holds the TextClocks. */
     ClockRefresh(View root) {
@@ -41,30 +38,25 @@ final class ClockRefresh implements Runnable, DisplayManager.DisplayListener {
      */
     void start() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return;
-        if (!running) displays.registerDisplayListener(this, null);
-        running = true;
+        displays.registerDisplayListener(this, null);
         schedule();
     }
 
     /** Safe to call when never started. */
     void stop() {
-        if (!running) return;
-        running = false;
         root.removeCallbacks(this);
         displays.unregisterDisplayListener(this);
     }
 
     @Override
     public void run() {
-        if (!running) return;
-        redraw(root, System.currentTimeMillis(), DateFormat.is24HourFormat(root.getContext()));
+        redraw(root);
         schedule();
     }
 
     /** Redraws when our display goes from off to on, not on its other changes. */
     @Override
     public void onDisplayChanged(int displayId) {
-        if (!running) return;
         Display d = root.getDisplay();
         if (d == null || d.getDisplayId() != displayId) return;
         boolean nowOn = d.getState() == Display.STATE_ON;
@@ -89,18 +81,13 @@ final class ClockRefresh implements Runnable, DisplayManager.DisplayListener {
      * setFormat12Hour chooses the format again and calls the clock's onTimeChanged (checked in AOSP 8, 9 and 11),
      * so setting the pattern it already has changes nothing but the text.
      */
-    private static void redraw(View v, long now, boolean use24) {
+    private static void redraw(View v) {
         if (v instanceof TextClock) {
             TextClock c = (TextClock) v;
-            // Leave a working ticker alone, but still correct a stale time after
-            // sleep and a stale date at midnight on firmware missing TIME_TICK.
-            CharSequence pattern = use24 ? c.getFormat24Hour() : c.getFormat12Hour();
-            if (pattern != null && c.getTimeZone() == null
-                    && TextUtils.equals(c.getText(), DateFormat.format(pattern, now))) return;
             c.setFormat12Hour(c.getFormat12Hour());
         } else if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) redraw(g.getChildAt(i), now, use24);
+            for (int i = 0; i < g.getChildCount(); i++) redraw(g.getChildAt(i));
         }
     }
 }

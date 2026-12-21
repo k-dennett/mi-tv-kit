@@ -282,10 +282,8 @@ final class GoWeather {
         }
     }
 
-    record ClockReading(int degrees, int code, boolean day) {}
-
     /** ClockDream is a service, not an Activity. Only read a fresh sample saved by Home. */
-    private static ClockReading clockSample(Context ctx) {
+    private static Reading clockSample(Context ctx) {
         try {
             SharedPreferences p = ctx.getSharedPreferences("go_weather", Context.MODE_PRIVATE);
             if (!p.getBoolean("enabled",false) || !p.contains("degrees") || !p.contains("day")
@@ -298,7 +296,7 @@ final class GoWeather {
             if (id == -1 || id != p.getLong("network",-1)) return null;
             int degrees = p.getInt("degrees",0), code = p.getInt("code",-1);
             if (degrees < -100 || degrees > 100 || code < 0 || code > 99) return null;
-            return new ClockReading(degrees,code,p.getBoolean("day",true));
+            return new Reading(degrees,code,p.getBoolean("day",true));
         } catch (RuntimeException unavailable) {
             // Invalid preferences or a system service still starting must not block the clock.
             return null;
@@ -307,26 +305,21 @@ final class GoWeather {
 
     static void updateClock(TextView row) {
         Context ctx = row.getContext();
-        ClockReading reading = clockSample(ctx);
+        Reading reading = clockSample(ctx);
         if (reading == null) {
-            if (row.getVisibility() != View.GONE) {
-                row.setVisibility(View.GONE);
-                row.setCompoundDrawablesRelative(null, null, null, null);
-                row.setTag(null);
-            }
+            row.setVisibility(View.GONE);
             return;
         }
-        if (reading.equals(row.getTag())) return;
         Sky sky = new Sky(reading.code, reading.day);
         String label = reading.degrees + " °C  ·  " + sky.summary;
-        if (!(row.getTag() instanceof ClockReading old) || new Sky(old.code, old.day).art != sky.art) {
+        if (!TextUtils.equals(row.getText(), label) || !Integer.valueOf(sky.art).equals(row.getTag())) {
             Drawable icon = ctx.getDrawable(sky.art);
             int size = Math.round(23 * ctx.getResources().getDisplayMetrics().density);
             if (icon != null) icon.setBounds(0,0,size,size);
             row.setCompoundDrawablesRelative(icon,null,null,null);
+            row.setTag(sky.art);
+            row.setText(label);
         }
-        if (!TextUtils.equals(row.getText(), label)) row.setText(label);
-        row.setTag(reading);
         row.setVisibility(View.VISIBLE);
     }
 

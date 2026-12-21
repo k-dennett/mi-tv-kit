@@ -40,7 +40,7 @@ public final class QuickSettingsActivity extends Activity {
     private PanelTasks.Job wifiRead, memoryRead;
     private Map<Integer, Integer> reportedLevels;
     private boolean reloading;
-    private Dialog devices;
+    private Dialog devices, personalization;
     private GoBattery batteries;
     private final Map<BluetoothDevice, Level> levels = new HashMap<>();
     private List<String> lastNames, pairedOffline;
@@ -130,7 +130,10 @@ public final class QuickSettingsActivity extends Activity {
         View settings = button(R.id.controlSettings, R.drawable.ic_settings, R.string.go_settings,
                 () -> SystemSettings.openPage(this, Settings.ACTION_SETTINGS));
         settings.setOnLongClickListener(v -> {
-            KitOptions.show(this, this::updateModes);
+            personalization = LauncherSettings.showPanel(this, () -> {
+                personalization = null;
+                updateModes();
+            });
             return true;
         });
         View sleep = button(R.id.controlSleep, R.drawable.ic_go_sleep, R.string.go_sleep,
@@ -155,25 +158,26 @@ public final class QuickSettingsActivity extends Activity {
         sleep.setNextFocusRightId(cinema.getId());
         cinema.setNextFocusLeftId(sleep.getId());
         settings.setNextFocusDownId(sleep.getId());
-        for (View item : new View[]{sleep, cinema}) {
-            item.setNextFocusUpId(settings.getId());
-            item.setOnFocusChangeListener((v, focused) -> {
-                if (focused) settings.setNextFocusDownId(v.getId());
-            });
-        }
+        sleep.setNextFocusUpId(settings.getId());
+        cinema.setNextFocusUpId(settings.getId());
         wifi.setNextFocusRightId(bt.getId());
         bt.setNextFocusLeftId(wifi.getId());
-        for (View tile : new View[]{wifi, bt}) {
-            tile.setNextFocusDownId(memory.getId());
-            tile.setOnFocusChangeListener((v, focused) -> {
-                if (focused) memory.setNextFocusUpId(v.getId());
-            });
-        }
+        wifi.setNextFocusDownId(memory.getId());
+        bt.setNextFocusDownId(memory.getId());
         View[] rows = {memory,storage,apps,updates,settings};
         for (int i = 1; i < rows.length; ++i) {
             rows[i-1].setNextFocusDownId(rows[i].getId());
             rows[i].setNextFocusUpId(rows[i-1].getId());
         }
+        TextView hint = findViewById(R.id.controlHint);
+        View.OnFocusChangeListener guide = (v, focused) -> {
+            if (!focused) return;
+            if (v == wifi || v == bt) memory.setNextFocusUpId(v.getId());
+            if (v == sleep || v == cinema) settings.setNextFocusDownId(v.getId());
+            hint.setText(controlHint(v.getId()));
+        };
+        for (View control : new View[]{wifi, bt, memory, storage, apps, updates, settings, sleep, cinema})
+            control.setOnFocusChangeListener(guide);
         String loading = getString(R.string.go_bt_loading);
         value(wifi, loading);
         value(memory, loading);
@@ -181,6 +185,13 @@ public final class QuickSettingsActivity extends Activity {
         wifi.requestFocus();
         // The view is still detached. Let the first layout and focus finish before querying services.
         wifi.post(this::startReadings);
+    }
+
+    static int controlHint(int id) {
+        if (id == R.id.controlWifi) return R.string.go_hint_wifi;
+        if (id == R.id.controlSettings) return R.string.go_hint_settings;
+        if (id == R.id.controlCinema) return R.string.go_hint_cinema;
+        return R.string.go_hint_normal;
     }
 
     private void startReadings() {
@@ -476,13 +487,8 @@ public final class QuickSettingsActivity extends Activity {
             unregisterReceiver(links);
             linkEvents = false;
         }
-        if (devices != null) {
-            devices.findViewById(R.id.goReloadDevices).removeCallbacks(resetRefresh);
-            devices.dismiss();
-        }
-        devices = null;
-        pairedOffline = null;
-        wifiRead = memoryRead = null;
+        if (devices != null) devices.dismiss();
+        if (personalization != null) personalization.dismiss();
         reportedLevels = null;
         GoNetwork.dismiss(this);
         GoSleep.dismiss();

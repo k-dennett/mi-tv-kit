@@ -1,18 +1,13 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextClock;
 import android.widget.TextView;
 
@@ -20,21 +15,64 @@ import java.util.Locale;
 
 /** Small per-Stick choices, independent of the installed theme and the recovery copy. */
 final class KitOptions {
-    static final String SECOND = "second", DEVICE = "device", TOMORROW = "tomorrow", SSID = "ssid",
+    static final String EXTRA_ROWS = "extra_rows", SECOND = "second";
+    static final String DEVICE = "device", TOMORROW = "tomorrow", SSID = "ssid",
             SECONDS = "seconds", WIFI = "wifi", BT = "bt", LOSS = "disconnect", BATTERY = "battery";
     static final String DIM_CLOCK = "dim_clock";
     private static final String CINEMA = "cinema_mode", DEPTH = "cinema_depth";
-    private static final String[] KEYS = {SECOND, DEVICE, TOMORROW, SSID, SECONDS, CINEMA, DEPTH, DIM_CLOCK,
-            WIFI, BT, LOSS, BATTERY};
-    private static final String[] LABELS = {"Segunda fila automática", "Nombre del Stick", "Clima de mañana",
-            "Nombre del Wi-Fi", "Segundos del reloj", "Modo nocturno", "Atenuación de la interfaz",
-            "Salvapantallas tenue", "Avisos de Wi-Fi", "Avisos de Bluetooth",
-            "Avisar también al desconectar", "Avisar con batería baja (20 %)"};
+
+    record Option(String key, String label, String help) {
+        boolean night() { return CINEMA.equals(key) || DEPTH.equals(key); }
+        boolean affectsAlerts() {
+            return WIFI.equals(key) || BT.equals(key) || LOSS.equals(key) || BATTERY.equals(key);
+        }
+    }
+
+    record Grid(int widthDp, int columns) {
+        static final Option[] HEADER = {
+                new Option(SECONDS, "Segundos del reloj", "Muestra los segundos en el reloj de Inicio."),
+                new Option(TOMORROW, "Clima de mañana", "Muestra el pronóstico de mañana junto a la fecha."),
+                new Option(DEVICE, "Nombre del Stick", "Muestra el nombre del Stick para reconocerlo al transmitir."),
+                new Option(SSID, "Nombre del Wi-Fi", "Muestra en Inicio el nombre de la red conectada.")
+        };
+        static final Option[] DISPLAY = {
+                new Option(CINEMA, "Modo nocturno", "En Auto, Mi TV Kit se atenúa de 19:00 a 07:00. El vídeo conserva su brillo."),
+                new Option(DEPTH, "Atenuación de la interfaz", "Pulsa OK para cambiar la intensidad. El 0 % apaga el modo nocturno."),
+                new Option(DIM_CLOCK, "Salvapantallas tenue", "Atenúa el reloj del salvapantallas incluso con el modo nocturno apagado.")
+        };
+        static final Option[] ALERTS = {
+                new Option(WIFI, "Avisos de Wi-Fi", "Avisa cuando el Stick se conecta a una red Wi-Fi."),
+                new Option(BT, "Avisos de Bluetooth", "Avisa cuando se conecta un accesorio Bluetooth."),
+                new Option(LOSS, "Avisar también al desconectar", "Incluye las desconexiones en los avisos de Wi-Fi y Bluetooth activos."),
+                new Option(BATTERY, "Avisar con batería baja (20 %)", "Avisa si un accesorio indica que le queda un 20 % de batería o menos.")
+        };
+
+        static Grid forScreen(int screenDp, float fontScale) {
+            int available = screenDp - 48;
+            float scale = Math.max(1f, fontScale);
+            // Allow for the panel padding, cell margins and the longest label with its value.
+            int columns = available >= 44 + 2 * (38 + 270 * scale) ? 2 : 1;
+            return new Grid(Math.min(available, Math.round(824 * scale)), columns);
+        }
+
+        int leftOf(int i) { return i % columns == 0 ? -1 : i - 1; }
+        int above(int i) { return i < columns ? -1 : i - columns; }
+    }
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("kit_home", Context.MODE_PRIVATE);
     }
     static boolean on(Context c, String key) { return prefs(c).getBoolean(key, true); }
+
+    // Read the saved second-row switch until a row count is chosen.
+    static int extraRows(Context c) {
+        SharedPreferences p = prefs(c);
+        return savedRows(p.getInt(EXTRA_ROWS, -1), p.getBoolean(SECOND, true));
+    }
+
+    static int savedRows(int count, boolean second) {
+        return count < 0 ? (second ? 1 : 0) : Math.min(count, KitShelf.MAX_EXTRA_ROWS);
+    }
 
     static void device(Activity a) {
         TextView v = a.findViewById(R.id.kitDevice);
@@ -49,13 +87,13 @@ final class KitOptions {
         v.setVisibility(name.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    record Header(boolean secondRow, boolean device, boolean tomorrow, boolean ssid, boolean seconds) {
-        boolean needsLayout(Header previous) { return secondRow != previous.secondRow; }
+    record Header(int extraRows, boolean device, boolean tomorrow, boolean ssid, boolean seconds) {
+        boolean needsLayout(Header previous) { return extraRows != previous.extraRows; }
     }
 
     static Header headerOptions(Context c) {
         SharedPreferences p = prefs(c);
-        return new Header(p.getBoolean(SECOND, true), p.getBoolean(DEVICE, true),
+        return new Header(extraRows(c), p.getBoolean(DEVICE, true),
                 p.getBoolean(TOMORROW, true), p.getBoolean(SSID, true), p.getBoolean(SECONDS, true));
     }
 
@@ -63,7 +101,12 @@ final class KitOptions {
         TextClock clock = a.findViewById(R.id.clock);
         clock.setFormat12Hour(show ? "h:mm:ss" : "h:mm");
         clock.setFormat24Hour(show ? "HH:mm:ss" : "HH:mm");
+        // Rebuild both patterns. Forcing 12 or 24 hours overwrote the other one last time.
         ClockFormat.apply(clock, mode);
+        TextClock period = a.findViewById(R.id.ampm);
+        period.setFormat12Hour("a");
+        period.setFormat24Hour("");
+        ClockFormat.apply(period, mode);
     }
 
     static void header(Activity a, Config cfg) {
@@ -88,85 +131,76 @@ final class KitOptions {
         date.addOnLayoutChangeListener(align);
     }
 
-    private static void paint(Activity a, TextView row, int index) {
-        String key = KEYS[index], state;
-        if (key.equals(CINEMA)) state = NightMode.status(a);
-        else if (key.equals(DEPTH)) {
+    private static void paintNight(Activity a, View cell, Option option) {
+        String state;
+        if (option.key.equals(CINEMA)) state = NightMode.status(a);
+        else {
             int level = NightMode.strength(a);
             state = level + " %";
             if (level != 0 && !NightMode.activeNow(a)) state += " de noche";
-        } else state = on(a, key) ? "Sí" : "No";
-        row.setText(LABELS[index] + "   ·   " + state);
+        }
+        TextView status = cell.findViewById(R.id.status);
+        status.setText(state);
+        cell.setContentDescription(option.label + ", " + state);
     }
 
-    static void show(Activity a) { show(a, null); }
-
-    static void show(Activity a, Runnable refreshPanel) {
-        Dialog d = new Dialog(a);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        float dp = a.getResources().getDisplayMetrics().density;
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundResource(R.drawable.glass_panel);
-        int pad = Math.round(17 * dp);
-        box.setPadding(pad, pad, pad, pad);
-        TextView title = new TextView(a);
-        title.setText(R.string.kit_customize);
-        title.setGravity(Gravity.CENTER);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        title.setPadding(0,0,0,pad/2);
-        box.addView(title);
-        ScrollView scroll = new ScrollView(a);
-        LinearLayout list = new LinearLayout(a);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        box.addView(scroll, -1, -2);
-        SharedPreferences p = prefs(a);
-        for (int i = 0; i < KEYS.length; ++i) {
-            final int index = i;
-            String key = KEYS[i];
-            TextView row = new TextView(a, null, 0, R.style.TopButton);
-            row.setFocusable(true);
-            row.setTextSize(15);
-            row.setSingleLine(true);
-            row.setEllipsize(TextUtils.TruncateAt.END);
-            row.setGravity(Gravity.CENTER);
-            paint(a, row, index);
-            row.setOnClickListener(v -> {
-                if (key.equals(CINEMA)) NightMode.cycle(a);
-                else if (key.equals(DEPTH)) NightMode.cycleStrength(a);
-                else {
-                    p.edit().putBoolean(key, !on(a,key)).apply();
-                    if (key.equals(WIFI) || key.equals(BT) || key.equals(BATTERY) || key.equals(LOSS))
-                        KitAlerts.optionsChanged();
-                }
-                if (key.equals(CINEMA) || key.equals(DEPTH)) {
-                    for (int k = 0; k < KEYS.length; k++) {
-                        if (CINEMA.equals(KEYS[k]) || DEPTH.equals(KEYS[k]))
-                            paint(a, (TextView) list.getChildAt(k), k);
-                    }
-                } else paint(a, row, index);
+    private static View optionCell(Activity a, LinearLayout row, Option[] group, int index, View[] cells) {
+        Option option = group[index];
+        if (!option.night()) {
+            Switch toggle = (Switch) a.getLayoutInflater().inflate(R.layout.kit_option_switch, row, false);
+            toggle.setText(option.label);
+            toggle.setChecked(on(a, option.key));
+            toggle.setOnCheckedChangeListener((button, checked) -> {
+                prefs(a).edit().putBoolean(option.key, checked).apply();
+                if (option.affectsAlerts()) KitAlerts.optionsChanged();
             });
-            GoFeedback.bind(row);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.round(33 * dp));
-            lp.topMargin = Math.round(2 * dp);
-            list.addView(row, lp);
+            return toggle;
         }
-        d.setOnDismissListener(ignored -> {
-            if (refreshPanel != null && !a.isFinishing() && !a.isDestroyed()) refreshPanel.run();
-            if (a instanceof MainActivity home && !a.isFinishing() && !a.isDestroyed())
-                home.applyOptions(false);
+        View cell = a.getLayoutInflater().inflate(R.layout.kit_option, row, false);
+        TextView label = cell.findViewById(R.id.title);
+        label.setText(option.label);
+        paintNight(a, cell, option);
+        cell.setOnClickListener(v -> {
+            if (option.key.equals(CINEMA)) NightMode.cycle(a);
+            else NightMode.cycleStrength(a);
+            // Changing either setting can also change the other one's value.
+            for (int i = 0; i < cells.length; ++i)
+                if (group[i].night()) paintNight(a, cells[i], group[i]);
         });
-        d.setContentView(box);
-        Window w = d.getWindow();
-        if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(0));
-            w.setDimAmount(.55f);
-            w.setLayout(Math.round(450 * dp), -2);
+        return cell;
+    }
+
+    static View bindGroup(Activity a, LinearLayout list, TextView help, Grid grid, Option[] group, View up) {
+        View[] cells = new View[group.length];
+        LinearLayout row = null;
+        for (int i = 0; i < cells.length; ++i) {
+            int left = grid.leftOf(i), above = grid.above(i);
+            if (left < 0) {
+                row = new LinearLayout(a);
+                row.setBaselineAligned(false);
+                list.addView(row, -1, -2);
+            }
+            Option option = group[i];
+            View cell = optionCell(a, row, group, i, cells);
+            cells[i] = cell;
+            cell.setId(View.generateViewId());
+            row.addView(cell);
+            if (left >= 0) {
+                cells[left].setNextFocusRightId(cell.getId());
+                cell.setNextFocusLeftId(cells[left].getId());
+            }
+            if (above >= 0) {
+                cells[above].setNextFocusDownId(cell.getId());
+                cell.setNextFocusUpId(cells[above].getId());
+            } else if (up != null) {
+                cell.setNextFocusUpId(up.getId());
+            }
+            cell.setOnFocusChangeListener((v, focused) -> {
+                if (focused) help.setText(option.help);
+            });
+            GoFeedback.bind(cell, 14f);
         }
-        NightMode.show(d);
-        list.getChildAt(0).requestFocus();
+        return cells[0];
     }
 
     private KitOptions() {}

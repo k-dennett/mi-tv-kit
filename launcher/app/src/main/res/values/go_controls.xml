@@ -1,5 +1,9 @@
 <resources>
     <string name="go_controls" translatable="false">Centro de control</string>
+    <string name="go_hint_normal" translatable="false"><b>OK</b> para abrir · <b>Atrás</b> para volver</string>
+    <string name="go_hint_wifi" translatable="false"><b>Mantén OK</b> para abrir los ajustes de Wi-Fi</string>
+    <string name="go_hint_settings" translatable="false"><b>Mantén OK</b> para personalizar Inicio</string>
+    <string name="go_hint_cinema" translatable="false"><b>Mantén OK</b> para cambiar la intensidad</string>
     <string name="go_sleep" translatable="false">Temporizador</string>
     <string name="go_cinema" translatable="false">Modo nocturno</string>
     <string name="go_wifi" translatable="false">Wi-Fi</string>

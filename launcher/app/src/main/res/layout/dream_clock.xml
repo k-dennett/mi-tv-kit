@@ -13,10 +13,8 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no" />
 
-    <!-- Separate rows and columns never overlap. Fade the glyphs directly. -->
     <LinearLayout
         android:id="@+id/dreamContent"
-        android:forceHasOverlappingRendering="false"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical">

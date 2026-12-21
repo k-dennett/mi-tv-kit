@@ -462,21 +462,10 @@ final class Config {
         return primary.isDirectory() ? primary : fallback.get();
     }
 
-    // Only these choices enter build(). Never retain an entire preferences map.
-    record Choices(Integer columns, Integer rows, Boolean animations, Boolean effects, Integer opacity,
-                   String clock, String wallpaper) {
-        static Choices from(Map<String, ?> prefs) {
-            return new Choices((Integer) prefs.get("columns"), (Integer) prefs.get(ROWS_BELOW_DOCK_KEY),
-                    (Boolean) prefs.get("animations"), (Boolean) prefs.get("advanced_effects"),
-                    (Integer) prefs.get(DOCK_OPACITY_KEY), (String) prefs.get(CLOCK_FORMAT_KEY),
-                    (String) prefs.get(WALLPAPER_CHOICE_KEY));
-        }
-    }
-
     // Keep one snapshot. Neither the key nor the values hold a Context.
     record Inputs(Configuration resources, File directory, boolean mounted, String overlay,
-                  String revision, String wallpaper, long collection, Choices choices,
-                  boolean secondRow) {}
+                  String revision, String wallpaper, long collection, Map<String, ?> choices,
+                  int extraRows) {}
     private static Inputs lastInputs;
     private static Config lastConfig;
 
@@ -497,9 +486,9 @@ final class Config {
         Inputs inputs = new Inputs(new Configuration(ctx.getResources().getConfiguration()), dir,
                 mounted, overlay, revision, fileStamp(dir == null ? null : new File(dir, WALLPAPER_NAME)),
                 dir == null ? 0 : new File(dir, "wallpapers").lastModified(),
-                Choices.from(choices.getAll()), KitOptions.on(ctx, KitOptions.SECOND));
+                choices.getAll(), KitOptions.extraRows(ctx));
         if (inputs.equals(lastInputs)) return lastConfig;
-        Config config = build(ctx, dir, file, mounted, inputs.choices(), inputs.secondRow());
+        Config config = build(ctx, dir, file, mounted, choices, inputs.extraRows());
         // Don't cache a transient read failure as the default profile.
         if (config.overlayApplied || "absent".equals(overlay)) {
             lastInputs = inputs;
@@ -509,7 +498,7 @@ final class Config {
     }
 
     private static Config build(Context ctx, File dir, File file, boolean mounted,
-                                Choices choices, boolean secondRow) {
+                                SharedPreferences choices, int extraRows) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
         boolean fillDock = res.getBoolean(R.bool.fill_dock);
@@ -742,12 +731,12 @@ final class Config {
         }
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
-        int chosenColumns = choices.columns != null ? choices.columns : columns;
+        int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
-        int chosenRows = choices.rows != null ? choices.rows : rowsBelow;
+        int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
         if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
-        if (choices.animations != null) animations = choices.animations;
-        if (choices.effects != null) advancedEffects = choices.effects;
+        animations = choices.getBoolean("animations", animations);
+        advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
         // A theme can also switch the wallpaper off while the file is still there.
@@ -756,13 +745,13 @@ final class Config {
         int rotationMinutes = json == null ? 0 : integer(json, "wallpaper_rotation_minutes", 0, 0, 1440);
         int wallpaperDim = json == null ? 0 : integer(json, "wallpaper_dim", 0, 0, 90);
         int dockOpacity = json == null ? 100 : integer(json, "dock_opacity", 100, 30, 100);
-        dockOpacity = chosenDockOpacity(choices.opacity != null ? choices.opacity : -1, dockOpacity);
-        if (choices.clock != null) clockFormat = choices.clock;
+        dockOpacity = chosenDockOpacity(choices.getInt(DOCK_OPACITY_KEY, -1), dockOpacity);
+        clockFormat = choices.getString(CLOCK_FORMAT_KEY, clockFormat);
         String wallpaperOrder = json == null ? WallpaperRotation.ORDER_SHUFFLE
                 : string(json, "wallpaper_order", WallpaperRotation.ORDER_SHUFFLE);
         // An unknown order must not silently change how an existing collection rotates.
         if (!WallpaperRotation.validOrder(wallpaperOrder)) wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
-        String wallpaperChoice = choices.wallpaper;
+        String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
         boolean rotate = rotationMinutes > 0 && wallpaperEnabled;
         List<File> collection = dir != null && (rotate || wallpaperChoice != null)
                 ? WallpaperRotation.images(new File(dir, "wallpapers")) : Collections.emptyList();
@@ -782,10 +771,10 @@ final class Config {
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
-        // Apply the two-row layout to existing lake profiles too, without replacing their files.
+        // Only the Kit profile uses a per-device cap and hides empty rows.
         if (library && dockRow && dock.size() == 6 && appKeys.contains("284:library")) {
             singleRow = false;
-            rowsBelow = secondRow ? 1 : 0;
+            rowsBelow = extraRows;
         }
         if (!libraryExcludedApps.contains(KitShelf.PREVIOUS)) {
             libraryExcludedApps = new ArrayList<>(libraryExcludedApps);

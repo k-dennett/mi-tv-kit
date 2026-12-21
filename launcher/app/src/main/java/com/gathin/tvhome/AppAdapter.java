@@ -262,7 +262,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * Rebuilds the tiles. A shown module card stands in for every tile of its package (same component,
      * so focus follows it); hidden_apps wins over a card, and a card's package in dock_apps takes that slot.
      */
-    void reload(List<Cards.Card> cards, List<ResolveInfo> leanback) {
+    void reload(List<Cards.Card> cards, List<ResolveInfo> leanback, Set<String> changedArtwork) {
         PackageManager pm = ctx.getPackageManager();
         // The LEANBACK query is shared with the module-card check (MainActivity); copy it before adding
         // library apps so the caller's list stays as it was.
@@ -288,9 +288,17 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         found.removeIf(ri -> ri.activityInfo == null || !ri.activityInfo.exported
                 || !KitShelf.eligible(ri.activityInfo.packageName, ctx.getPackageName(), tvPackages,
                         hidden, added, removed));
-        if (kitShelf) KitShelf.limit(ctx, found, savedRanks, favourites, added, dockSize);
+        if (kitShelf) KitShelf.limit(ctx, found, savedRanks, favourites, added, dockSize, rowsBelowDock);
         Map<String, Cards.Card> cardByPkg = new HashMap<>();
         for (Cards.Card c : cards) cardByPkg.put(c.pkg, c);
+        // Only borrow from the live shelf during this rebuild. Off-screen apps never grow a cache.
+        Map<ComponentName, Entry> reusable = new HashMap<>();
+        if (kitShelf) {
+            for (Entry previous : items) {
+                if (previous.kind == Entry.APP && !changedArtwork.contains(previous.pkg))
+                    reusable.put(previous.component, previous);
+            }
+        }
         List<Entry> fresh = new ArrayList<>();
         // Some system apps declare two leanback entry points under one name (Sony's Timers & Clock on the
         // BRAVIA VU31), which would show as two identical tiles: keep the first per package and label.
@@ -305,6 +313,11 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             String label = card != null ? card.label : Cards.cleanLabel(
                     appLabels.containsKey(pkg) ? appLabels.get(pkg) : String.valueOf(ri.loadLabel(pm)), pkg);
             if (!seen.add(pkg + '\n' + label)) continue;
+            Entry previous = reusable.get(component);
+            if (card == null && previous != null && label.equals(previous.label)) {
+                fresh.add(previous);
+                continue;
+            }
             Drawable banner = null;
             // uniform_tiles draws the icon, so an app's banner is never loaded. A module card keeps its banner.
             if (!(uniformTiles && card == null)) {

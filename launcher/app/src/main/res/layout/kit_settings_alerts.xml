@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kitAlertsPage" style="@style/KitGroup">
+    <TextView style="@style/KitSection" android:text="@string/kit_alerts_title" />
+    <LinearLayout android:id="@+id/kitAlertsGrid" style="@style/KitGroup" />
+</LinearLayout>

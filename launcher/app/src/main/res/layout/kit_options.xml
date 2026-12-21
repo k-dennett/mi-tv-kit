@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/kitPanel" style="@style/KitGroup"
+        android:layout_gravity="center" android:padding="16dp" android:background="@drawable/glass_panel">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:paddingBottom="10dp"
+            android:text="@string/kit_customize" android:fontFamily="@string/font_medium"
+            android:textSize="21sp" android:textColor="#FFFFFF" />
+        <LinearLayout style="@style/KitLine">
+            <TextView android:id="@+id/kitDesign" style="@style/KitChoice" android:text="@string/kit_design" />
+            <TextView android:id="@+id/kitHeader" style="@style/KitChoice" android:text="@string/kit_header" />
+            <TextView android:id="@+id/kitDisplay" style="@style/KitChoice" android:text="@string/kit_display" />
+            <TextView android:id="@+id/kitAlerts" style="@style/KitChoice" android:text="@string/kit_alerts" />
+            <TextView android:id="@+id/kitInfo" style="@style/KitChoice" android:text="@string/kit_info" />
+        </LinearLayout>
+        <ScrollView android:id="@+id/kitScroll" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp"
+            android:fillViewport="true" android:focusable="false">
+            <LinearLayout android:id="@+id/kitPages" style="@style/KitGroup" />
+        </ScrollView>
+        <TextView android:id="@+id/kitOptionHelp" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:gravity="center" android:minLines="2"
+            android:paddingHorizontal="8dp" android:paddingTop="8dp"
+            android:fontFamily="@string/font_regular" android:textColor="#E0E6F0"
+            android:textSize="14sp" android:accessibilityLiveRegion="polite" />
+    </LinearLayout>
+</FrameLayout>

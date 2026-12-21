@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kitInfoPage" style="@style/KitGroup">
+    <TextView android:id="@+id/kitVersion" style="@style/KitSection"
+        android:textSize="20sp" android:gravity="center" />
+    <TextView android:id="@+id/kitInfoApps" style="@style/KitGuide" android:text="@string/kit_info_apps" />
+    <TextView android:id="@+id/kitInfoControl" style="@style/KitGuide" android:text="@string/kit_info_control" />
+    <TextView android:id="@+id/kitInfoEdit" style="@style/KitGuide" android:text="@string/kit_info_edit" />
+    <TextView android:id="@+id/kitInfoBack" style="@style/KitGuide" android:text="@string/kit_info_back" />
+</LinearLayout>

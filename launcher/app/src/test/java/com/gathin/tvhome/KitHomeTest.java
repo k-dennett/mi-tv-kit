@@ -11,21 +11,13 @@ import java.util.Set;
 import static org.junit.Assert.*;
 
 public class KitHomeTest {
-    @Test public void theClockReusesOnlyAnUnchangedWeatherReading() {
-        GoWeather.ClockReading day = new GoWeather.ClockReading(18, 0, true);
-        assertEquals(day, new GoWeather.ClockReading(18, 0, true));
-        assertNotEquals(day, new GoWeather.ClockReading(18, 0, false));
-        assertNotEquals(day, new GoWeather.ClockReading(18, 2, true));
-        assertNotEquals(day, new GoWeather.ClockReading(17, 0, true));
-    }
-
-    @Test public void onlyTheSecondRowChangesTheLayout() {
-        KitOptions.Header original = new KitOptions.Header(true, true, true, true, true);
-        for (int bits = 0; bits < 32; bits++) {
-            KitOptions.Header next = new KitOptions.Header((bits & 1) != 0, (bits & 2) != 0,
-                    (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0);
-            assertEquals(!next.secondRow(), next.needsLayout(original));
-            assertEquals(!next.secondRow(), original.needsLayout(next));
+    @Test public void onlyTheRowCountChangesTheLayout() {
+        KitOptions.Header original = new KitOptions.Header(1, true, true, true, true);
+        for (int bits = 0; bits < 48; bits++) {
+            KitOptions.Header next = new KitOptions.Header(bits / 16, (bits & 1) != 0,
+                    (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0);
+            assertEquals(next.extraRows() != 1, next.needsLayout(original));
+            assertEquals(next.extraRows() != 1, original.needsLayout(next));
         }
     }
 
@@ -54,16 +46,63 @@ public class KitHomeTest {
         assertFalse(KitShelf.eligible("player", "kit", Collections.singleton("player"), empty, empty, Collections.singleton("player")));
     }
 
-    @Test public void secondRowAndOverflowRespectFavorites() {
-        for (int n = 0; n <= 40; ++n) {
-            List<Integer> tiles = new ArrayList<>();
-            for (int i=0; i<n; ++i) tiles.add(i);
-            KitShelf.trim(tiles, 12, n-1);
-            assertEquals(Math.min(12, n), tiles.size());
-            assertEquals(n <= 6 ? 0 : 1, KitShelf.extraRows(tiles.size(),6));
-            for (int i=0; i<Math.min(n,6); ++i) assertEquals(i,(int)tiles.get(i));
-            if (n>12) assertEquals(n-1,(int)tiles.get(11));
+    @Test public void previewReflectsTheWholeSelectionEvenWhenSomeShortcutsAreHidden() {
+        for (int cols = 4; cols <= 7; ++cols) for (int rows = 0; rows <= 2; ++rows) {
+            for (int n = 0; n <= 40; ++n) {
+                KitShelf.Preview preview = new KitShelf.Preview(cols, rows, n);
+                assertEquals(n, preview.shown() + preview.overflow());
+                assertEquals(Math.min(n, (rows + 1) * cols), preview.shown());
+                assertEquals(cols * (rows + 1), preview.capacity());
+            }
         }
+        assertEquals(6, new KitShelf.Preview(6, 2, 6).shown());
+        assertEquals(18, new KitShelf.Preview(6, 2, 6).capacity());
+    }
+
+    @Test public void protectTheFirstRowAndRequireConfirmationForOverflow() {
+        for (int columns = 4; columns <= 7; ++columns) {
+            for (int rows = 0; rows <= 2; ++rows) {
+                int limit = KitShelf.capacity(columns, rows);
+                assertEquals(KitShelf.Addition.ADD, KitShelf.addition(limit - 1, columns, rows));
+                KitShelf.Addition expected = rows == 0 ? KitShelf.Addition.FULL : KitShelf.Addition.CONFIRM;
+                assertEquals(expected, KitShelf.addition(limit, columns, rows));
+                assertEquals(expected, KitShelf.addition(limit + 1, columns, rows));
+            }
+        }
+    }
+
+    @Test public void oldSwitchIsOnlyUsedUntilACountIsChosen() {
+        assertEquals(1, KitOptions.savedRows(-1, true));
+        assertEquals(0, KitOptions.savedRows(-1, false));
+        assertEquals(0, KitOptions.savedRows(0, true));
+        assertEquals(1, KitOptions.savedRows(1, false));
+        assertEquals(2, KitOptions.savedRows(2, false));
+        assertEquals(2, KitOptions.savedRows(3, true));
+    }
+
+    @Test public void extraRowsHaveNoGapsAndNeverReplaceFavorites() {
+        for (int cols = 4; cols <= 7; cols++) {
+            for (int rows = 0; rows <= 2; rows++) {
+                int limit = KitShelf.capacity(cols, rows);
+                assertEquals(cols * (rows + 1), limit);
+                for (int n = 0; n <= 40; ++n) {
+                    List<Integer> tiles = new ArrayList<>();
+                    for (int i = 0; i < n; ++i) tiles.add(i);
+                    KitShelf.trim(tiles, limit, rows == 0 ? null : n - 1);
+                    assertEquals(Math.min(limit, n), tiles.size());
+                    int used = n <= cols ? 0 : n <= 2 * cols ? 1 : 2;
+                    assertEquals(Math.min(used, rows), KitShelf.extraRows(tiles.size(), cols));
+                    for (int i = 0; i < Math.min(n, cols); ++i) assertEquals(i, (int) tiles.get(i));
+                    if (rows > 0 && n > limit) assertEquals(n - 1, (int) tiles.get(limit - 1));
+                }
+            }
+        }
+        assertEquals(6, KitShelf.capacity(6, -1));
+        assertEquals(18, KitShelf.capacity(6, 3));
+        assertEquals(2, KitShelf.extraRows(80, 6));
+    }
+
+    @Test public void overflowRespectsFavoriteOrder() {
         List<String> favorites = Arrays.asList("first","second","third","fourth","fifth","sixth");
         Set<String> added = new HashSet<>(Collections.singleton("new"));
         assertTrue(KitShelf.priority("new",1,favorites,added,6) < KitShelf.priority("first",null,favorites,added,6));

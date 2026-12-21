@@ -8,16 +8,9 @@ final class MemoryTrimPolicy {
     }
 
     static boolean shouldRelease(int level, boolean homeStarted) {
-        return !homeStarted && pressure(level);
-    }
-
-    static boolean pressure(int level) {
+        if (homeStarted) return false;
         return level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
                 || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
                 || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL;
-    }
-
-    static boolean discardSnapshots(int level) {
-        return pressure(level) || level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN;
     }
 }

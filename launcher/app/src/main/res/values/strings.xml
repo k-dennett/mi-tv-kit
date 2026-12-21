@@ -159,6 +159,6 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
-    <string name="kit_row_full" translatable="false">La fila está llena. Quita un acceso o activa la segunda fila en Personalizar Inicio.</string>
+    <string name="kit_row_full" translatable="false">La fila está llena. Quita un acceso o elige más filas en Personalizar Inicio → Diseño.</string>
     <string name="kit_customize" translatable="false">Personalizar Inicio</string>
 </resources>

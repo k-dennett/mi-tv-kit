@@ -40,7 +40,6 @@ public class ClockDream extends DreamService {
     @Override
     public void onDetachedFromWindow() {
         if (scene != null) scene.stop();
-        scene = null;
         super.onDetachedFromWindow();
     }
 }

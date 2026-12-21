@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kitDisplayPage" style="@style/KitGroup">
+    <TextView style="@style/KitSection" android:text="@string/kit_display_title" />
+    <LinearLayout android:id="@+id/kitDisplayGrid" style="@style/KitGroup" />
+    <LinearLayout style="@style/KitLine">
+        <TextView android:id="@+id/wallpaperChoice" style="@style/KitChoice" />
+        <TextView android:id="@+id/openOnStartChoice" style="@style/KitChoice" android:visibility="gone" />
+    </LinearLayout>
+    <LinearLayout style="@style/KitLine">
+        <TextView android:id="@+id/defaultHomeChoice" style="@style/KitChoice" android:text="@string/home_settings" />
+        <TextView android:id="@+id/tvSettingsChoice" style="@style/KitChoice" android:text="@string/tv_settings" />
+    </LinearLayout>
+</LinearLayout>

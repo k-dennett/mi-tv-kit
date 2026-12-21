@@ -357,6 +357,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
     private int packageSequence;
+    private final Set<String> changedArtwork = new HashSet<>();
+    private DockDecoration dockDecoration;
+    private int dockOpacity;
     private int shortcutRevision;
     /** The Inputs or Module cards dropdown while one is open, so onPause can close it. */
     private PopupWindow openPopup;
@@ -450,6 +453,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
                     && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
             LibraryCatalog.clear();
+            if (intent.getData() != null) changedArtwork.add(intent.getData().getSchemeSpecificPart());
             // In the background this only marks the tiles stale; onResume rebuilds them once.
             if (!tileRefresh.onPackagesChanged()) return;
             reloadApps(false);
@@ -723,8 +727,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, KitShelf.enabled(cfg) || (singleRow && cfg.dockBandAll)));
+        dockOpacity = cfg.dockOpacity;
+        if (dockRow) {
+            dockDecoration = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames,
+                    dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand, singleRow,
+                    KitShelf.enabled(cfg) || (singleRow && cfg.dockBandAll));
+            grid.addItemDecoration(dockDecoration);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -737,7 +746,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Order savedOrder = Order.load(Order.file(this));
         adapter.setSavedOrder(Order.ranks(savedOrder, dockApps), Order.docked(savedOrder, dockApps));
         grid.setAdapter(adapter);
-        boolean adaptiveRows = KitShelf.enabled(cfg);
+        adaptiveRows = KitShelf.enabled(cfg);
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
@@ -747,7 +756,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (h <= 0) return;
             // Item height follows the tile size, which follows the columns and the rows that must fit (AppAdapter.tileWidthPx).
             int inner = grid.getWidth() - grid.getPaddingLeft() - grid.getPaddingRight();
-            int tileW = AppAdapter.tileWidthPx(inner, h, COLUMNS, rowsBelowDock, cfg.dockTitle, cfg.dockRow, density);
+            int tileW = AppAdapter.tileWidthPx(inner, h, COLUMNS, cfg.rowsBelowDock, cfg.dockTitle, cfg.dockRow, density);
             int itemH = AppAdapter.itemHeightPx(AppAdapter.tileHeightPx(tileW), density);
             int dockRow = itemH + (int) (AppAdapter.DOCK_EXTRA_DP * density);   // item height plus DockDecoration offsets
             int gridRows = itemH * rowsBelowDock;
@@ -890,7 +899,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         launcherSettingsButton = cfg.launcherSettingsButton;
         if (launcherSettingsButton) {
-            ((TextView) btnSettings).setText(R.string.launcher_settings);
+            ((TextView) btnSettings).setText(adaptiveRows ? R.string.kit_customize : R.string.launcher_settings);
             ((TextView) btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_home_settings_pill, 0, 0, 0);
         }
         boolean buttonPanel = cfg.settingsButtonPanel;
@@ -1186,14 +1195,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             recreate();
             return;
         }
-        // Something changed in Launcher settings: rebuild with it, however the settings were left. Only Back
-        // delivered their RESULT_OK; Home (the remote's button) clears them off this task and the result comes
-        // back cancelled, so a new wallpaper or layout waited for the next process start.
+        // Settings can be closed using Back or Home, or opened over another app in the control panel.
         if (Config.settingsChanged(settingsRevision, settingsRevision())) {
             recreate();
             return;
         }
-        if (!applyOptions(true)) return;
+        if (!applyOptions()) return;
         KitAlerts.attach(this);
         restartIdleClock();
         promptsPaused = false;
@@ -1244,18 +1251,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     // The menu may have been opened here or in the separate control panel.
-    boolean applyOptions(boolean resuming) {
+    private boolean applyOptions() {
         KitOptions.Header current = KitOptions.headerOptions(this);
         if (current.needsLayout(headerOptions)) {
             recreate();
             return false;
         }
-        if (current.seconds() != headerOptions.seconds())
+        String format = clockFormat;
+        if (adaptiveRows) {
+            android.content.SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+            int opacity = Config.chosenDockOpacity(choices.getInt(Config.DOCK_OPACITY_KEY, -1), dockOpacity);
+            if (opacity != dockOpacity) {
+                dockOpacity = opacity;
+                dockDecoration.setOpacity(opacity);
+                grid.invalidate();
+            }
+            format = choices.getString(Config.CLOCK_FORMAT_KEY, clockFormat);
+        }
+        if (current.seconds() != headerOptions.seconds() || !clockFormat.equals(format)) {
+            clockFormat = format;
             KitOptions.seconds(this, clockFormat, current.seconds());
+        }
         if (current.tomorrow() != headerOptions.tomorrow()) weather.refreshTomorrow();
         // Resume also picks up changes to the device name in Android settings and refreshes Wi-Fi below.
-        if (resuming || current.device() != headerOptions.device()) KitOptions.device(this);
-        if (!resuming && current.ssid() != headerOptions.ssid()) updateWifiLabel();
+        KitOptions.device(this);
         headerOptions = current;
         return true;
     }
@@ -1352,11 +1371,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return changed != null && !changed.getPackageNames().isEmpty();
     }
 
-    private int currentPackageSequence(int since) {
-        ChangedPackages changed = getPackageManager().getChangedPackages(since);
-        return changed != null ? changed.getSequenceNumber() : since;
-    }
-
     /**
      * Rebuilds the tiles; the module cards the owner chose to show stand in for their app's tile.
      * Every step into the card code runs under CardFeature: if it fails, the tiles are the ordinary
@@ -1371,15 +1385,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // An updated app may bring new artwork; the backdrop is cheap to make again.
         heroArtCache.clear();
         heroArtKey = null;
+        // Snapshot changes before querying so an update during the rebuild is picked up next time.
+        ChangedPackages changes = getPackageManager().getChangedPackages(packageSequence);
+        if (changes != null) {
+            packageSequence = changes.getSequenceNumber();
+            changedArtwork.addAll(changes.getPackageNames());
+        }
         // One LEANBACK query for both the tiles and the card checks.
         final List<ResolveInfo> leanback = getPackageManager().queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0);
         cards = moduleCards ? CardFeature.run(() -> Cards.discover(this, hiddenApps,
                 () -> Cards.load(Cards.storeFile(this)), leanback), none) : none;
-        adapter.reload(cards.isEmpty() ? none : CardFeature.run(() -> Cards.shown(cards), none), leanback);
+        adapter.reload(cards.isEmpty() ? none : CardFeature.run(() -> Cards.shown(cards), none),
+                leanback, changedArtwork);
+        changedArtwork.clear();
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
-        packageSequence = currentPackageSequence(packageSequence);
         shortcutRevision = LibraryPanelActivity.shortcutRevision;
     }
 
@@ -1479,23 +1500,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (appLibrary != null && MemoryTrimPolicy.pressure(level)) appLibrary.trimIcons();
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
-        releaseTiles();
-        wallpaperPlayer.releaseForMemoryPressure();
-        tileRefresh.invalidate();
-    }
-
-    private void releaseTiles() {
+        LibraryCatalog.clear();
+        adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
         grid.setAdapter(null);
         grid.getRecycledViewPool().clear();
-        adapter.clear();
         heroArtCache.clear();
         heroArtKey = null;
+        wallpaperPlayer.releaseForMemoryPressure();
+        tileRefresh.invalidate();
     }
 
     @Override
@@ -1542,10 +1559,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             waitingForStorage = false;
         }
         wallpaperPlayer.close();
-        // A recreated Activity can outlive its window. Drop callbacks and artwork
-        // on destruction, never on an ordinary trip to another app.
-        handler.removeCallbacksAndMessages(null);
-        releaseTiles();
     }
 
     /**
@@ -1839,6 +1852,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         dockInSession = null;
         if (!keys.equals(before) || (fillDockLeavesSlots && docked != dockedAtStart)) {
+            if (adaptiveRows) keys = Order.preserveOverflow(keys, Order.load(Order.file(this)), dockApps);
             Order order = new Order(Order.dockKey(dockApps), keys, docked);
             if (Order.save(Order.file(this), order)) {
                 adapter.setSavedOrder(Order.ranks(order, dockApps), Order.docked(order, dockApps));
@@ -1954,7 +1968,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             grid.post(() -> {
                 if (libraryFocusPending && appLibrary == null && hasWindowFocus() && !isFinishing()) focusLibrary();
             });
-        }, libraryExcludedApps);
+        }, libraryExcludedApps, adaptiveRows ? COLUMNS : 0);
         openPopup = appLibrary.popup;
         appLibrary.show();
     }
@@ -3221,7 +3235,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean topMenu;
     /** show_inputs_pill as configured: top_menu clears showInputsPill, so its Inputs row reads this. */
     private boolean showInputsMenuRow = true;
-    private boolean launcherSettingsButton;
+    private boolean launcherSettingsButton, adaptiveRows;
     /** icon_only_buttons without wifi_label_width: the Wi-Fi pill shows no network name. */
     private boolean wifiIconOnly;
     /** config.xml wifi_status_color: the Wi-Fi icon's green while online and its usual pill colours; null while off. */
@@ -3894,7 +3908,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         addInputRow(rows, popup, R.drawable.ic_swap_vert, getString(R.string.reorder), -1, this::toggleReorder);
         if (launcherSettingsButton) {
-            addInputRow(rows, popup, R.drawable.ic_home_settings_pill, getString(R.string.launcher_settings), -1,
+            addInputRow(rows, popup, R.drawable.ic_home_settings_pill,
+                    getString(adaptiveRows ? R.string.kit_customize : R.string.launcher_settings), -1,
                     () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         } else {
             addInputRow(rows, popup, R.drawable.ic_settings, getString(R.string.settings), -1,
@@ -3912,9 +3927,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        addSettingsMenuRow(rows, popup, R.string.kit_customize, () -> KitOptions.show(this));
-        if (!launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> startActivityForResult(
-                new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
+        if (adaptiveRows || !launcherSettingsButton) addSettingsMenuRow(rows, popup,
+                adaptiveRows ? R.string.kit_customize : R.string.launcher_settings,
+                () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         // Firmware that ships its own settings app next to the AOSP one (Xiaomi China is one): the
         // vendor app holds pages the AOSP settings has no row for, such as Account & Security with
         // the ADB switch. Offered here only while one of them is installed.

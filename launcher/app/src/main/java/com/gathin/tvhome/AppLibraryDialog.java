@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -65,7 +66,11 @@ final class AppLibraryDialog {
     private final boolean okOpens;
     private final boolean animations;
     private final boolean rtl;
-    private TextView instructions;
+    private TextView instructions, catalogTitle, catalogCount;
+    private final int kitColumns;
+    private boolean editing, saving;
+    private AlertDialog confirm;
+    private LibraryCatalog loaded;
     private int totalApps;
     final PopupWindow popup;
     private final float density;
@@ -131,8 +136,9 @@ final class AppLibraryDialog {
     /** Packages omitted from the catalogue by the launcher defaults or the active theme. */
     private final Set<String> excludedApps;
 
-    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
+    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps, int kitColumns) {
         this.activity = activity;
+        this.kitColumns = kitColumns;
         this.animations = animations;
         this.rtl = activity.getResources().getBoolean(R.bool.rtl_app_grid);
         this.reducedMotion = reducedMotion;
@@ -164,22 +170,14 @@ final class AppLibraryDialog {
     private void release() {
         if (closed) return;
         closed = true;
-        popup.setOnDismissListener(null);
-        panel.animate().cancel();
+        if (confirm != null) confirm.dismiss();
         tasks.close();
         main.removeCallbacksAndMessages(null);
         dismissActions();
         stopHighlight();
-        panel.removeAllViews();
-        apps.clear();
         loading.clear();
         icons.evictAll();
         dismissed.run();
-    }
-
-    void trimIcons() {
-        // Visible icons are owned by their ImageViews, not just the cache.
-        icons.evictAll();
     }
 
     void close() {
@@ -205,9 +203,10 @@ final class AppLibraryDialog {
     }
 
     private record Contents(LibraryCatalog catalog, Set<String> visible) {}
+    private Set<String> tvPackages;
 
     void refresh() {
-        if (closed) return;
+        if (confirm != null) confirm.dismiss();
         LibraryCatalog.clear();
         for (PanelTasks.Job job : loading.values()) job.cancel();
         loading.clear();
@@ -223,11 +222,10 @@ final class AppLibraryDialog {
         Context context = activity.getApplicationContext();
         LibraryPanelActivity host = activity instanceof LibraryPanelActivity panelHost ? panelHost : null;
         Config profile = host == null ? null : host.config;
-        Set<String> excluded = excludedApps;
         String language = activity.getResources().getConfiguration().getLocales().toLanguageTags();
         scan = tasks.submit(() -> {
             LibraryCatalog data = LibraryCatalog.read(context.getPackageManager(),
-                    context.getPackageName(), language, excluded);
+                    context.getPackageName(), language, excludedApps);
             if (data == null || Thread.currentThread().isInterrupted()) return null;
             // Shortcut choices and order can change independently of the installed packages.
             Set<String> visible = profile == null ? null : KitShelf.fromLibrary(context, profile, data);
@@ -235,6 +233,13 @@ final class AppLibraryDialog {
         }, result -> {
             if (result == null || !loads.isLatest(load)) return;
             if (host != null) host.visible = result.visible;
+            tvPackages = result.catalog.tv;
+            saving = false;
+            if (editing && loaded == result.catalog && catalog != null) {
+                refreshEdits();
+                return;
+            }
+            loaded = result.catalog;
             fill(new ArrayList<>(result.catalog.entries));
             if (loads.takeReveal()) reveal();
         });
@@ -295,6 +300,7 @@ final class AppLibraryDialog {
 
     /** Reuse translated actions instead of shipping another hint in every locale. */
     private String hint(boolean home) {
+        if (editing) return activity.getString(home ? R.string.kit_edit_remove : R.string.kit_edit_add);
         if (selectionMode) return activity.getString(android.R.string.ok) + ": "
                 + activity.getString(home ? R.string.library_remove_shortcut : R.string.library_add_home);
         return activity.getString(home || okOpens ? R.string.library_hint_open : R.string.library_hint_add);
@@ -309,13 +315,16 @@ final class AppLibraryDialog {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(12), dp(4), dp(8), dp(4));
         TextView title = text(activity.getString(R.string.app_library), 22, Color.WHITE);
+        catalogTitle = title;
         header.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
         title.setGravity(Gravity.CENTER_VERTICAL | (rtl ? Gravity.RIGHT : Gravity.LEFT));
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         TextView count = text(activity.getResources().getQuantityString(
                 R.plurals.library_app_count, totalApps, totalApps), 13, 0xA6FFFFFF);
+        catalogCount = count;
         count.setSingleLine(true);
+        if (editing) updateEditHeader();
         header.addView(count, new LinearLayout.LayoutParams(-2, -2));
         // The launcher has no global supportsRtl: explicitly mirror this horizontal row.
         if (rtl) {
@@ -402,22 +411,68 @@ final class AppLibraryDialog {
     }
 
     private void changeHome(Entry app, boolean add) {
-        if (add && !KitOptions.on(activity, KitOptions.SECOND)) {
-            Config cfg = Config.load(activity);
-            if (KitShelf.enabled(cfg)) {
-                int count = 0;
-                for (Entry item : apps) if (onHome.test(item.pkg)) count++;
-                if (count >= cfg.columns) {
-                    NightMode.toast(activity, R.string.kit_row_full, Toast.LENGTH_LONG).show();
-                    return;
-                }
+        if (closed || saving || confirm != null) return;
+        if (add && kitColumns > 0) {
+            KitShelf.Addition action = KitShelf.addition(homeCount(), kitColumns, KitOptions.extraRows(activity));
+            if (action == KitShelf.Addition.FULL) {
+                NightMode.toast(activity, R.string.kit_row_full, Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (action == KitShelf.Addition.CONFIRM) {
+                dismissActions();
+                confirm = new AlertDialog.Builder(activity)
+                        .setTitle(activity.getString(R.string.kit_replace_title, app.label))
+                        .setMessage(R.string.kit_replace_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.library_add_home, (dialog, which) -> {
+                            if (!closed && apps.contains(app)) saveShortcut(app, true);
+                        }).create();
+                confirm.setOnDismissListener(dialog -> {
+                    confirm = null;
+                    restoreCardFocus();
+                });
+                NightMode.show(confirm);
+                return;
             }
         }
+        saveShortcut(app, add);
+    }
+
+    private int homeCount() {
+        int count = 0;
+        for (Entry app : apps) if (onHome.test(app.pkg)) count++;
+        return count;
+    }
+
+    private void updateEditHeader() {
+        catalogTitle.setText(R.string.kit_edit_home);
+        catalogCount.setText(activity.getString(R.string.kit_edit_count, homeCount(),
+                KitShelf.capacity(kitColumns, KitOptions.extraRows(activity))));
+    }
+
+    private void refreshEdits() {
+        if (closed || catalog == null) return;
+        updateEditHeader();
+        instructions.setText(hint(onHome.test(selectedPackage)));
+        // Only membership changed. Keep the row, the focused card, its artwork and the scroll position.
+        RecyclerView.Adapter<?> adapter = catalog.getAdapter();
+        if (adapter != null) adapter.notifyItemRangeChanged(0, apps.size(), Boolean.TRUE);
+    }
+
+    private void saveShortcut(Entry app, boolean add) {
         if (!LibraryApps.save(activity, app.pkg, add)) {
             NightMode.toast(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
         if (add) KitOptions.prefs(activity).edit().putString("last_shortcut", app.pkg).apply();
+        if (editing) {
+            changed.run();
+            if (activity instanceof LibraryPanelActivity) {
+                saving = true;
+                load(false);
+            } else refreshEdits();
+            return;
+        }
         if (selectionMode) {
             updateSelectionFocus(app, add);
             changed.run();
@@ -474,7 +529,7 @@ final class AppLibraryDialog {
         close();
         Intent intent = new Intent(Intent.ACTION_MAIN).setComponent(app.component);
         // TV apps keep the leanback launch intent, so an app already running resumes instead of restarting.
-        if (app.tv) intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        if (tvPackages.contains(app.pkg)) intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try { activity.startActivity(intent); }
         catch (ActivityNotFoundException | SecurityException e) {
@@ -504,6 +559,11 @@ final class AppLibraryDialog {
         boolean home = onHome.test(pkg);
         addAction(rows, home ? R.string.library_remove_shortcut : R.string.library_add_home,
                 () -> changeHome(app, !home));
+        if (kitColumns > 0) addAction(rows, R.string.kit_edit_home, () -> {
+            editing = true;
+            dismissActions();
+            refreshEdits();
+        });
         Intent info = SystemSettings.appInfo(activity, pkg);
         if (info != null) addAction(rows, R.string.library_app_info, () -> {
             close();
@@ -620,24 +680,16 @@ final class AppLibraryDialog {
             TextView name = holder.itemView.findViewById(R.id.title);
             name.setText(app.label);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            TextView status = holder.itemView.findViewById(R.id.status);
-            boolean home = onHome.test(pkg);
-            boolean recent = !selectionMode && LibraryApps.recent(app.installed, catalogTime);
-            status.setText(home ? R.string.library_on_home : recent ? R.string.library_recent : R.string.library_add_home);
-            status.setVisibility(home || !okOpens ? View.VISIBLE : View.INVISIBLE);
-            holder.itemView.setBackground(surface(home ? 0x1475BBA4 : 0x0CFFFFFF, 18));
-            View check = holder.itemView.findViewById(R.id.dot);
-            check.getLayoutParams().width = dp(home ? 18 : 8);
-            check.getLayoutParams().height = dp(home ? 18 : 8);
-            if (home) check.setBackgroundResource(R.drawable.library_check);
-            else check.setBackground(surface(0xFF70D9A0, 8));
-            check.setVisibility(home || recent ? View.VISIBLE : View.GONE);
+            membership(holder, app);
             holder.itemView.setOnClickListener(v -> {
                 boolean onHomeNow = onHome.test(pkg);
-                if (LibraryApps.okOpens(selectionMode, okOpens, onHomeNow)) open(app);
+                if (LibraryApps.okOpens(selectionMode || editing, okOpens, onHomeNow)) open(app);
                 else changeHome(app, !onHomeNow);
             });
-            holder.itemView.setOnLongClickListener(selectionMode ? null : v -> { showActions(app, v); return true; });
+            holder.itemView.setOnLongClickListener(selectionMode ? null : v -> {
+                if (!editing) showActions(app, v);
+                return true;
+            });
             holder.itemView.setOnFocusChangeListener((v, focused) -> {
                 if (focused) {
                     selectedPackage = pkg;
@@ -656,6 +708,29 @@ final class AppLibraryDialog {
                         || (rtl ? key == KeyEvent.KEYCODE_DPAD_LEFT : key == KeyEvent.KEYCODE_DPAD_RIGHT) && index == apps.size() - 1);
             });
         }
+        @Override public void onBindViewHolder(@NonNull Row holder, int position, @NonNull List<Object> payloads) {
+            if (payloads.isEmpty()) onBindViewHolder(holder, position);
+            else membership(holder, apps.get(position));
+        }
+
+        private void membership(Row holder, Entry app) {
+            TextView status = holder.itemView.findViewById(R.id.status);
+            boolean home = onHome.test(app.pkg);
+            boolean recent = !editing && !selectionMode && LibraryApps.recent(app.installed, catalogTime);
+            status.setText(home ? R.string.library_on_home : recent ? R.string.library_recent : R.string.library_add_home);
+            status.setTextColor(home ? 0xFF98E9C6 : 0xFFD8E4F5);
+            status.setVisibility(home || editing || !okOpens ? View.VISIBLE : View.INVISIBLE);
+            holder.itemView.setBackground(surface(home ? 0x2575BBA4 : 0x0CFFFFFF, 18));
+            holder.itemView.setContentDescription(app.label + ", " + (home
+                    ? activity.getString(R.string.library_on_home) : hint(false)));
+            View check = holder.itemView.findViewById(R.id.dot);
+            check.getLayoutParams().width = dp(home ? 18 : 8);
+            check.getLayoutParams().height = dp(home ? 18 : 8);
+            if (home) check.setBackgroundResource(R.drawable.library_check);
+            else check.setBackground(surface(0xFF70D9A0, 8));
+            check.setVisibility(home || recent ? View.VISIBLE : View.GONE);
+        }
+
         @Override public int getItemCount() { return apps.size(); }
     }
 

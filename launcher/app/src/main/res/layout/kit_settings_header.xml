@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kitHeaderPage" style="@style/KitGroup">
+    <LinearLayout style="@style/KitLine">
+        <TextView style="@style/KitLabel" android:layout_weight="1" android:text="@string/kit_clock" />
+        <TextView android:id="@+id/clockSystem" style="@style/KitChoice" android:text="@string/clock_format_system" />
+        <TextView android:id="@+id/clock12" style="@style/KitChoice" android:text="@string/clock_format_12" />
+        <TextView android:id="@+id/clock24" style="@style/KitChoice" android:text="@string/clock_format_24" />
+    </LinearLayout>
+    <TextView style="@style/KitSection" android:text="@string/kit_header_title" />
+    <LinearLayout android:id="@+id/kitHeaderGrid" style="@style/KitGroup" />
+</LinearLayout>
