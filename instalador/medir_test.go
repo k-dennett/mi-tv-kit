@@ -30,7 +30,8 @@ func TestMeasureCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := csv.NewReader(bytes.NewReader(out)).ReadAll()
-	if err != nil || len(rows) != 14 || rows[1][3] != "" || strings.Join(rows[13], ",") != "antes,12,60.00,10.000000,100,220,20,8000" {
+	if err != nil || len(rows) != 14 || rows[1][3] != "" ||
+		rows[0][8] != "desde_arranque_s" || rows[1][8] != "5.00" || strings.Join(rows[13], ",") != "antes,12,60.00,10.000000,100,220,20,8000,65.00" {
 		t.Fatal(err, rows)
 	}
 	for _, bad := range []string{"", raw[1:], strings.Replace(raw, "MemAvailable", "MemFree", 1),

@@ -33,7 +33,7 @@ func (s *run) preflight() string {
 	all := s.cmd("pm list packages -u --user 0")
 	s.require(containsPkg(all, original), "no se confirmó la lista de aplicaciones")
 	s.require(!containsPkg(all, app), "Mi TV Kit ya está instalado. Usa la opción 6 para actualizar o reactivar sin borrar preferencias")
-	s.require(!containsPkg(all, "com.gathin.tvhome"), "ya hay una instalación de CleanYourTV. Para el Inicio personalizado de Home o Go, consulta la opción 7")
+	s.require(!containsPkg(all, "com.gathin.tvhome"), "ya hay una instalación de CleanYourTV. Consulta la opción 7 para comprobar si puedes migrar")
 	s.require(s.cmd("command -v sha256sum") != "", "el Stick no puede verificar el tema")
 	s.require(!strings.Contains(all, "package:com.cvte."), "placa incompatible")
 	return enabled
@@ -249,7 +249,7 @@ func (s *run) install(id, path string, o options, enabled string) error {
 		return s.err
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		return errors.New("ya existe una copia de seguridad. Usa Restaurar para conservarla")
+		return errors.New("ya existe una copia de seguridad. Usa la opción 3 para recuperar Android TV")
 	}
 	if !strings.HasPrefix(string(apk[:min(len(apk), 4)]), "PK") {
 		return errors.New("falta el APK")
@@ -287,8 +287,8 @@ func (s *run) install(id, path string, o options, enabled string) error {
 		os.Remove(path)
 		return err
 	}
-	fmt.Println("Copia local guardada en", path)
-	fmt.Println("Instalando el launcher y el lago…")
+	fmt.Println("[2/4] Copia local guardada en", path)
+	fmt.Println("[3/4] Instalando Inicio y el lago…")
 	s.installApp(o, dir, b, path)
 	s.configure(o, b, path)
 	if s.err == nil {
@@ -310,14 +310,14 @@ func (s *run) install(id, path string, o options, enabled string) error {
 		fmt.Println("Se detuvo la instalación. Intentando recuperar el Inicio original…")
 		restore := run{tv: s.tv, wait: s.wait}
 		if restore.identify() != id || restore.err != nil {
-			return fmt.Errorf("%w. Vuelve a conectar este mismo Stick y elige Restaurar", s.err)
+			return fmt.Errorf("%w. Vuelve a conectar este mismo Stick y elige la opción 3 para recuperar Android TV", s.err)
 		}
 		if !b.Installed && !restore.listed(app, "-e") && restore.err == nil {
 			_ = os.Remove(path)
 			return s.err
 		}
 		if err = restore.restore(b, path, false); err != nil {
-			return fmt.Errorf("%w. Recuperación pendiente en Restaurar (%v)", s.err, err)
+			return fmt.Errorf("%w. Recuperación pendiente con la opción 3 (%v)", s.err, err)
 		}
 		if errors.Is(s.err, errRecovery) {
 			return errors.New("se detectó la pantalla de recuperación y se recuperó el Inicio original. Comprueba la TV antes de reiniciar")

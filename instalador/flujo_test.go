@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"mitvkit/internal/version"
 )
 
 const recoveryExample = "com.google.android.tungsten.setupwraith/.RecoveryActivity"
@@ -98,6 +100,11 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 		return "", errors.New("sin conexión")
 	}
 	switch cmd {
+	case kitNameQuery:
+		if d.mode[app] == "" {
+			return "", nil
+		}
+		return "versionName=" + version.Name, nil
 	case "getprop ro.product.model; getprop ro.build.version.sdk; getprop ro.build.display.id; getprop ro.serialno":
 		return "MiTV-AESP0\n28\nPI.2055 release-keys\nSIMULACION", nil
 	case "am get-current-user":
@@ -231,7 +238,7 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 }
 
 func fullProfile() options {
-	return options{Name: "TV Stick Home", Clean: true, MiCast: true, Talk: true, Xiaomi: true, Erase: true,
+	return options{Name: "TV del salón", Clean: true, MiCast: true, Talk: true, Xiaomi: true, Erase: true,
 		Keys: true, Pairing: true, Wifi: true, Weather: true, Prime: true}
 }
 

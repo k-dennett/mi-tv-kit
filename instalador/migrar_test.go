@@ -13,8 +13,9 @@ import (
 
 type migrationSim struct {
 	*stickSim
-	oldGrant bool
-	installs int
+	oldGrant    bool
+	installs    int
+	previewName bool
 }
 
 func migrationStick(t *testing.T) *migrationSim {
@@ -55,6 +56,11 @@ func (d *migrationSim) Shell(cmd string) (string, error) {
 		return "", errors.New("sin conexión")
 	}
 	switch cmd {
+	case "settings get global device_name":
+		if d.previewName {
+			d.previewName = false
+			return d.stickSim.Shell(cmd)
+		}
 	case focus, resolve:
 		status, err := d.stickSim.Shell(cmd)
 		if d.fault == "nombre completo" {

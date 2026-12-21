@@ -33,9 +33,9 @@ func diagnose(tv device) error {
 	}
 	fmt.Println("La consulta terminó sin cambiar la configuración. Apaga la depuración si no la vas a usar.")
 	if values[1] == "MiTV-AESP0" && values[3] == "28" && values[4] == "PI.2055 release-keys" {
-		fmt.Println("El modelo coincide con el perfil de prueba. El instalador verificará el estado del equipo por separado.")
+		fmt.Println("El modelo y la compilación coinciden con el perfil compatible. El instalador verificará el estado del equipo por separado.")
 	} else {
-		fmt.Println("Este modelo solo admite diagnóstico. Para una TV Box se requiere un perfil probado en ese modelo y compilación.")
+		fmt.Println("Este modelo solo admite diagnóstico. Para instalar se necesita un perfil específico para el modelo y la compilación.")
 	}
 	return nil
 }

@@ -70,6 +70,7 @@ func (s *run) kitAccess() kitAccess {
 type kitPlan struct {
 	access               kitAccess
 	code                 int
+	enabled              string
 	reactivate, migrated bool
 }
 
@@ -116,6 +117,7 @@ func (s *run) kitPlan(id, path string) (kitPlan, error) {
 	s.idle()
 	all := s.cmd("pm list packages -u --user 0")
 	enabled, disabled := s.cmd(basicList), s.cmd(disabledList)
+	p.enabled = enabled
 	s.require(containsPkg(all, original) && containsPkg(enabled, "com.android.tv.settings") &&
 		!strings.Contains(all, "package:com.cvte."), "no se confirmó el sistema de Xiaomi")
 	s.require(containsPkg(all, app) && containsPkg(enabled, app) != containsPkg(disabled, app),
@@ -181,7 +183,7 @@ func (s *run) upgradeKit() error {
 		return err
 	}
 	if err = d.Update(file); err != nil {
-		return fmt.Errorf("%w. Conserva la app y la copia. Si cambió la firma, como puede ocurrir con el piloto, necesitas un ZIP firmado con la clave original", err)
+		return fmt.Errorf("%w. Conserva la app y la copia. Si cambió la firma, usa un ZIP firmado con la misma clave que la app instalada", err)
 	}
 	s.pause(4 * time.Second)
 	s.require(s.kitVersion() == version.Code, "no se confirmó la nueva versión de Mi TV Kit")
@@ -194,7 +196,11 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	if err != nil {
 		return err
 	}
+	previewKit(s.tv, true)
 	if plan.code == version.Code && !plan.reactivate {
+		fmt.Println("[2/4] Copia local verificada")
+		fmt.Println("[3/4] Misma versión y firma. Se conserva la instalación.")
+		showReport(s.tv, id, path, plan.enabled, plan.migrated)
 		fmt.Println("Ya tienes Mi TV Kit", version.Name, "en este Stick.")
 		c.offerKeyboard(s, id)
 		return nil
@@ -202,7 +208,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	word := "ACTUALIZAR"
 	fmt.Println("Se conservan el tema, las preferencias y los datos. No se repetirá la limpieza.")
 	if plan.code < version.Code {
-		fmt.Println("Se actualizará Mi TV Kit a", version.Name, "si Android confirma la firma. El piloto puede tener otra firma.")
+		fmt.Println("Se actualizará Mi TV Kit a", version.Name, "si Android confirma la firma.")
 	}
 	var o options
 	if plan.reactivate {
@@ -220,23 +226,32 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	if err != nil {
 		return err
 	}
+	// La lista es una referencia informativa, no una razón para rechazar una actualización
+	// si otra aplicación cambió mientras el usuario leía el resumen.
+	plan.enabled = current.enabled
 	if current != plan {
 		return errors.New("cambió la instalación. Comprueba el Stick y vuelve a intentarlo")
 	}
+	fmt.Println("[2/4] Identidad, copia y estado del Stick verificados")
 	if plan.reactivate {
 		if err := s.checkReactivationConsent(o); err != nil {
 			return err
 		}
 	}
 	if plan.code < version.Code {
+		fmt.Println("[3/4] Instalando y comprobando Mi TV Kit", version.Name)
 		if err := s.upgradeKit(); err != nil {
 			return err
 		}
 	}
 	if plan.reactivate {
+		if plan.code == version.Code {
+			fmt.Println("[3/4] Reactivando Inicio y los ajustes elegidos")
+		}
 		if err := s.reactivateKit(id, path, o); err != nil {
 			return err
 		}
+		showReport(s.tv, id, path, plan.enabled, false)
 		c.offerKeyboard(s, id)
 		return nil
 	}
@@ -255,6 +270,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	if s.err != nil {
 		return s.err
 	}
+	showReport(s.tv, id, path, plan.enabled, plan.migrated)
 	fmt.Println("Mi TV Kit", version.Name, "actualizado. Comprueba la casita y los atajos que tenías activos.")
 	c.offerKeyboard(s, id)
 	return nil

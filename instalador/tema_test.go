@@ -28,7 +28,7 @@ func TestTemaValidaPerfil(t *testing.T) {
 }
 func TestEleccionDePerfil(t *testing.T) {
 	for _, mode := range []string{"1", "2", "3", ""} {
-		o, err := (console{bufio.NewScanner(strings.NewReader("TV Stick Go\n" + mode + "\n"))}).preferences()
+		o, err := (console{bufio.NewScanner(strings.NewReader("TV del salón\n" + mode + "\n"))}).preferences()
 		if (err != nil) != (mode == "") || o.Erase || o.Clean != (mode == "3") || o.Weather != (mode == "3") {
 			t.Fatalf("opciones inesperadas para %s", mode)
 		}

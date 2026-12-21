@@ -38,7 +38,7 @@ func measureCSV(raw, phase string) ([]byte, error) {
 	}
 	var result bytes.Buffer
 	w := csv.NewWriter(&result)
-	w.Write([]string{"fase", "muestra", "segundos", "cpu_activa_pct_intervalo_previo", "ram_libre_KiB", "ram_disponible_KiB", "intercambio_usado_KiB", "almacenamiento_libre_KiB"})
+	w.Write([]string{"fase", "muestra", "segundos", "cpu_activa_pct_intervalo_previo", "ram_libre_KiB", "ram_disponible_KiB", "intercambio_usado_KiB", "almacenamiento_libre_KiB", "desde_arranque_s"})
 	var startTime, lastTime float64
 	var last [8]uint64
 	for i, chunk := range chunks[1:] {
@@ -106,7 +106,7 @@ func measureCSV(raw, phase string) ([]byte, error) {
 			}
 		}
 		w.Write([]string{phase, strconv.Itoa(i), fmt.Sprintf("%.2f", now-startTime), busy,
-			strconv.FormatUint(free, 10), strconv.FormatUint(available, 10), strconv.FormatUint(swap-unused, 10), disk})
+			strconv.FormatUint(free, 10), strconv.FormatUint(available, 10), strconv.FormatUint(swap-unused, 10), disk, fmt.Sprintf("%.2f", now)})
 	}
 	if lastTime-startTime < 59 || lastTime-startTime > 120 {
 		return nil, errSample

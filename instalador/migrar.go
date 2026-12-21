@@ -138,7 +138,7 @@ func (s *run) planMigration(id, originalPath string) (migrationPlan, error) {
 		return p, errors.New("ya existe una migración. Para deshacerla elige volver al Inicio anterior")
 	}
 	all := s.cmd("pm list packages -u --user 0")
-	s.require(containsPkg(all, legacyApp) && !strings.Contains(all, "package:com.cvte."), "no se detectó el Inicio anterior de Home o Go en un Stick compatible")
+	s.require(containsPkg(all, legacyApp) && !strings.Contains(all, "package:com.cvte."), "no se detectó el Inicio de CleanYourTV en un Stick compatible")
 	if s.err != nil {
 		return p, s.err
 	}
@@ -331,7 +331,7 @@ func (s *run) checkMigrationBindings(pkg string, expected []string, undo bool) {
 
 func (s *run) checkLegacyHome() {
 	actual, top := lastLine(s.cmd(resolve)), s.cmd(focus)
-	s.require(legacyRole(actual, "MainActivity"), "el Inicio anterior de Home o Go debe ser el predeterminado")
+	s.require(legacyRole(actual, "MainActivity"), "el Inicio de CleanYourTV debe ser el predeterminado")
 	s.require(legacyFocused(top), "el Inicio anterior debe estar en primer plano")
 }
 
@@ -409,7 +409,8 @@ func (s *run) migrate(id, originalPath string, weather, reuse bool) error {
 	if err = writeMigration(path, m, plan.first); err != nil {
 		return err
 	}
-	fmt.Println("Copia de migración guardada en", path)
+	fmt.Println("[2/4] Copia de migración guardada en", path)
+	fmt.Println("[3/4] Preparando Mi TV Kit y sus atajos…")
 	if !plan.reuse {
 		s.err = s.tv.Install(local)
 		s.pause(4 * time.Second)

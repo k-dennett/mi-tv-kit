@@ -14,9 +14,13 @@ func TestMenuCambioDeInicio(t *testing.T) {
 	old := maps.Clone(d.settings)
 	change := func(input string, undo bool) {
 		t.Helper()
+		d.previewName = !undo
 		c := console{bufio.NewScanner(strings.NewReader(input))}
 		if err := c.changeHome(&run{tv: d}, d.id, d.path, "simulador", undo); err != nil {
 			t.Fatal(err)
+		}
+		if d.previewName || d.settings["global device_name"] != old["global device_name"] {
+			t.Fatal("la vista previa debe consultar una vez el nombre sin modificarlo")
 		}
 	}
 	for _, cancel := range []string{"", "s\n", "s\nINSTALAR\n", "\nREVERTIR\n"} {

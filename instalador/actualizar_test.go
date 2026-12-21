@@ -39,6 +39,11 @@ func (d *updateSim) Shell(cmd string) (string, error) {
 		d.assignments++
 	case "input keyevent 3":
 		d.homes++
+	case kitNameQuery:
+		if d.code == version.Code {
+			return "  versionName=" + version.Name, nil
+		}
+		return "  versionName=1.0", nil
 	case kitCodeQuery:
 		if d.fault == "versiones" {
 			return "versionCode=1\nversionCode=2", nil
@@ -104,6 +109,38 @@ func (d *updateSim) restoreOriginal() {
 	d.t.Helper()
 	if err := (&run{tv: d}).restore(d.saved(), d.path, false); err != nil {
 		d.t.Fatal(err)
+	}
+}
+
+func TestDesdeFabricaConAtajosSinLimpieza(t *testing.T) {
+	// Instalación con atajos y sin permisos adicionales.
+	c := console{bufio.NewScanner(strings.NewReader("TV del salón\n2\ns\n\n\n\n\n\n"))}
+	o, err := c.preferences()
+	if err != nil || o != (options{Name: "TV del salón", Keys: true}) {
+		t.Fatal("perfil personalizado incorrecto", o, err)
+	}
+	d := &updateSim{stickSim: newStick(t), code: version.Code}
+	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+	if err := d.install(o); err != nil {
+		t.Fatal(err)
+	}
+	if d.settings["global device_name"] != o.Name || len(d.disabled) != 1 || d.disabled[0] != original {
+		t.Fatal("se esperaba solo el cambio de Inicio y el nombre elegido")
+	}
+	for cycle := 0; cycle < 2; cycle++ {
+		if cycle == 1 {
+			if err := d.update("s\nn\nn\nREACTIVAR\n"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		b := d.saved()
+		if !b.Complete || !b.Installed || d.front != home || d.owner != home || installedVersion(d) != version.Name ||
+			d.settings[services] != settings[services]+":"+homeKey || d.settings[dreamSetting] != component+"ClockDream" ||
+			d.location || len(d.erased) != 0 || d.updates != 0 || d.settings["secure screensaver_enabled"] != "1" {
+			t.Fatal("falló la comprobación de Inicio, permisos, versión o datos", cycle)
+		}
+		d.restoreOriginal()
+		d.checkRestored(modes, settings)
 	}
 }
 

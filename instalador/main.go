@@ -49,7 +49,7 @@ func display(o options, enabled string) {
 		fmt.Println("  · Clima. ipwho.is recibe la IP pública y Open-Meteo las coordenadas aproximadas.")
 	}
 	if o.Prime {
-		fmt.Println("  · Optimización de Prime Video si coincide la versión probada.")
+		fmt.Println("  · Optimización de Prime Video si la versión instalada es compatible.")
 	}
 	if o.Xiaomi {
 		fmt.Println("  · Se suspenden las actualizaciones de firmware de Xiaomi hasta reactivarlas.")
@@ -60,7 +60,7 @@ func display(o options, enabled string) {
 	if o.MiCast {
 		fmt.Println("  · Se inhabilita Mi Cast. Google Cast se conserva.")
 	}
-	fmt.Println("\nSe desactivarán si están habilitados")
+	fmt.Println("\nPaquetes que se desactivarán si están habilitados")
 	n := 0
 	for _, p := range packages {
 		if o.selected(p.ID) && (enabled == "" || containsPkg(enabled, p.ID)) {
@@ -78,13 +78,13 @@ func fullOptions(name string) options {
 }
 func (c console) preferences() (options, error) {
 	var o options
-	o.Name = c.read("Nombre del Stick, por ejemplo TV Stick Home o TV Stick Go. Intro conserva el actual")
+	o.Name = c.read("Nombre del Stick, por ejemplo TV del salón. Intro conserva el actual")
 	if o.Name != "" && !regexp.MustCompile("^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ ._-]{1,40}$").MatchString(o.Name) {
 		return o, errors.New("usa un nombre sencillo de hasta 40 caracteres")
 	}
 	fmt.Println("\n1   Solo Inicio con lago, reloj y salvapantallas")
 	fmt.Println("2   Personalizar funciones, permisos y limpieza")
-	fmt.Println("3   Perfil completo de Home y Go. Incluye accesibilidad, clima por IP, nombre de red y hasta 21 paquetes, entre ellos TalkBack, Mi Cast y el actualizador Xiaomi.")
+	fmt.Println("3   Perfil completo. Activa accesibilidad, clima por IP y nombre de red. Puede desactivar hasta 21 paquetes, entre ellos TalkBack, Mi Cast y el actualizador Xiaomi.")
 	switch c.read("Elige un perfil. Podrás revisarlo antes de instalar") {
 	case "1":
 		return o, nil
@@ -94,12 +94,12 @@ func (c console) preferences() (options, error) {
 	default:
 		return o, errors.New("instalación cancelada antes de hacer cambios")
 	}
-	fmt.Println("\nLas opciones siguientes son independientes. Intro conserva la opción más restrictiva.")
+	fmt.Println("\nLas opciones siguientes son independientes. Pulsa Intro para omitir cada cambio opcional.")
 	o.Keys = c.yes("¿Activar los atajos del mando por accesibilidad? Permite filtrar teclas para abrir Biblioteca y Centro de control.")
 	o.Pairing = c.yes("¿Enfocar Aceptar al vincular? Usa un servicio de accesibilidad que puede leer ventanas de Ajustes. Tú confirmas.")
 	o.Wifi = c.yes("¿Mostrar el nombre del Wi-Fi? Requiere ubicación aproximada de Android.")
 	o.Weather = c.yes("¿Clima por IP? ipwho.is verá tu IP pública y Open-Meteo recibirá coordenadas aproximadas.")
-	o.Prime = c.yes("¿Optimizar Prime Video solo si coincide la versión probada? Ocupa algo más de almacenamiento.")
+	o.Prime = c.yes("¿Optimizar Prime Video solo si la versión instalada es compatible? Ocupa algo más de almacenamiento.")
 	o.Clean = c.yes("¿Desactivar apps adicionales como PatchWall, recomendaciones y Play Juegos? Verás la lista antes de aplicar.")
 	if o.Clean {
 		o.MiCast = c.yes("¿Desactivar Mi Cast de Xiaomi? Google Cast se mantiene.")
@@ -115,17 +115,17 @@ func (c console) run() error {
 3   Recuperar Android TV y los ajustes originales
 4   Reactivar solo el actualizador Xiaomi
 5   Diagnóstico de Stick o TV Box por ADB (solo lectura)
-6   Actualizar o reactivar Mi TV Kit
-7   Migrar desde el Inicio personalizado de Home o Go
-8   Deshacer la migración y volver al Inicio de Home o Go
+6   Comprobar, reactivar o actualizar Mi TV Kit
+7   Migrar desde un Inicio compatible de CleanYourTV
+8   Deshacer la migración y volver al Inicio de CleanYourTV
 9   Configurar un teclado físico · Tres distribuciones con Ctrl + Espacio
 0   Salir`)
 	choice := c.read("Elige una opción")
 	switch choice {
 	case "1":
-		fmt.Println("\nEjemplo completo de Home y Go. No se conecta a la red y no aplica cambios.")
+		fmt.Println("\nSimulación del perfil completo. No se conecta a la red y no aplica cambios.")
 		display(fullOptions(""), "")
-		fmt.Println("Al instalar, actualizar o migrar puedes configurar el teclado. La opción 9 también funciona por separado.")
+		fmt.Println("Al instalar o migrar puedes configurar el teclado. La opción 9 también funciona por separado.")
 		fmt.Println("Elige la distribución inicial. Las tres quedan disponibles con Ctrl + Espacio.")
 		showKeyboardLayouts(ctrlSpaceLayouts)
 		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
@@ -185,8 +185,9 @@ func (c console) run() error {
 			return s.err
 		}
 		if _, e := os.Stat(path); !os.IsNotExist(e) {
-			return errors.New("hay una copia pendiente. Revisa la opción Restaurar")
+			return errors.New("hay una copia pendiente. Revisa la opción 3 para recuperar Android TV")
 		}
+		previewKit(d, false)
 		fmt.Println("Se instalará un Inicio con Bluetooth para consultar accesorios conectados y su batería, sin iniciar emparejamientos.")
 		o, e := c.preferences()
 		if e != nil {
@@ -234,6 +235,7 @@ func (c console) run() error {
 			}
 			fmt.Println("Carpeta privada de la comparación", folder)
 		}
+		showReport(d, id, path, enabled, false)
 		c.offerKeyboard(&s, id)
 		if store {
 			_, err = d.Shell("am start -W -a android.intent.action.VIEW -d 'market://details?id=" + remote + "' -p com.android.vending")
@@ -293,8 +295,13 @@ func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
 	if err != nil {
 		return err
 	}
+	enabled := s.cmd(basicList)
+	if s.err != nil {
+		return s.err
+	}
+	previewKit(s.tv, containsPkg(enabled, app))
 	fmt.Println("Se conservará el Inicio anterior con sus datos. Para volver a él usa la opción 8 desde este computador. No se repetirá la limpieza.")
-	fmt.Println("Mi TV Kit usará el lago y el orden de apps de Home y Go. La ciudad manual y otros ajustes privados del Inicio anterior no se copian.")
+	fmt.Println("Mi TV Kit usará el lago y el orden predeterminado de las apps. La ciudad manual y otros ajustes privados del Inicio anterior no se copian.")
 	fmt.Println("Se respetarán las funciones activas del Inicio anterior. El nombre del Wi-Fi usa ubicación aproximada. Los atajos filtran teclas y el enfoque de vinculación puede leer ventanas de Ajustes. Tú confirmas cada vinculación.")
 	fmt.Println("El clima automático comparte la IP pública con ipwho.is y las coordenadas aproximadas con Open-Meteo.")
 	var weather bool
@@ -312,6 +319,7 @@ func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
 	if err = s.migrate(id, path, weather, reuse); err != nil {
 		return err
 	}
+	showReport(s.tv, id, path, enabled, true)
 	fmt.Println("Mi TV Kit está en Inicio. Comprueba la casita, Aplicaciones y una pulsación larga de Aplicaciones si utilizas los atajos.")
 	c.offerKeyboard(s, id)
 	return nil
