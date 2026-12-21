@@ -1,16 +1,28 @@
 #!/system/bin/sh
-# Ejecutar desde medir_go.py. Solo Go con Inicio visible, sin reproducción.
+# Ejecutar desde medir_go.py. Solo un destino explícito con Inicio visible.
 set -o pipefail
-[ "$(settings get global device_name)" = "TV Stick Go" ] &&
+case "$equipment" in
+  go) name="TV Stick Go" ;;
+  pruebas) name="TV Stick Pruebas" ;;
+  *) exit 11 ;;
+esac
+[ "$(settings get global device_name)" = "$name" ] &&
   [ "$(getprop ro.product.model)" = MiTV-AESP0 ] &&
   [ "$(getprop ro.build.display.id)" = "PI.2055 release-keys" ] &&
   [ "$(getprop ro.build.version.sdk)" = 28 ] &&
   [ "$(am get-current-user)" = 0 ] || exit 11
+indices() {
+  idx=$1
+  while [ "$idx" -le "$2" ]; do echo "$idx"; idx=$((idx + 1)); done
+}
 safe_media() {
-  media=$(dumpsys media_session | grep -Ei 'media sessions? service|sessions stack|sessions:|state=PlaybackState|timeout|denial')
+  media=$(dumpsys media_session | grep -Ei 'media sessions? service|sessions stack|sessions:|state=PlaybackState|timeout|denial') || exit 12
   echo "$media" | grep -Eiq "media sessions? service|sessions stack|sessions:" || exit 12
-  if echo "$media" | grep -Eiq "timeout|denial|state=PlaybackState.*state=(3|4|5|6|8|9|10|11)\b"; then exit 13; fi
-  if dumpsys audio | grep 'state:started' | grep 'USAGE_MEDIA' >/dev/null; then exit 14; fi
+  if echo "$media" | grep -Eiq "timeout|denial|state=PlaybackState.*state=(3|4|5|6|8|9|10|11)([^0-9]|$)"; then exit 13; fi
+  playing=$(dumpsys audio | awk '/state:started/ && /USAGE_MEDIA/ {active=1}
+    /Permission Denial|DUMP TIMEOUT/ {bad=1}
+    END {if (!NR || bad) exit 1; print active+0}') || exit 12
+  [ "$playing" = 0 ] || exit 14
 }
 safe() {
   safe_media
@@ -20,34 +32,48 @@ app=app.mitvkit.home
 where() { dumpsys window windows | grep mCurrentFocus | sed -n '1p'; }
 at_home() { where | grep 'app.mitvkit.home/com.gathin.tvhome.MainActivity' >/dev/null || exit 16; }
 stats() {
+  [ "$(pidof $app)" = "$pid" ] || exit 25
   cat /proc/uptime
   head -1 /proc/stat
   grep -E '^(MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
-  cat /proc/$(pidof $app)/stat 2>/dev/null | cut -d" " -f14,15
+  cut -d" " -f14,15 "/proc/$pid/stat" || exit 25
   dumpsys meminfo $app | grep -E '^ *TOTAL +[0-9]|TOTAL:|Views:|AppContexts:|Java Heap:|Native Heap:|System:|[.]apk mmap'
 }
 frames() { dumpsys gfxinfo $app | grep -Ei 'frames rendered:|janky frames:|percentile:|Frame deadline missed:|Slow UI thread|Slow bitmap|bytes,.*MB'; }
 safe
 
 at_home
-[ "$(settings get secure screensaver_components)" = "$app/com.gathin.tvhome.ClockDream" ] || exit 41
+[ "$(settings get secure screensaver_enabled)" = 1 ] &&
+  [ "$(settings get secure screensaver_components)" = "$app/com.gathin.tvhome.ClockDream" ] || exit 41
+[ "$(settings get secure accessibility_enabled)" = 1 ] || exit 21
+case ":$(settings get secure enabled_accessibility_services):" in
+  *":$app/com.gathin.tvhome.HomeKeyService:"*) ;;
+  *) exit 21 ;;
+esac
 version=$(dumpsys package $app | sed -n 's/^ *versionName=//p')
 [ "$version" = "$expected" ] || exit 20
+pid=$(pidof $app) || exit 25
+case "$pid" in ''|*[!0-9]*) exit 25 ;; esac
+start=$(cut -d' ' -f1 /proc/uptime) || exit 24
 echo "VERSION $version"
-input keyevent 3
+echo "RUN $equipment $mode $start"
+if [ -n "$boot" ]; then
+  awk -v t="$start" -v b="$boot" 'BEGIN {exit !(t >= b-30 && t <= b+30)}' || exit 24
+fi
+input keyevent 3 || exit 18
 sleep 5
 at_home
 dumpsys gfxinfo $app reset >/dev/null
-for i in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
+for i in $(indices 0 "$idle_last"); do
   echo "IDLE $i"; stats
-  if [ "$i" != 12 ]; then sleep 5; fi
+  if [ "$i" != "$idle_last" ]; then sleep 5; fi
 done
 frames
 safe
 at_home
 dumpsys gfxinfo $app reset >/dev/null
 echo NAV_START; cat /proc/uptime
-for n in 1 2; do
+for n in $(indices 1 "$rounds"); do
   at_home
   for k in 22 22 22 22 22 21 21 21 21 21; do input keyevent "$k" || exit 18; done
 done
@@ -74,7 +100,7 @@ at_home
 {
   begin_remote
   sleep 1
-  for n in 0 1 2 3 4 5 6 7 8 9 10; do
+  for n in $(indices 0 "$pairs"); do
     safe; at_home
     if [ "$n" = 1 ]; then
       echo BEFORE >&3; stats >&3
@@ -105,14 +131,16 @@ at_home
   echo "CYCLES_OK" >&3
 } | hid - || exit 29
 sleep 12; at_home; safe; echo "REST12"; stats
-sleep 48; at_home; safe; echo "REST60"; stats
+if [ "$rest60" = 1 ]; then
+  sleep 48; at_home; safe; echo "REST60"; stats
+fi
 
 at_home
 {
   begin_remote arrows; at_home
   dumpsys gfxinfo $app reset >/dev/null
   echo "FAST" >&3; cat /proc/uptime >&3
-  for n in 1 2; do
+  for n in $(indices 1 "$rounds"); do
     for k in 1 2 3 4 5; do down; sleep 0.055; up; sleep 0.10; done
     for k in 1 2 3 4 5; do backpress; sleep 0.055; up; sleep 0.10; done
   done
@@ -125,14 +153,14 @@ sleep 5
 where | grep 'com.android.vending/' >/dev/null || exit 31
 safe
 dumpsys gfxinfo $app reset >/dev/null
-for n in 0 1 2 3 4 5 6; do
+for n in $(indices 0 "$bg_last"); do
  echo "BG $n"; stats
- if [ "$n" != 6 ]; then sleep 5; fi
+ if [ "$n" != "$bg_last" ]; then sleep 5; fi
 done
 frames
 safe; where | grep 'com.android.vending/' >/dev/null || exit 32
 echo RETURN
-input keyevent 3
+input keyevent 3 || exit 18
 sleep 1.5; at_home; clockms
 dumpsys gfxinfo $app framestats | awk '/^Uptime:/ {print $0} /visibility=/ {keep = index($0,"MainActivity")>0} keep && /^[0-9]+,/ {print $0; keep=0}'
 frames; stats
@@ -146,7 +174,7 @@ dreaming
 surface=$(dumpsys SurfaceFlinger --list | grep -E '^[^ ]*:dream#[0-9]+$' | tail -1)
 [ -n "$surface" ] || exit 43
 dumpsys gfxinfo $app reset >/dev/null
-for n in 0 1 2 3 4 5 6 7 8 9 10; do
+for n in $(indices 0 "$clock_last"); do
   dreaming
   echo "CLOCK $n"; stats
   echo SF
@@ -155,13 +183,13 @@ for n in 0 1 2 3 4 5 6 7 8 9 10; do
   # Solo la ventana del reloj. El historial circular tiene 120 fotogramas.
   dumpsys gfxinfo $app framestats | awk -F, '/visibility=/ {clock = index(tolower($0),"dream")>0}
       clock && /^[0-9]+,/ {print "FRAME",$2,$14}'
-  if [ "$n" != 10 ]; then sleep 30; fi
+  if [ "$n" != "$clock_last" ]; then sleep 30; fi
 done
 dreaming; frames
 echo "END_CLOCK"
 safe_media
 dreaming
-input keyevent 4
+input keyevent 4 || exit 18
 sleep 2
 at_home
 stats
