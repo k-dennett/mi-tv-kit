@@ -19,9 +19,24 @@
 
 Los atajos físicos de **Aplicaciones** son opcionales. El fondo del lago cambia con la hora local.
 
-| Amanecer | Día | Atardecer | Noche |
-| :---: | :---: | :---: | :---: |
-| ![Lago al amanecer](instalador/assets/lago/wallpapers/amanecer.jpg) | ![Lago de día](instalador/assets/lago/wallpapers/dia.jpg) | ![Lago al atardecer](instalador/assets/lago/wallpapers/atardecer.jpg) | ![Lago de noche](instalador/assets/lago/wallpapers/noche.jpg) |
+<table>
+  <thead>
+    <tr>
+      <th width="25%" align="center">Ama&shy;ne&shy;cer</th>
+      <th width="25%" align="center">Día</th>
+      <th width="25%" align="center">Atar&shy;de&shy;cer</th>
+      <th width="25%" align="center">No&shy;che</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="instalador/assets/lago/wallpapers/amanecer.jpg" width="200" alt="Lago al amanecer"></td>
+      <td align="center"><img src="instalador/assets/lago/wallpapers/dia.jpg" width="200" alt="Lago de día"></td>
+      <td align="center"><img src="instalador/assets/lago/wallpapers/atardecer.jpg" width="200" alt="Lago al atardecer"></td>
+      <td align="center"><img src="instalador/assets/lago/wallpapers/noche.jpg" width="200" alt="Lago de noche"></td>
+    </tr>
+  </tbody>
+</table>
 
 ## Compatibilidad
 
