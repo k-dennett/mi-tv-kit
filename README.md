@@ -105,7 +105,7 @@ El orden inicial es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube 
 
 1. Abre la biblioteca desde la barra superior o con **Aplicaciones** si activaste los atajos. La marca verde identifica los accesos visibles en Inicio.
 2. Mantén **OK** en una app y elige **Editar Inicio**. Recorre las apps con las flechas y pulsa **OK** para añadir o quitar cada acceso. Los cambios se guardan al momento.
-3. Pulsa **Atrás** para salir. Para mover una app, mantén **OK** sobre su acceso en Inicio y elige **Mover**.
+3. Pulsa **Atrás** para salir. Si tienes al menos dos accesos en Inicio, mantén **OK** sobre uno y elige **Mover**. Usa las flechas para colocarlo y pulsa **Atrás** dos veces para terminar.
 
 Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favoritas y están llenas, libera un lugar o amplía las filas. Si ya usas filas adicionales y se llenan, tendrás que confirmar antes de desplazar otro acceso.
 
@@ -148,11 +148,15 @@ En el modelo compatible, deja su Inicio activo, elige **7**, revisa los permisos
 
 **¿Por qué no se abre la biblioteca sobre el vídeo?**
 
-Los atajos requieren el servicio de accesibilidad del mando. Puedes abrir la biblioteca desde la barra superior de Inicio aunque estén desactivados. Algunas apps ponen el vídeo en pausa cuando otro panel recibe el foco.
+En los ajustes de accesibilidad de Android TV, comprueba que **Atajos de Aplicaciones** esté activo. También puedes abrir la biblioteca desde la barra superior de Inicio. Algunas apps ponen el vídeo en pausa cuando otro panel recibe el foco.
+
+**¿Qué son las tarjetas de módulos?**
+
+Algunas apps pueden ofrecer una tarjeta con título y descripción en lugar de su icono habitual. Tú decides si la muestras. Mantén **OK** sobre el engranaje de Inicio y elige **Tarjetas de módulos** para cambiar de opinión. La opción solo aparece si hay tarjetas compatibles, incluso si las has ocultado todas.
 
 **¿Cómo corrijo la ciudad o desactivo el clima?**
 
-Pulsa **OK** en la temperatura y entra en **Opciones del clima**. La ubicación automática es aproximada y puede coincidir con la de tu proveedor de Internet.
+Mantén **OK** sobre el clima en Inicio. Pulsa **Elegir ciudad para esta red** para corregir la ubicación o **Desactivar clima** para apagarlo. Puedes volver a la ubicación automática con **Detectar por IP**.
 
 **¿Qué hago si el asistente no encuentra el Stick?**
 

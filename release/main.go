@@ -99,7 +99,7 @@ Con el mando
 · En Pantalla, ajusta el Modo nocturno y Salvapantallas tenue por separado.
   La atenuación de Mi TV Kit deja intacto el brillo del vídeo.
 · Con el clima activo, pulsa OK en la temperatura para ver cinco días.
-  En Opciones del clima puedes corregir la ciudad o desactivar el clima.
+  Mantén OK sobre el clima para elegir la ciudad o desactivarlo.
 · Para el teclado físico, elige 9 en el computador. Elige la distribución
   inicial y usa Ctrl + Espacio para cambiar entre las disponibles.
   Para escribir @, usa AltGr + Q en Español (Latinoamérica), AltGr + 2
