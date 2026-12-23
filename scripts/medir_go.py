@@ -82,6 +82,7 @@ def samples(raw, plan=FULL):
     if [(m[1], int(m[2] or 0)) for m in marks] != plan.expected:
         raise ValueError(f"La serie de {len(plan.expected)} lecturas está incompleta o desordenada")
     origins = {}
+    previous_ticks = {}
     last_time = 0
     for i, m in enumerate(marks):
         block = raw[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(raw)]
@@ -109,17 +110,22 @@ def samples(raw, plan=FULL):
         views, roots = numbers(r"^ +Views: +(\d+) +ViewRootImpl: +(\d+)", block)
         activities, = numbers(r"Activities: +(\d+)", block)
         t = app_ticks = cpu_ticks = first = ""
-        if name in ("IDLE", "BG", "CLOCK"):
+        # Un mismo intervalo desde BEFORE hasta el último CLOSED incluye ambas
+        # aperturas, la lectura de estados, los cierres y el regreso a Inicio.
+        phase = "panels" if name in ("BEFORE", "LIB", "CTRL", "CLOSED") else name
+        if phase in ("IDLE", "BG", "CLOCK", "panels"):
             ticks = clock[2].split()[1:9]
             if len(ticks) != 8:
                 raise ValueError("Faltan contadores de CPU")
             cpu = sum(map(int, ticks))
             app = sum(numbers(r"^(\d+) +(\d+)$", block))
-            t0, a0, c0 = origins.setdefault(name, (now, app, cpu))
+            last_app, last_cpu = previous_ticks.get(phase, (app, cpu))
+            if app < last_app or cpu < last_cpu:
+                raise ValueError("Los contadores de CPU retrocedieron durante la serie")
+            previous_ticks[phase] = app, cpu
+            t0, a0, c0 = origins.setdefault(phase, (now, app, cpu))
             t, app_ticks, cpu_ticks = f"{now-t0:.2f}", app - a0, cpu - c0
-            if app_ticks < 0 or cpu_ticks < 0:
-                raise ValueError("El proceso cambió durante la serie")
-        elif name in ("LIB", "CTRL"):
+        if name in ("LIB", "CTRL"):
             first = first_frame(block)
         elif name.startswith("REST"):
             t = int(name[4:])
@@ -285,9 +291,17 @@ def summary(data):
     lines.extend([
         f'Inicio en reposo · {mib("pss_residente_kib")} residentes y {mib("intercambio_kib")} en intercambio',
         f'Sistema en reposo · {mib("disponible_kib")} disponibles y {mib("intercambio_sistema_kib")} en intercambio',
-        f"Primer fotograma, mediana · Biblioteca {library:g} ms · Centro {center:g} ms",
+        f"Primer fotograma, mediana · Biblioteca {library:g} ms · Centro {center:g} ms con pulsación larga",
         f"Reloj · {gaps} de {total} intervalos superaron los 25 ms ({100 * gaps / total:.2f} %)",
     ])
+    cpu = []
+    for scene, label in (("inicio", "Inicio"), ("cierre", "paneles"), ("salvapantallas", "reloj")):
+        ticks = values(scene, "cpu_total_ticks")[-1]
+        if ticks:
+            used = values(scene, "cpu_proceso_ticks")[-1]
+            cpu.append(f"{label} {100 * used / ticks:.2f} %")
+    if cpu:
+        lines.append("CPU de Mi TV Kit sobre el total de núcleos · " + " · ".join(cpu))
     return "\n".join(lines).replace(".", ",")
 
 

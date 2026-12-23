@@ -64,7 +64,8 @@ start=$(cut -d' ' -f1 /proc/uptime) || exit 24
 echo "VERSION $version"
 echo "RUN $equipment $mode $start"
 if [ -n "$boot" ]; then
-  awk -v t="$start" -v b="$boot" 'BEGIN {exit !(t >= b-30 && t <= b+30)}' || exit 24
+  # El awk de Android TV 9 falla al negar directamente la expresión de salida.
+  awk -v t="$start" -v b="$boot" 'BEGIN {if (t+0 < b-30 || t+0 > b+30) exit 1}' || exit 24
 fi
 input keyevent 3 || exit 18
 sleep 5
@@ -102,6 +103,19 @@ backpress() { echo '{"id":1,"command":"report","report":[2]}'; }
 up() { echo '{"id":1,"command":"report","report":[0]}'; }
 clockms() { dumpsys power | grep 'mLastUserActivityTime=' | sed -n '1p'; }
 
+# Los paneles integrados comparten la actividad de Inicio. Verificar también
+# el propietario antes de medir una ventana cuyo título no incluye el paquete.
+panel_target() {
+  current=$(where) || exit 23
+  case "$1:$current" in
+    LIB:*' PopupWindow:'*) target='PopupWindow:'; host='(MainActivity|LibraryPanelActivity)' ;;
+    CTRL:*' app.mitvkit.home/com.gathin.tvhome.QuickSettingsActivity}') target='QuickSettingsActivity'; return 0 ;;
+    CTRL:*' Centro de control}') target='Centro de control'; host='MainActivity' ;;
+    *) exit 23 ;;
+  esac
+  dumpsys activity activities | grep mResumedActivity | grep -E "app[.]mitvkit[.]home/com[.]gathin[.]tvhome[.]$host( |})" >/dev/null || exit 22
+}
+
 at_home
 {
   begin_remote
@@ -117,13 +131,12 @@ at_home
       at_home
       if [ "$p" = "LIB" ]; then
           down; sleep 0.09; cat /proc/uptime >&3; up
-          sleep 1.5; target='PopupWindow:'
-          dumpsys activity activities | grep mResumedActivity | grep 'app.mitvkit.home/com.gathin.tvhome.LibraryPanelActivity' >/dev/null || exit 22
+          sleep 1.5
       else
           cat /proc/uptime >&3; down; sleep 0.85; up
-          sleep 1.0; target='QuickSettingsActivity'
+          sleep 1.0
       fi
-      where | grep "$target" >/dev/null || exit 23
+      panel_target "$p"
       if [ "$n" != 0 ]; then
         dumpsys gfxinfo $app framestats | awk -v target="$target" '/^Uptime:/ {print $0} /visibility=/ {keep = index($0,target)>0} keep && /^[0-9]+,/ {print $0; keep=0}' >&3
         stats >&3

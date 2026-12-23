@@ -86,6 +86,28 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(result[-1]["cpu_total_ticks"], 10)
         self.assertEqual(result[-1]["segundos"], "10.00")
 
+    def test_panel_cpu_counts_complete_cycles_separately_from_idle_and_clock(self):
+        for plan in (bench.QUICK, bench.FULL):
+            rows = list(bench.samples("".join(memory_blocks(plan)), plan))
+            before = next(r for r in rows if r["escenario"] == "previo")
+            last = [r for r in rows if r["escenario"] == "cierre"][-1]
+            self.assertEqual(before["cpu_proceso_ticks"], 0)
+            self.assertEqual(last["cpu_proceso_ticks"], plan.pairs)
+            self.assertEqual(last["cpu_total_ticks"], plan.pairs)
+            self.assertEqual(last["segundos"], f"{3 * plan.pairs:.2f}")
+            for row in rows:
+                if row["escenario"] in ("biblioteca", "centro"):
+                    self.assertEqual(row["primer_fotograma_ms"], 250)
+                if row["escenario"] in ("segundo_plano", "salvapantallas") and row["muestra"] == 0:
+                    self.assertEqual(row["cpu_proceso_ticks"], 0)
+
+    def test_panel_cpu_rejects_counters_that_drop_even_if_above_the_origin(self):
+        blocks = list(memory_blocks(bench.QUICK))
+        for old, new in (("5 5\n", "3 5\n"), ("cpu  8 ", "cpu  6 ")):
+            raw = "".join(b.replace(old, new) if b.startswith("CLOSED 3\n") else b for b in blocks)
+            with self.assertRaises(ValueError):
+                list(bench.samples(raw, bench.QUICK))
+
     def test_missing_interchange_is_not_zero_and_no_negative_resident_or_shared(self):
         self.assertEqual(bench.resident_memory(50, 50, 0), (50, 0))
         raw = "".join(memory_blocks(bench.QUICK))
@@ -165,6 +187,17 @@ class ProtocolTest(unittest.TestCase):
             self.assertIn("5 s desde el arranque", output)
             self.assertIn("0,10 MiB residentes", output)
             self.assertIn("0,98 MiB disponibles", output)
+            self.assertIn("con pulsación larga", output)
+            self.assertIn("paneles 100,00 %", output)
+
+    def test_cpu_summary_skips_unmeasured_intervals_instead_of_claiming_zero_usage(self):
+        data = bench.analyse(recording(bench.QUICK), "1.0.0", bench.QUICK, "pruebas")
+        for row in data["memoria"]:
+            if row["escenario"] == "cierre":
+                row["cpu_total_ticks"] = 0
+        output = bench.summary(data)
+        self.assertNotIn("paneles ", output)
+        self.assertIn("reloj 100,00 %", output)
 
     def test_zero_frames_behind_play_and_inconsistent_counters(self):
         raw = recording(bench.QUICK)
@@ -235,6 +268,42 @@ class ProtocolTest(unittest.TestCase):
         run.assert_not_called()
 
     @unittest.skipUnless(shutil.which("bash"), "requiere bash")
+    def test_panel_measurement_checks_focus_and_owner_before_back(self):
+        script = bench.device_script("1.0.0", "go", bench.FULL, 210)
+        start = script.index("panel_target()")
+        check = script[start:script.index("\n}", start) + 2]
+        prelude = """
+        where() { echo "mCurrentFocus=Window{a u0 $focus}"; }
+        dumpsys() { echo "mResumedActivity: ActivityRecord{b u0 $owner t1}"; }
+        focus=$2; owner=$3
+        """
+        kit = "app.mitvkit.home/com.gathin.tvhome."
+        home = kit + "MainActivity"
+        center = "Centro de control"
+        for action, focus, owner, expected in (
+                ("LIB", "PopupWindow:1", home, "PopupWindow:"),
+                ("LIB", "PopupWindow:2", kit + "LibraryPanelActivity", "PopupWindow:"),
+                ("CTRL", center, home, center),
+                ("CTRL", kit + "QuickSettingsActivity", kit + "QuickSettingsActivity", "QuickSettingsActivity"),
+                ("CTRL", center, home + "Other", 22),
+                ("CTRL", center, "otro/MainActivity", 22),
+                ("LIB", "PopupWindow:3", "otro/MainActivity", 22),
+                ("CTRL", "otro/QuickSettingsActivity", home, 23),
+                ("CTRL", kit + "QuickSettingsActivityExtra", home, 23),
+                ("CTRL", "Otro " + center + " adicional", home, 23),
+                ("LIB", center, home, 23),
+                ("CTRL", "PopupWindow:1", home, 23)):
+            with self.subTest(action=action, focus=focus, owner=owner):
+                command = prelude + check + '\n panel_target "$1"\n echo "$target"'
+                result = subprocess.run(["bash", "-c", command, "test", action, focus, owner],
+                                        capture_output=True, text=True, timeout=5)
+                if isinstance(expected, int):
+                    self.assertEqual(result.returncode, expected)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.strip(), expected)
+
+    @unittest.skipUnless(shutil.which("bash"), "requiere bash")
     def test_device_guards_before_first_key_with_simulated_android(self):
         # Local functions stand in for Android. Never run ADB or send a key.
         prelude = r"""
@@ -277,8 +346,9 @@ class ProtocolTest(unittest.TestCase):
                                     ("Media Session Service", "Sessions: state=PlaybackState {state=3, position=0}", 13),
                                     ("Audio service", "state:started USAGE_MEDIA", 14),
                                     ("MainActivity", "Otra", 16), ("HomeKeyService", "Otro", 21),
-                                    ("1.0.0", "1.0.1", 20), ("600.00", "630.01", 24),
-                                    ("600.00", "630.00", 99)):
+                                    ("1.0.0", "1.0.1", 20), ("600.00", "569.99", 24),
+                                    ("600.00", "570.00", 99), ("600.00", "600.00", 99),
+                                    ("600.00", "630.00", 99), ("600.00", "630.01", 24)):
             script = bench.device_script("1.0.0", "pruebas", bench.QUICK, 600)
             result = subprocess.run(["bash", "-c", prelude.replace(before, after) + script],
                                     capture_output=True, text=True, timeout=5)
