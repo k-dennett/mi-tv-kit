@@ -38,6 +38,43 @@ Los atajos físicos de **Aplicaciones** son opcionales. El fondo del lago cambia
   </tbody>
 </table>
 
+### Mi TV Kit en acción
+
+<table>
+  <tbody>
+    <tr>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/centro.webp" width="460" alt="Centro de control con accesos a Wi-Fi, Bluetooth, memoria, almacenamiento y reposo"><br>
+        <strong>Centro de control.</strong> Mantén pulsado <strong>Aplicaciones</strong> con los atajos activos para consultar la red y los accesorios, abrir Ajustes o programar el reposo.
+      </td>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/biblioteca.webp" width="460" alt="Biblioteca con las aplicaciones instaladas y marcas verdes en las que aparecen en Inicio"><br>
+        <strong>Biblioteca.</strong> Pulsa <strong>Aplicaciones</strong> con los atajos activos para abrir tus apps y ver cuáles están en Inicio.
+      </td>
+    </tr>
+    <tr>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/clima.webp" width="460" alt="Pronóstico de cinco días con temperaturas y probabilidad de lluvia"><br>
+        <strong>Clima.</strong> Pulsa <strong>OK</strong> sobre la temperatura para ver el pronóstico de los próximos cinco días.
+      </td>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/avisos.webp" width="460" alt="Ajustes de avisos de conexión, desconexión y batería baja"><br>
+        <strong>Ajustes de avisos.</strong> En <strong>Personalizar Inicio</strong> puedes elegir qué avisos de red y accesorios quieres ver.
+      </td>
+    </tr>
+    <tr>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/wifi-desconectado.webp" width="460" alt="Aviso Wi-Fi desconectado en la parte inferior de Inicio"><br>
+        <strong>Aviso de Wi-Fi.</strong> Un mensaje breve indica que el Stick se conectó a la red o perdió la conexión.
+      </td>
+      <td width="50%" valign="top">
+        <img src="documentacion/imagenes/bluetooth-conectado.webp" width="460" alt="Aviso de teclado Bluetooth conectado en la parte inferior de Inicio"><br>
+        <strong>Aviso de Bluetooth.</strong> Confirma cuándo se conecta o se desconecta un accesorio, como el teclado de la captura.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
 ## Compatibilidad
 
 La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, modelo **MiTV-AESP0**, con **Android TV 9**, compilación **`PI.2055 release-keys`** y un único usuario principal. Consulta **Ajustes → Preferencias del dispositivo → Información** o usa la opción **5** del asistente.
