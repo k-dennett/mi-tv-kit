@@ -114,8 +114,6 @@ final class WallpaperPlayer {
             Bitmap bitmap = decode(first);
             if (bitmap != null) {
                 show(bitmap);
-                // The picture covers the whole screen: the root's plain colour under it is overdraw.
-                root.setBackground(null);
                 displayed = first.getName();
                 showCaption(false);
                 if (!displayed.equals(previous)) {
