@@ -19,10 +19,16 @@ safe_media() {
   media=$(dumpsys media_session | grep -Ei 'media sessions? service|sessions stack|sessions:|state=PlaybackState|timeout|denial') || exit 12
   echo "$media" | grep -Eiq "media sessions? service|sessions stack|sessions:" || exit 12
   if echo "$media" | grep -Eiq "timeout|denial|state=PlaybackState.*state=(3|4|5|6|8|9|10|11)([^0-9]|$)"; then exit 13; fi
-  playing=$(dumpsys audio | awk '/state:started/ && /USAGE_MEDIA/ {active=1}
-    /Permission Denial|DUMP TIMEOUT/ {bad=1}
-    END {if (!NR || bad) exit 1; print active+0}') || exit 12
-  [ "$playing" = 0 ] || exit 14
+  # El awk de Android TV 9 puede fallar al procesar la salida de dumpsys audio.
+  audio=$(dumpsys audio) || exit 12
+  case "$audio" in
+    *"Permission Denial"*|*"DUMP TIMEOUT"*) exit 12 ;;
+    *[![:space:]]*) ;;
+    *) exit 12 ;;
+  esac
+  printf '%s\n' "$audio" | grep -E 'state:started.*USAGE_MEDIA|USAGE_MEDIA.*state:started' >/dev/null
+  case "$?" in 0) exit 14 ;; 1) ;; *) exit 12 ;; esac
+  unset audio
 }
 safe() {
   safe_media

@@ -269,6 +269,11 @@ class ProtocolTest(unittest.TestCase):
         """
         for before, after, code in (("Pruebas", "Home", 11), ("Pruebas", "Go", 11), ("28", "29", 11),
                                     ("Audio service", "Permission Denial", 12),
+                                    ("Audio service", "DUMP TIMEOUT", 12), ("Audio service", "", 12),
+                                    ("Audio service", "   ", 12),
+                                    ("Audio service", "USAGE_MEDIA state:paused\nUSAGE_ALARM state:started", 99),
+                                    ("Audio service", "USAGE_MEDIA state:started", 14),
+                                    ("Audio service", "USAGE_MEDIA state:paused", 99),
                                     ("Media Session Service", "Sessions: state=PlaybackState {state=3, position=0}", 13),
                                     ("Audio service", "state:started USAGE_MEDIA", 14),
                                     ("MainActivity", "Otra", 16), ("HomeKeyService", "Otro", 21),
