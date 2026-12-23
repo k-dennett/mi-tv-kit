@@ -28,12 +28,12 @@ public class KitOptionsTest {
     }
 
     @Test public void controlPanelHintsMatchTheThreeLongPressActions() {
-        assertEquals(R.string.go_hint_wifi, QuickSettingsActivity.controlHint(R.id.controlWifi));
-        assertEquals(R.string.go_hint_settings, QuickSettingsActivity.controlHint(R.id.controlSettings));
-        assertEquals(R.string.go_hint_cinema, QuickSettingsActivity.controlHint(R.id.controlCinema));
+        assertEquals(R.string.go_hint_wifi, QuickSettingsPanel.controlHint(R.id.controlWifi));
+        assertEquals(R.string.go_hint_settings, QuickSettingsPanel.controlHint(R.id.controlSettings));
+        assertEquals(R.string.go_hint_cinema, QuickSettingsPanel.controlHint(R.id.controlCinema));
         for (int id : new int[]{R.id.controlBluetooth, R.id.controlMemory, R.id.controlStorage,
                 R.id.controlApps, R.id.controlUpdates, R.id.controlSleep})
-            assertEquals(R.string.go_hint_normal, QuickSettingsActivity.controlHint(id));
+            assertEquals(R.string.go_hint_normal, QuickSettingsPanel.controlHint(id));
     }
 
     @Test public void keepEveryPreferenceOnceAndPairNightControls() {

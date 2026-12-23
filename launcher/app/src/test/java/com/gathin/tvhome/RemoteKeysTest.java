@@ -214,6 +214,27 @@ public class RemoteKeysTest {
         }
     }
 
+    @Test public void appsKeyWithoutAResumedHomeUsesStandalonePanels() {
+        assertFalse(MainActivity.inFront());
+        for (MainActivity.Panel panel : MainActivity.Panel.values()) {
+            assertFalse(MainActivity.handlePanelKey(panel));
+        }
+    }
+
+    @Test public void quickLibraryToggleDoesNotOpenControlsOrConsumeTheNextHold() {
+        Remote remote = new Remote();
+        String key = "1:284:0";
+        String controls = "app.mitvkit.home/com.gathin.tvhome.QuickSettingsActivity";
+        for (long t : new long[]{1000, 1200}) {
+            remote.down(key, t, controls);
+            remote.up(key, t + 90, t, "library", controls);
+        }
+        remote.down(key, 1500, controls);
+        remote.holdTimeout();
+        remote.up(key, 2350, 1500, "library", controls);
+        assertEquals(Arrays.asList("library", "library", controls), remote.opened);
+    }
+
     @Test public void chordedKeysKeepTheirOwnHold() {
         Remote remote = new Remote();
         remote.down("1:190:0", 1000, "a.hold");

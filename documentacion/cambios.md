@@ -7,7 +7,7 @@ Mi TV Kit reúne una pantalla de Inicio para el Xiaomi Mi TV Stick de primera ge
 ## En el televisor
 
 - **Inicio con el lago en cuatro fases.** Elige de cuatro a siete columnas, hasta dos filas adicionales y la transparencia de la barra. La vista previa indica cuántas aplicaciones caben.
-- **Biblioteca y Centro de control.** Con los atajos activos, un toque en Aplicaciones abre la biblioteca y una pulsación larga abre el Centro. Edita varios accesos seguidos, consulta accesorios y programa el reposo. Atrás cierra el panel.
+- **Biblioteca y Centro de control.** Con los atajos activos, toca Aplicaciones para abrir la biblioteca o mantén pulsado el botón para abrir el Centro. Edita varios accesos seguidos, consulta accesorios y programa el reposo. Pulsa Atrás para volver a la tarjeta del Inicio o a la aplicación que estabas usando.
 - **Clima y reloj.** Consulta los próximos cinco días, corrige la ciudad manualmente y ajusta el brillo del salvapantallas por separado. El modo nocturno atenúa los menús de Mi TV Kit sin modificar el vídeo.
 - **Personalización y ayuda.** Ajusta los avisos de Wi-Fi y Bluetooth, consulta los gestos del mando y vuelve a la última sección visitada. El menú del engranaje muestra las tarjetas de módulos cuando hay alguna compatible. En Pantalla puedes elegir el Inicio predeterminado si Android ofrece un selector.
 

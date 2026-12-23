@@ -79,6 +79,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -351,8 +352,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * reach Home after onPause, when that key opened another app, and must not start the clock over the app.
      */
     private boolean resumed;
-    /** Some Home between onResume and onPause, for HomeKeyService's second look after a stock_home_redirect. */
-    static volatile boolean inFront;
+    /** Only a resumed Home can show the Apps key panels without starting a new activity. */
+    private static volatile WeakReference<MainActivity> foreground = new WeakReference<>(null);
+
+    static boolean inFront() { return foreground.get() != null; }
     /** Rebuild the tiles on the way back to Home only when apps changed meanwhile (TileRefresh). */
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
@@ -389,6 +392,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Tile menu's "Add to dock": the app waiting for a dock place in edit-dock mode, or null. */
     private String dockEditAppKey;
     private AppLibraryDialog appLibrary;
+    private Dialog controls;
     private boolean appLibrarySelection;
     private boolean libraryOkOpens;
     private boolean libraryFocusPending;
@@ -1151,6 +1155,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
         if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        if (controls != null) controls.dismiss();
+        if (appLibrary != null) appLibrary.close();
         if (gameDay != null && !stopped) gameDay.read();
         grid.scrollToPosition(0);
         lastFocused = 0;
@@ -1196,17 +1202,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        inFront = true;
+        foreground = new WeakReference<>(this);
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
             return;
         }
         // Settings can be closed using Back or Home, or opened over another app in the control panel.
-        if (Config.settingsChanged(settingsRevision, settingsRevision())) {
-            recreate();
-            return;
-        }
         if (!applyOptions()) return;
         KitAlerts.attach(this);
         restartIdleClock();
@@ -1259,6 +1261,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // The menu may have been opened here or in the separate control panel.
     private boolean applyOptions() {
+        if (Config.settingsChanged(settingsRevision, settingsRevision())) {
+            recreate();
+            return false;
+        }
         KitOptions.Header current = KitOptions.headerOptions(this);
         if (current.needsLayout(headerOptions)) {
             recreate();
@@ -1452,7 +1458,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         GoNetwork.dismiss(this);
         if (weather != null) weather.pause();
         resumed = false;
-        inFront = false;
+        if (foreground.get() == this) foreground.clear();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
         // Only Home's own share is dropped: a key service that saw the same DOWN keeps its hold.
         RemoteKeys.release(this);
@@ -1474,6 +1480,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelPendingFocusScroll();
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
+        if (controls != null) controls.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
     }
@@ -1947,6 +1954,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        // A fast Back can arrive while the catalogue is loading, before the popup owns focus.
+        if (appLibrary != null) {
+            appLibrary.close();
+            return;
+        }
         // Home screen: Back goes nowhere, unless back_opens_clock is on.
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
     }
@@ -1955,14 +1967,59 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public void onLibraryRequested() {
+        showLibrary(false);
+    }
+
+    enum Panel { LIBRARY, CONTROLS }
+
+    /** A repeated shortcut closes its own panel. Other tasks keep the standalone hosts. */
+    static boolean handlePanelKey(Panel panel) {
+        MainActivity home = foreground.get();
+        if (home == null || !home.resumed || !home.adaptiveRows || home.isFinishing() || home.isDestroyed())
+            return false;
+        if (home.appLibrary != null) {
+            if (panel != Panel.LIBRARY) return false;
+            home.appLibrary.close();
+            return true;
+        }
+        if (home.controls != null) {
+            if (panel != Panel.CONTROLS) return false;
+            home.controls.dismiss();
+            return true;
+        }
+        if (!home.hasWindowFocus() || !home.tilesReady || home.reordering || home.openPopup != null
+                || home.cardPrompt != null) return false;
+        if (panel == Panel.LIBRARY) home.showLibrary(true);
+        else home.showControls();
+        return true;
+    }
+
+    private void showControls() {
+        root.removeCallbacks(showIdleClock);
+        controls = QuickSettingsPanel.show(this, settingsOpened -> {
+            controls = null;
+            restartIdleClock();
+            if (settingsOpened && resumed && !isFinishing() && !isDestroyed()) applyOptions();
+        });
+    }
+
+    private void showLibrary(boolean fromRemote) {
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
+        if (fromRemote) root.removeCallbacks(showIdleClock);
+        boolean fromGrid = fromRemote && grid.hasFocus();
         libraryFocusPending = false;
         libraryFromTopBar = false;
         libraryFromVpnPill = false;
         appLibrary = new AppLibraryDialog(this, animations, reducedMotion, appLibrarySelection, libraryOkOpens, adapter::containsPackage, () -> reloadApps(false), () -> {
             appLibrary = null;
             openPopup = null;
+            if (fromRemote) {
+                restartIdleClock();
+                // A shortcut can be removed while the popup is open. Restore its slot then.
+                if (resumed && fromGrid && !grid.hasFocus()) restoreFocus();
+                return;
+            }
             if (libraryFromTopBar) {
                 libraryFromTopBar = false;
                 btnLibraryTop.requestFocus();

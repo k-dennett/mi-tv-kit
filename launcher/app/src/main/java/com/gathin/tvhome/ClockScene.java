@@ -10,10 +10,14 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewPropertyAnimator;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
@@ -44,7 +48,9 @@ final class ClockScene {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
-    private final View content;
+    private final ViewGroup content;
+    private final View cover;
+    private final boolean separateSeconds;
     private final TextView weather;
     private final ClockRefresh clockRefresh;
     private final ImageView ambient;
@@ -74,14 +80,25 @@ final class ClockScene {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            if (!started) return;
             // Recheck freshness before fading, using the existing once-per-minute tick.
             GoWeather.updateClock(weather);
             moveClock();
             shiftGlow();
             advanceWallpaper();
-            handler.postDelayed(this, MOVE_MS);
+            scheduleMove();
         }
     };
+
+    // Android 9 TextClock redraws on each whole uptime second. Start halfway
+    // between ticks and keep the same phase without another wakeup.
+    static long nextMove(long now, boolean separateSeconds) {
+        return now + MOVE_MS + (separateSeconds ? 500L - now % 1000L : 0L);
+    }
+
+    private void scheduleMove() {
+        handler.postAtTime(tick, nextMove(SystemClock.uptimeMillis(), separateSeconds));
+    }
 
     static void blackWindow(Window window) {
         window.setBackgroundDrawable(new ColorDrawable(0xFF000000));
@@ -104,11 +121,23 @@ final class ClockScene {
             weather.setAlpha(0.47f);
         }
         // The lake is for Home only. Do not allocate a gradient or decode a wallpaper here.
-        if (KitShelf.enabled(cfg) || (!cfg.clockGlow && !cfg.clockWallpaper)) {
+        boolean kit = KitShelf.enabled(cfg);
+        separateSeconds = kit && Build.VERSION.SDK_INT == Build.VERSION_CODES.P;
+        if (kit || (!cfg.clockGlow && !cfg.clockWallpaper)) {
             ambient.setVisibility(View.GONE);
             glow = null;
+            // On black, fading a solid rectangle over the glyphs gives the same blend
+            // without allocating a texture for the group. It follows the clock's bounds.
+            cover = new View(ctx);
+            cover.setBackgroundColor(0xFF000000);
+            cover.forceHasOverlappingRendering(false);
+            cover.setAlpha(0f);
+            content.getOverlay().add(cover);
+            content.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    cover.layout(0, 0, r - l, b - t));
             return;
         }
+        cover = null;
         if (cfg.clockGlow) {
             glow = new GradientDrawable();
             glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
@@ -135,7 +164,7 @@ final class ClockScene {
         content.setAlpha(0f);
         content.post(reveal);
         handler.removeCallbacks(tick);
-        handler.postDelayed(tick, MOVE_MS);
+        scheduleMove();
         clockRefresh.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
@@ -148,6 +177,10 @@ final class ClockScene {
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
         content.animate().cancel();
+        if (cover != null) {
+            cover.animate().cancel();
+            cover.setAlpha(0f);
+        }
         wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
     }
 
@@ -260,10 +293,17 @@ final class ClockScene {
         return WallpaperMood.select(rotation, moods, now.getHour() * 60 + now.getMinute(), sun);
     }
 
+    private ViewPropertyAnimator fade(boolean visible) {
+        if (cover != null) return cover.animate().alpha(visible ? 0f : 1f);
+        // A picture or glow must remain visible underneath the clock.
+        return content.animate().alpha(visible ? 1f : 0f).withLayer();
+    }
+
     private void moveClock() {
-        content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
+        fade(false).setDuration(900).withEndAction(() -> {
+            if (!started) return;
             placeClock();
-            content.animate().alpha(1f).setDuration(1200).withLayer().start();
+            fade(true).setDuration(1200).start();
         }).start();
     }
 

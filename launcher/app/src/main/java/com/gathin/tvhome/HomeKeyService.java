@@ -483,7 +483,7 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     private void recheckRedirect() {
-        if (!redirectAgain(MainActivity.inFront, otherWindowSinceRedirect, rechecksLeft)) return;
+        if (!redirectAgain(MainActivity.inFront(), otherWindowSinceRedirect, rechecksLeft)) return;
         rechecksLeft--;
         openHome();
         handler.postDelayed(recheckRedirect, REDIRECT_RECHECK_MS);

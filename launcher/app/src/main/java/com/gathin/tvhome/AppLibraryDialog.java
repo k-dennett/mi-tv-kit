@@ -163,7 +163,8 @@ final class AppLibraryDialog {
         popup = new PopupWindow(panel, width, height, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
-        popup.setAnimationStyle(0);
+        // Fade the window once its first frame is ready, without redrawing the catalogue on each step.
+        popup.setAnimationStyle(!animations ? 0 : reducedMotion ? R.style.LibraryFadeReduced : R.style.LibraryFade);
         popup.setOnDismissListener(this::release);
     }
 
@@ -198,8 +199,6 @@ final class AppLibraryDialog {
             params.dimAmount = 0.55f;
             activity.getWindowManager().updateViewLayout(container, params);
         }
-        panel.setAlpha(0f);
-        panel.animate().alpha(1f).setDuration(reducedMotion ? Motion.REDUCED_MS : 180).start();
     }
 
     private record Contents(LibraryCatalog catalog, Set<String> visible) {}
@@ -633,6 +632,27 @@ final class AppLibraryDialog {
 
     private int dp(int value) { return Math.round(value * density); }
 
+    /** The catalogue reserves a fixed square. An arriving icon only changes its pixels. */
+    private static final class CatalogIcon extends ImageView {
+        private boolean replacing;
+
+        CatalogIcon(Context context) { super(context); }
+
+        @Override public void setImageDrawable(Drawable image) {
+            ViewGroup.LayoutParams size = getLayoutParams();
+            replacing = isLaidOut() && size != null && size.width > 0 && size.height > 0;
+            try {
+                super.setImageDrawable(image);
+            } finally {
+                replacing = false;
+            }
+        }
+
+        @Override public void requestLayout() {
+            if (!replacing) super.requestLayout();
+        }
+    }
+
     private final class Catalog extends RecyclerView.Adapter<Row> {
         @NonNull @Override public Row onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             FrameLayout row = new FrameLayout(activity);
@@ -647,7 +667,7 @@ final class AppLibraryDialog {
             content.setOrientation(LinearLayout.VERTICAL);
             content.setGravity(Gravity.CENTER_HORIZONTAL);
             row.addView(content, new FrameLayout.LayoutParams(-1, -1));
-            ImageView icon = new ImageView(activity);
+            ImageView icon = new CatalogIcon(activity);
             icon.setId(R.id.icon);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             content.addView(icon, new LinearLayout.LayoutParams(dp(60), dp(60)));

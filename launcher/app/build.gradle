@@ -11,7 +11,7 @@ android {
         applicationId 'app.mitvkit.home'
         minSdk 26
         targetSdk 34
-        versionCode 17
+        versionCode 19
         versionName '1.0.0'
         // CleanYourTV #4994. Explicit opt-in for MFTP0 test builds only.
         def processName = providers.gradleProperty('launcherProcessName').getOrElse(applicationId)

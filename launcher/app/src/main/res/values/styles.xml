@@ -13,6 +13,13 @@
         <item name="android:backgroundDimEnabled">false</item>
     </style>
 
+    <style name="LibraryFade">
+        <item name="android:windowEnterAnimation">@anim/library_fade</item>
+    </style>
+    <style name="LibraryFadeReduced">
+        <item name="android:windowEnterAnimation">@anim/library_fade_reduced</item>
+    </style>
+
     <!-- Frosted pill, tvOS style. -->
     <style name="TopButtonBase">
         <item name="android:layout_width">wrap_content</item>

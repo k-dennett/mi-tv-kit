@@ -428,6 +428,7 @@ final class RemoteKeys {
                 start(ctx, SystemSettings.intent(ctx, Settings.ACTION_WIFI_SETTINGS));
                 break;
             case "library":
+                if (MainActivity.handlePanelKey(MainActivity.Panel.LIBRARY)) break;
                 // A separate panel lets Back resume the current app without going through Home.
                 if (!start(ctx, new Intent(ctx, LibraryPanelActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))) {
@@ -513,7 +514,8 @@ final class RemoteKeys {
         ComponentName activity = isActivity(pkg) ? ComponentName.unflattenFromString(pkg) : null;
         if (activity != null) {
             if (activity.equals(new ComponentName(ctx, QuickSettingsActivity.class))) {
-                start(ctx, QuickSettingsActivity.intent(ctx));
+                if (!MainActivity.handlePanelKey(MainActivity.Panel.CONTROLS))
+                    start(ctx, QuickSettingsActivity.intent(ctx));
                 return;
             }
             try {
