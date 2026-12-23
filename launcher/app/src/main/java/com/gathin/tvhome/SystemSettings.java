@@ -17,6 +17,8 @@ import android.provider.Settings;
  *  from settings_fallback_components whose activity is installed (Xiaomi China, TCL / FFALCON, Fire OS), else the
  *  AOSP TV settings app's main screen where it is installed. */
 final class SystemSettings {
+    private static final String TV_SETTINGS = "com.android.tv.settings";
+
     private SystemSettings() {}
 
     /** Open a fresh page above the caller on Android TV. Launching with NEW_TASK can
@@ -28,7 +30,7 @@ final class SystemSettings {
             ActivityInfo info = match == null ? null : match.activityInfo;
             if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P && info != null && info.exported
                     && info.launchMode == ActivityInfo.LAUNCH_MULTIPLE
-                    && "com.android.tv.settings".equals(info.packageName)) {
+                    && TV_SETTINGS.equals(info.packageName)) {
                 page.setClassName(info.packageName, info.name);
             } else {
                 page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -65,33 +67,36 @@ final class SystemSettings {
     static Intent intent(Context context, String action) {
         PackageManager pm = context.getPackageManager();
         Intent standard = new Intent(action);
-        ResolveInfo resolved = pm.resolveActivity(standard, PackageManager.MATCH_DEFAULT_ONLY);
-        // Fire OS resolves the standard actions to a CTS compliance stub that opens nothing;
-        // treat it as missing so the vendor fallback runs.
-        if (resolved != null && !resolved.activityInfo.name.contains("CTSDummy")) return standard;
+        if (hasPage(pm, standard)) return standard;
         Intent vendor = vendorIntent(context);
         if (vendor != null) return vendor;
         // Some firmware ships the AOSP TV settings app with no filter for the standard actions (HY300 Pro+
         // projector, rk3566, Android 14): open its main screen directly. Not a vendor entry, so the Settings
         // menu's "Native settings" row stays as it was.
-        Intent aosp = new Intent().setComponent(AOSP_TV_SETTINGS);
         try {
-            pm.getPackageInfo(AOSP_TV_SETTINGS.getPackageName(), 0);
-            return aosp;
+            pm.getPackageInfo(TV_SETTINGS, 0);
+            return new Intent().setClassName(TV_SETTINGS, TV_SETTINGS + ".MainSettings");
         } catch (PackageManager.NameNotFoundException e) {
             return standard;
         }
     }
 
-    private static final ComponentName AOSP_TV_SETTINGS =
-            new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings");
+    // Some exported activities return immediately without opening a page. Android TV 9
+    // on Mi TV Stick resolves HOME_SETTINGS to EmptyStubActivity. Fire OS uses CTSDummy.
+    static boolean usablePage(String className, boolean exported) {
+        return exported && className != null && !className.isEmpty()
+                && !className.endsWith(".EmptyStubActivity") && !className.contains("CTSDummy");
+    }
+
+    private static boolean hasPage(PackageManager pm, Intent intent) {
+        ResolveInfo match = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY);
+        ActivityInfo info = match == null ? null : match.activityInfo;
+        return info != null && usablePage(info.name, info.exported);
+    }
 
     /** Only offer a Home picker when the system can open it directly. */
     static boolean hasHomePicker(Context context) {
-        ResolveInfo match = context.getPackageManager().resolveActivity(
-                new Intent(Settings.ACTION_HOME_SETTINGS), PackageManager.MATCH_DEFAULT_ONLY);
-        ActivityInfo info = match == null ? null : match.activityInfo;
-        return info != null && info.exported && !info.name.contains("CTSDummy");
+        return hasPage(context.getPackageManager(), new Intent(Settings.ACTION_HOME_SETTINGS));
     }
 
     /** The first vendor settings entry from settings_fallback_components whose activity is installed, or null
@@ -110,7 +115,7 @@ final class SystemSettings {
             } catch (PackageManager.NameNotFoundException e) {
                 continue;
             }
-            if (!info.exported) continue;
+            if (!usablePage(info.name, info.exported)) continue;
             return new Intent().setComponent(component);
         }
         return null;
@@ -119,7 +124,7 @@ final class SystemSettings {
     /** The TV's App info page for pkg, or null where the firmware has none (CVTE's settings app, #1202). */
     static Intent appInfo(Context context, String pkg) {
         Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
-        return context.getPackageManager().resolveActivity(info, PackageManager.MATCH_DEFAULT_ONLY) != null ? info : null;
+        return hasPage(context.getPackageManager(), info) ? info : null;
     }
 
     /**
@@ -127,7 +132,7 @@ final class SystemSettings {
      * an empty stub in DroidTvSettings; prefer Xiaomi's own PictureActivity where installed.
      */
     static Intent displayIntent(Context context) {
-        ComponentName xiaomi = new ComponentName("com.android.tv.settings",
+        ComponentName xiaomi = new ComponentName(TV_SETTINGS,
                 "com.xiaomi.mitv.settings.picture.PictureActivity");
         if (context.getPackageManager().resolveActivity(new Intent().setComponent(xiaomi), 0) != null) {
             return new Intent().setComponent(xiaomi);

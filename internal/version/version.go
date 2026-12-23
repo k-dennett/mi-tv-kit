@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	Code int    = 16
+	Code int    = 17
 	Name string = "1.0.0"
 )
 
