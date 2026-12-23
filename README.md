@@ -119,6 +119,10 @@ Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/downlo
 
 ## Instalación
 
+![Menú numerado del asistente de Mi TV Kit en Terminal](documentacion/imagenes/asistente.png)
+
+Este es el menú del asistente de Mi TV Kit en el computador. Escribe el número de la opción y pulsa Intro. Con **1** puedes simular la instalación sin conectar el Stick. Con **9** puedes configurar un teclado físico.
+
 1. **Extrae el ZIP y abre el asistente.** Elige **1** para ver una simulación del perfil completo sin conectar el Stick. Vuelve a abrirlo cuando quieras instalar.
 2. **Prepara la conexión.** Conecta ambos equipos a la misma red privada de confianza. En el Stick, entra en **Ajustes → Preferencias del dispositivo → Información** y pulsa siete veces **Compilación**. En **Opciones para desarrolladores**, activa **Depuración USB**. Consulta la IP en **Información → Estado**. Deja el Stick en Inicio sin reproducir contenido.
 3. **Elige 2 e introduce la IP.** Si falta ADB, el asistente te ofrecerá descargar las herramientas de Google tras aceptar su licencia. Autoriza en la TV únicamente la solicitud de tu computador.
