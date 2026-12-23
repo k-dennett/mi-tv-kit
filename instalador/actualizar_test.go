@@ -40,7 +40,7 @@ func (d *updateSim) Shell(cmd string) (string, error) {
 	case "input keyevent 3":
 		d.homes++
 	case kitNameQuery:
-		if d.code == version.Code {
+		if d.code == version.Code || d.fault == "mismo nombre" {
 			return "  versionName=" + version.Name, nil
 		}
 		return "  versionName=1.0", nil
@@ -219,6 +219,25 @@ func TestUpdateKitConservaPreferencias(t *testing.T) {
 	d.restoreOriginal()
 	if d.front != stock || d.location || d.settings["global device_name"] != "Nombre nuevo" {
 		t.Fatal("se perdió la recuperación tras actualizar")
+	}
+}
+
+func TestActualizarRevisionConElMismoNombre(t *testing.T) {
+	d := installedKit(t)
+	d.fault = "mismo nombre"
+	before := d.saved()
+	if installedVersion(d) != version.Name || d.code >= version.Code {
+		t.Fatal("la prueba requiere una revisión anterior con el mismo nombre")
+	}
+	if err := d.update("\n"); err != nil || d.updates != 0 {
+		t.Fatal("se ignoró la cancelación", err)
+	}
+	if err := d.update("ACTUALIZAR\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.update("\n"); err != nil || d.code != version.Code || d.updates != 1 ||
+		!reflect.DeepEqual(d.saved(), before) || d.front != home || d.owner != home {
+		t.Fatal("se esperaba una sola actualización con la copia y el Inicio intactos", err)
 	}
 }
 

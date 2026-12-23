@@ -38,6 +38,14 @@ func installedVersion(tv device) string {
 	return ""
 }
 
+// Dos compilaciones firmadas pueden compartir el nombre público.
+func previewVersion(from string) string {
+	if from == version.Name {
+		return version.Name
+	}
+	return from + " → " + version.Name
+}
+
 // Solo en el perfil compatible y después de identificarlo. El nombre se muestra localmente.
 func previewKit(tv device, installed bool) {
 	raw, err := tv.Shell("settings get global device_name")
@@ -51,7 +59,7 @@ func previewKit(tv device, installed bool) {
 			from = "versión sin confirmar"
 		}
 	}
-	fmt.Printf("\n[1/4] %s · Mi TV Kit %s → %s\n", targetName(raw), from, version.Name)
+	fmt.Printf("\n[1/4] %s · Mi TV Kit %s\n", targetName(raw), previewVersion(from))
 }
 
 var protectedApps = []entry{

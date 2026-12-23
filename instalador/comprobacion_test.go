@@ -21,6 +21,9 @@ func TestVistaPreviaDelStick(t *testing.T) {
 	if installedVersion(d) != "1.0" {
 		t.Fatal("falta la versión anterior")
 	}
+	if previewVersion(version.Name) != version.Name || previewVersion("1.0") != "1.0 → "+version.Name {
+		t.Fatal("la vista previa debe mostrar una sola vez la versión de destino")
+	}
 	if versionLine.MatchString("versionName=1.0\nversionName=1.0.0") {
 		t.Fatal("versión ambigua")
 	}

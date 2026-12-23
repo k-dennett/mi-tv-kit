@@ -208,7 +208,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 	word := "ACTUALIZAR"
 	fmt.Println("Se conservan el tema, las preferencias y los datos. No se repetirá la limpieza.")
 	if plan.code < version.Code {
-		fmt.Println("Se actualizará Mi TV Kit a", version.Name, "si Android confirma la firma.")
+		fmt.Println("El ZIP incluye una revisión más reciente. Android comprobará la firma antes de instalarla.")
 	}
 	var o options
 	if plan.reactivate {
