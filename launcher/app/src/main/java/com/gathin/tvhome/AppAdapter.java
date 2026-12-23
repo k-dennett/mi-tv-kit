@@ -288,9 +288,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         found.removeIf(ri -> ri.activityInfo == null || !ri.activityInfo.exported
                 || !KitShelf.eligible(ri.activityInfo.packageName, ctx.getPackageName(), tvPackages,
                         hidden, added, removed));
-        if (kitShelf) KitShelf.limit(ctx, found, savedRanks, favourites, added, dockSize, rowsBelowDock);
         Map<String, Cards.Card> cardByPkg = new HashMap<>();
         for (Cards.Card c : cards) cardByPkg.put(c.pkg, c);
+        // A card can belong to the second TV entry of an app. Select it before keeping one entry per package.
+        if (!cards.isEmpty()) found.removeIf(ri -> {
+            Cards.Card card = cardByPkg.get(ri.activityInfo.packageName);
+            return card != null && !card.component.getClassName().equals(ri.activityInfo.name);
+        });
+        if (kitShelf) KitShelf.limit(ctx, found, savedRanks, favourites, added, dockSize, rowsBelowDock);
         // Only borrow from the live shelf during this rebuild. Off-screen apps never grow a cache.
         Map<ComponentName, Entry> reusable = new HashMap<>();
         if (kitShelf) {
@@ -307,7 +312,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             String pkg = ri.activityInfo.packageName;
             ComponentName component = new ComponentName(pkg, ri.activityInfo.name);
             Cards.Card card = cardByPkg.get(pkg);
-            if (card != null && !card.component.equals(component)) continue;   // the card stands in for this tile
             // Same cleaner as the card prompt: an app label with a bidi override or line separator must not
             // redraw the tile name as something else (#117).
             String label = card != null ? card.label : Cards.cleanLabel(
@@ -348,9 +352,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if (ca != cb) return ca ? -1 : 1;
             return a.label.compareToIgnoreCase(b.label);
         });
-        // Retain the optional Default-home tile until dependent tile-ordering work is merged.
-        if (showHomeSettings
-                && pm.resolveActivity(new Intent(Settings.ACTION_HOME_SETTINGS), 0) != null) {
+        if (showHomeSettings && SystemSettings.hasHomePicker(ctx)) {
             fresh.add(new Entry(Entry.HOME_SETTINGS, ctx.getString(R.string.home_settings),
                     new ComponentName(ctx, HomeSettingsActivity.class), null,
                     ctx.getDrawable(R.drawable.ic_home_settings), null, 0));
@@ -633,6 +635,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     boolean hasEmptySlots() {
         return emptySlots > 0;
+    }
+
+    boolean canReorder() {
+        return DockSlots.canReorder(movableCount(), emptySlots);
     }
 
     /** Tiles that can be moved: everything but the "Default home" tile, which always stays last. */

@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 
 public final class LauncherSettingsActivity extends Activity {
+    static final String EXTRA_CAN_REORDER = "com.gathin.tvhome.extra.CAN_REORDER";
     static final String EXTRA_REORDER = "com.gathin.tvhome.extra.REORDER_FROM_SETTINGS";
 
     @Override
@@ -21,9 +22,9 @@ public final class LauncherSettingsActivity extends Activity {
         setContentView(LauncherSettings.layout(config));
         View root = findViewById(android.R.id.content);
         NightMode.bind(root);
-        new LauncherSettings(this, root, config, () -> {
+        new LauncherSettings(this, root, config, getIntent().getBooleanExtra(EXTRA_CAN_REORDER, false) ? () -> {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_REORDER, true));
             finish();
-        });
+        } : null);
     }
 }

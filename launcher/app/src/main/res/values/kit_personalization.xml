@@ -22,11 +22,11 @@
     <string name="kit_effects_hint" translatable="false">Los efectos adicionales pueden ralentizar Inicio en equipos con poca memoria.</string>
     <string name="kit_wallpaper_hint" translatable="false">Puedes conservar el fondo del tema o elegir una imagen de la lista.</string>
     <string name="kit_start_hint" translatable="false">Elige qué app se abre al encender el Stick.</string>
-    <string name="kit_default_hint" translatable="false">Abre los ajustes de la aplicación de Inicio.</string>
+    <string name="kit_default_hint" translatable="false">Elige un Inicio disponible. Para recuperar el anterior, usa el asistente en el computador.</string>
     <string name="kit_tv_hint" translatable="false">Abre los ajustes de Android TV.</string>
     <string name="kit_reset" translatable="false">Restablecer ajustes del tema</string>
     <string name="kit_reset_ok" translatable="false">Restablecer</string>
-    <string name="kit_reset_help" translatable="false">Restaura el diseño, el fondo, los efectos, el formato del reloj y la app al encender.</string>
+    <string name="kit_reset_help" translatable="false">Restaura el diseño, el fondo, las animaciones y el formato del reloj. Conserva tus accesos.</string>
     <string name="kit_edit_home" translatable="false">Editar Inicio</string>
     <string name="kit_edit_count" translatable="false">%1$d de %2$d en Inicio</string>
     <string name="kit_edit_add" translatable="false">OK añade el acceso · Usa ← → para seguir editando · Atrás cierra</string>

@@ -261,8 +261,13 @@ final class LauncherSettings {
             openOnStartChoice.setVisibility(View.VISIBLE);
             openOnStartChoice.setOnClickListener(v -> showOpenOnStartPicker());
         }
-        findViewById(R.id.defaultHomeChoice).setOnClickListener(v ->
-                open(new Intent(host, HomeSettingsActivity.class)));
+        View picker = findViewById(R.id.defaultHomeChoice);
+        if (SystemSettings.hasHomePicker(host)) {
+            picker.setOnClickListener(v -> open(new Intent(host, HomeSettingsActivity.class)));
+        } else {
+            picker.setVisibility(View.GONE);
+            if (!lake) findViewById(R.id.defaultHomeHelp).setVisibility(View.GONE);
+        }
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
                 open(SystemSettings.intent(host, Settings.ACTION_SETTINGS)));
         if (!lake) return;
@@ -271,7 +276,7 @@ final class LauncherSettings {
         tabs[2].setNextFocusDownId(display.getId());
         hint(wallpaperChoice, R.string.kit_wallpaper_hint);
         hint(openOnStartChoice, R.string.kit_start_hint);
-        hint(findViewById(R.id.defaultHomeChoice), R.string.kit_default_hint);
+        hint(picker, R.string.kit_default_hint);
         hint(findViewById(R.id.tvSettingsChoice), R.string.kit_tv_hint);
     }
 
@@ -558,8 +563,12 @@ final class LauncherSettings {
                 host.getString(advancedEffects ? R.string.on : R.string.off)));
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
-        followThemeChoice.setSelected(!lake && !hasOnTvChoices());
+        boolean canReset = hasOnTvChoices();
+        followThemeChoice.setSelected(!lake && !canReset);
         if (lake) {
+            if (!canReset && followThemeChoice.hasFocus()) selected(columnChoices).requestFocus();
+            followThemeChoice.setEnabled(canReset);
+            followThemeChoice.setAlpha(canReset ? 1f : 0.5f);
             tabs[0].setNextFocusDownId(selected(columnChoices).getId());
             for (View column : columnChoices) column.setNextFocusDownId(selected(rowChoices).getId());
             for (View row : rowChoices) {

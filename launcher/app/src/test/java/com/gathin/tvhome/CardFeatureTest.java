@@ -37,6 +37,28 @@ public class CardFeatureTest {
     }
 
     @Test
+    public void availabilityFollowsDiscoveryEvenWhenTheOwnerHidEveryCard() {
+        List<Cards.Card> found = new ArrayList<>();
+        assertFalse(CardFeature.available(true, found));
+        for (Cards.State state : Cards.State.values()) {
+            found.add(new Cards.Card("example.app", null, "Music", "Music", null, 0, "", state));
+            assertFalse(CardFeature.available(false, found));
+            assertTrue(state.name(), CardFeature.available(true, found));
+            found.clear();
+            assertFalse(CardFeature.available(true, found));
+        }
+    }
+
+    @Test
+    public void aFailureAfterDiscoveryHidesTheMenuForTheSession() {
+        List<Cards.Card> found = Collections.singletonList(
+                new Cards.Card("example.app", null, "Music", "Music", null, 0, "", Cards.State.SHOWN));
+        assertTrue(CardFeature.available(true, found));
+        CardFeature.run(() -> { throw new IllegalStateException(); }, false);
+        assertFalse(CardFeature.available(true, found));
+    }
+
+    @Test
     public void anExceptionGivesTheFallbackAndSwitchesCardsOff() {
         List<String> none = Collections.emptyList();
         List<String> tiles = CardFeature.run(() -> {

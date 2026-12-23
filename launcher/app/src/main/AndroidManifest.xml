@@ -155,8 +155,7 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@style/Theme.TvHome" />
-        <!-- Home button for remotes that send KEYCODE_ALL_APPS (Xiaomi). Opt-in: HOME_KEY_SERVICE=1
-             build-and-install.sh; see HomeKeyService. -->
+        <!-- Optional shortcuts for the Apps button on the Xiaomi remote. -->
         <service
             android:name=".HomeKeyService"
             android:label="@string/home_key_name"
@@ -247,7 +246,7 @@
             android:name=".GuardRevival"
             android:directBootAware="true"
             android:exported="true"
-            android:label="@string/home_key_name"
+            android:label="@string/kit_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

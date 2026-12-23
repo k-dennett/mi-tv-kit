@@ -2,6 +2,8 @@ package com.gathin.tvhome;
 
 import android.util.Log;
 
+import java.util.List;
+
 /**
  * The guard around the module card feature: every call from the home screen into {@link Cards}
  * goes through {@link #run}. The first failure of any kind that is safe to catch (an exception, or
@@ -29,6 +31,11 @@ final class CardFeature {
     /** True while the feature has not failed in this process. */
     static boolean working() {
         return !broken;
+    }
+
+    /** Hidden cards still need a way back into Home. Use all discoveries, not just the tiles on screen. */
+    static boolean available(boolean enabled, List<Cards.Card> discovered) {
+        return enabled && working() && !discovered.isEmpty();
     }
 
     /** Runs one step and returns its value, or the fallback once the feature is off or the step fails. */

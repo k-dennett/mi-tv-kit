@@ -97,6 +97,7 @@ public class CardsTest {
         assertTrue(Cards.isReserved(Cards.fold("HDMI 2"), ui));
         assertTrue(Cards.isReserved(Cards.fold("AV"), ui));
         assertTrue(Cards.isReserved(Cards.fold("tv-vibehack"), ui));
+        assertTrue(Cards.isReserved(Cards.fold("Mi TV Kit"), ui));
         assertFalse(Cards.isReserved(Cards.fold("Xbox"), ui));
         assertTrue(Cards.isReserved("", ui));
         assertFalse(Cards.isReserved(Cards.fold("Retro"), ui));

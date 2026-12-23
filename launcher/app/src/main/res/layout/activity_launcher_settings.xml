@@ -157,6 +157,7 @@
             android:text="@string/home_settings" />
 
         <TextView
+            android:id="@+id/defaultHomeHelp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="7dp"

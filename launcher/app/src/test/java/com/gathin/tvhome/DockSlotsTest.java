@@ -12,6 +12,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class DockSlotsTest {
+    @Test public void reorderingNeedsTwoRealShortcuts() {
+        assertFalse(DockSlots.canReorder(0, 0));
+        assertFalse(DockSlots.canReorder(1, 0));
+        assertFalse(DockSlots.canReorder(6, 5));
+        assertTrue(DockSlots.canReorder(2, 0));
+        assertTrue(DockSlots.canReorder(7, 5));
+    }
+
     @Test public void dockRowIsTheFirstColumnsTilesOrEveryTileOfASingleRow() {
         // #2428: the glass stays level with a dock tile, which advanced_effects no longer lifts.
         assertTrue(DockSlots.inDockRow(true, false, 0, 6));

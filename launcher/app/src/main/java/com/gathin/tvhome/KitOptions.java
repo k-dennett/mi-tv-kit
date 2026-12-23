@@ -31,9 +31,9 @@ final class KitOptions {
     record Grid(int widthDp, int columns) {
         static final Option[] HEADER = {
                 new Option(SECONDS, "Segundos del reloj", "Muestra los segundos en el reloj de Inicio."),
-                new Option(TOMORROW, "Clima de mañana", "Muestra el pronóstico de mañana junto a la fecha."),
+                new Option(TOMORROW, "Clima de mañana", "Con el clima activo, muestra el pronóstico de mañana junto a la fecha."),
                 new Option(DEVICE, "Nombre del Stick", "Muestra el nombre del Stick para reconocerlo al transmitir."),
-                new Option(SSID, "Nombre del Wi-Fi", "Muestra en Inicio el nombre de la red conectada.")
+                new Option(SSID, "Nombre del Wi-Fi", "Muestra la red conectada en Inicio. Requiere el permiso de ubicación aproximada.")
         };
         static final Option[] DISPLAY = {
                 new Option(CINEMA, "Modo nocturno", "En Auto, Mi TV Kit se atenúa de 19:00 a 07:00. El vídeo conserva su brillo."),

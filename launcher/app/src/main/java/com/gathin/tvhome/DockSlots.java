@@ -12,6 +12,10 @@ import java.util.Set;
 final class DockSlots {
     private DockSlots() { }
 
+    static boolean canReorder(int slots, int emptySlots) {
+        return slots - emptySlots >= 2;
+    }
+
     /**
      * Empty slots to put after the {@code docked} dock apps found. None when the dock is full, when no
      * dock app is installed (the first row fills so Home still has a dock) or when nothing follows.

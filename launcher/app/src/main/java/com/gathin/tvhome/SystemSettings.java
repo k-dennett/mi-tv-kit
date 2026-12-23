@@ -86,6 +86,14 @@ final class SystemSettings {
     private static final ComponentName AOSP_TV_SETTINGS =
             new ComponentName("com.android.tv.settings", "com.android.tv.settings.MainSettings");
 
+    /** Only offer a Home picker when the system can open it directly. */
+    static boolean hasHomePicker(Context context) {
+        ResolveInfo match = context.getPackageManager().resolveActivity(
+                new Intent(Settings.ACTION_HOME_SETTINGS), PackageManager.MATCH_DEFAULT_ONLY);
+        ActivityInfo info = match == null ? null : match.activityInfo;
+        return info != null && info.exported && !info.name.contains("CTSDummy");
+    }
+
     /** The first vendor settings entry from settings_fallback_components whose activity is installed, or null
      *  when none is. China-market firmware keeps pages the AOSP TV settings has no row for -
      *  Xiaomi's Account & Security, where the ADB switch lives - in the vendor's own settings app;
