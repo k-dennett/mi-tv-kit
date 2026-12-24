@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -21,6 +22,7 @@ const remoteDir = "/sdcard/Android/data/" + app + "/files/"
 // Descartarla al salir deja solo la tarea de Inicio que abre la casita.
 const start = "am start -W --activity-no-history -a android.intent.action.MAIN -c android.intent.category.HOME -n "
 const setHome = "cmd package set-home-activity --user 0 "
+const homeCandidates = "cmd package query-activities --brief --components --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
 const basicList = "pm list packages -e --user 0"
 const disabledList = "pm list packages -d --user 0"
 const wakeLocks = "dumpsys power | grep 'WAKE_LOCK' | grep -E 'mitv.updateservice|UpgradeService' | head -1"
@@ -65,16 +67,43 @@ func (s *run) state(id string, o options, enabled string) *backup {
 		if p.ID == updater {
 			s.require(s.cmd(wakeLocks) == "", "el actualizador de Xiaomi está ocupado")
 		}
-		user := s.cmd("dumpsys package " + p.ID + " | grep 'User 0:' | head -1")
-		mode := regexp.MustCompile("\\benabled=([01])\\b").FindStringSubmatch(user)
-		if len(mode) < 2 || !strings.Contains(user, "installed=true") {
+		mode := savedPackageMode(s.cmd("dumpsys package " + p.ID))
+		if mode == "" {
 			s.require(false, "no se pudo guardar el estado de "+p.ID)
 			break
 		}
-		b.Packages[p.ID] = mode[1]
+		b.Packages[p.ID] = mode
 	}
 	return b
 }
+
+var packageEnabled = regexp.MustCompile(`(?:^|[ \t])enabled=([01])(?:[ \t]|$)`)
+
+func savedPackageMode(out string) string {
+	// Android muestra también la copia de fábrica de algunas apps actualizadas.
+	// Solo la sección Packages describe la copia activa.
+	_, active, ok := strings.Cut("\n"+out, "\nPackages:\n")
+	if !ok {
+		return ""
+	}
+	var mode string
+	for _, line := range strings.Split(active, "\n") {
+		if line != "" && line[0] != ' ' && line[0] != '\t' {
+			break
+		}
+		state, ok := strings.CutPrefix(strings.TrimSpace(line), "User 0:")
+		if !ok || !slices.Contains(strings.Fields(state), "installed=true") {
+			continue
+		}
+		match := packageEnabled.FindStringSubmatch(state)
+		if mode != "" || len(match) == 0 {
+			return ""
+		}
+		mode = match[1]
+	}
+	return mode
+}
+
 func (s *run) themeFile(dir, file string, data []byte) {
 	if s.err != nil {
 		return
@@ -142,7 +171,16 @@ func (s *run) installApp(o options, dir string, b *backup, path string) {
 	}
 	s.launch(home)
 	s.require(s.cmd("cmd package compile -m speed -f "+app) == "Success", "Android no confirmó la optimización de Inicio")
-	s.cmd(setHome + home)
+	preferred := s.cmd(setHome + home)
+	if preferred == "Success" && lastLine(s.cmd(resolve)) == stock {
+		// En este Stick Android puede seguir priorizando el Inicio de fábrica.
+		// Verifica que Mi TV Kit abre y puede recibir Inicio antes de desactivar el original.
+		s.idle()
+		s.launch(home)
+		s.require(hasLine(s.cmd(homeCandidates), home), "Android no ofrece Mi TV Kit como Inicio")
+		s.disableSelected(packages[0], b, path)
+		s.cmd(setHome + home)
+	}
 	s.cmd("input keyevent 3")
 	s.pause(2 * time.Second)
 	s.checkHome(home)
@@ -192,10 +230,23 @@ func (s *run) primeReady(mode string) bool {
 	info := s.cmd("dumpsys package " + prime + " | grep -E 'versionCode=|status=' | head -12")
 	return strings.Contains(info, "versionCode=606024150 ") && strings.Contains(info, "status="+mode+"]")
 }
+
+func (s *run) disableSelected(p entry, b *backup, path string) {
+	s.require(s.listed(p.ID, "-e"), "cambió el estado de "+p.Label)
+	if s.err != nil {
+		return
+	}
+	fmt.Println("  ·", p.Label)
+	b.Touched[p.ID] = true
+	s.record(path, b)
+	s.cmd("pm disable-user --user 0 " + p.ID)
+	s.require(s.listed(p.ID, "-d") && !s.listed(p.ID, "-e"), "no se pudo inhabilitar "+p.Label)
+}
+
 func (s *run) clean(o options, b *backup, path string) {
 	s.idle()
 	for _, p := range packages {
-		if _, ok := b.Packages[p.ID]; !ok || s.err != nil {
+		if _, ok := b.Packages[p.ID]; !ok || b.Touched[p.ID] || s.err != nil {
 			continue
 		}
 		s.checkHome(home)
@@ -205,15 +256,7 @@ func (s *run) clean(o options, b *backup, path string) {
 		if p.ID == updater {
 			s.require(s.cmd(wakeLocks) == "", "el actualizador se está ejecutando")
 		}
-		s.require(s.listed(p.ID, "-e"), "cambió el estado de "+p.Label)
-		if s.err != nil {
-			return
-		}
-		fmt.Println("  ·", p.Label)
-		b.Touched[p.ID] = true
-		s.record(path, b)
-		s.cmd("pm disable-user --user 0 " + p.ID)
-		s.require(s.listed(p.ID, "-d") && !s.listed(p.ID, "-e"), "no se pudo inhabilitar "+p.Label)
+		s.disableSelected(p, b, path)
 	}
 	s.checkHome(home)
 	if o.Prime && s.listed(prime, "-e") && s.primeReady("speed-profile") {

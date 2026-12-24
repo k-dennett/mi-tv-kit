@@ -143,8 +143,13 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 		}
 		return "Status: ok", nil
 	case setHome + stock, setHome + home:
+		if cmd == setHome+home && d.fault == "prioridad de fábrica" && d.mode[original] != "3" {
+			return "Success", nil
+		}
 		d.owner = strings.TrimPrefix(cmd, setHome)
 		return "Success", nil
+	case homeCandidates:
+		return stock + "\n" + home, nil
 	case "input keyevent 3":
 		d.front = d.owner
 		return "", nil
@@ -192,16 +197,21 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 		return fmt.Sprintf("%x  %s", sha256.Sum256(d.files[path]), path), nil
 	case strings.HasPrefix(cmd, "pm list packages "):
 		return d.list(cmd), nil
-	case strings.HasPrefix(cmd, "dumpsys package ") && strings.HasSuffix(cmd, " | grep 'User 0:' | head -1"):
-		mode := d.mode[strings.Fields(cmd)[2]]
-		return "User 0: installed=true enabled=" + mode, nil
+	case strings.HasPrefix(cmd, "dumpsys package ") && len(strings.Fields(cmd)) == 3:
+		pkg := strings.Fields(cmd)[2]
+		return "  User 0:\nPackages:\n  Package [" + pkg + "]:\n    User 0: installed=true enabled=" + d.mode[pkg] +
+			"\n\nHidden system packages:\n  Package [" + pkg + "]:\n    User 0: installed=true enabled=3", nil
 	case strings.HasPrefix(cmd, "pm disable-user --user 0 "):
 		p := strings.TrimPrefix(cmd, "pm disable-user --user 0 ")
 		want := home
 		if p == app {
 			want = stock
 		}
-		if d.front != want || d.owner != want || d.mode[p] == "" || d.mode[p] == "3" {
+		owner := want
+		if p == original && d.fault == "prioridad de fábrica" {
+			owner = stock
+		}
+		if d.front != want || d.owner != owner || d.mode[p] == "" || d.mode[p] == "3" {
 			d.t.Fatalf("inhabilitación prematura o inesperada de %s", p)
 		}
 		d.mode[p] = "3"
@@ -302,11 +312,15 @@ func TestFlujoCompleto(t *testing.T) {
 		}
 	}
 	var cfg struct {
-		Weather bool     `json:"weather_by_ip"`
-		Dock    []string `json:"dock_apps"`
+		Weather         bool     `json:"weather_by_ip"`
+		Dock            []string `json:"dock_apps"`
+		LibraryExcluded []string `json:"library_excluded_apps"`
 	}
 	if err := json.Unmarshal(d.files[remoteDir+"config.json"], &cfg); err != nil || !cfg.Weather || len(cfg.Dock) != 6 {
 		t.Fatalf("configuración de clima o apps incorrecta %v", err)
+	}
+	if !slices.Contains(cfg.LibraryExcluded, remote) || d.mode[remote] != modes[remote] {
+		t.Fatal("el mando del móvil debe quedar habilitado y oculto en la biblioteca")
 	}
 	for _, file := range []string{"amanecer", "dia", "atardecer", "noche"} {
 		name := "wallpapers/" + file + ".jpg"
@@ -325,6 +339,26 @@ func TestFlujoCompleto(t *testing.T) {
 	d.settings["global device_name"] = "Otro nombre"
 	settings["global device_name"] = "Otro nombre"
 	if err := (&run{tv: d}).restore(d.saved(), d.path, false); err != nil {
+		t.Fatal(err)
+	}
+	d.checkRestored(modes, settings)
+}
+
+func TestFlujoConPrioridadDelInicioDeFabrica(t *testing.T) {
+	d := newStick(t)
+	d.fault = "prioridad de fábrica"
+	o := fullProfile()
+	o.Erase = false
+	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+	if err := d.install(o); err != nil {
+		t.Fatal(err)
+	}
+	b := d.saved()
+	if !b.Complete || d.owner != home || d.front != home ||
+		len(d.disabled) != len(packages) || d.disabled[0] != original || len(d.erased) != 0 {
+		t.Fatal("no se completó el cambio de Inicio con la prioridad de fábrica")
+	}
+	if err := (&run{tv: d}).restore(b, d.path, false); err != nil {
 		t.Fatal(err)
 	}
 	d.checkRestored(modes, settings)

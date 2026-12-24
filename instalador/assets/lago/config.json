@@ -35,6 +35,9 @@
   "date_below_clock": true,
   "header_white": true,
   "app_library": true,
+  "library_excluded_apps": [
+    "com.google.android.tv.remote.service"
+  ],
   "library_button": true,
   "library_ok_opens": true,
   "show_library_pill": false,
