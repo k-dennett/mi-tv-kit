@@ -62,8 +62,9 @@ Antes de instalar
 · Xiaomi Mi TV Stick de primera generación, modelo MiTV-AESP0, Android TV 9,
   compilación PI.2055 release-keys y un solo usuario. Para otros modelos
   usa la opción 5, que solo consulta información.
-· El ciclo completo de instalación y recuperación desde el Inicio de fábrica
-  está pendiente de validación en un Stick físico.
+· Se comprobó la instalación desde el Inicio de fábrica con el perfil
+  Completo, conservando los datos. Quedan por validar la recuperación y
+  el borrado opcional en un Stick físico.
 · Los ejecutables de escritorio carecen de firma de editor. Verifica el origen
   del ZIP y mantén activas las protecciones de tu equipo.
 

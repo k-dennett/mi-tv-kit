@@ -1,0 +1,65 @@
+name: Verificar instaladores publicados
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Etiqueta publicada de Mi TV Kit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  simular:
+    name: Simular en ${{ matrix.destino }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            destino: linux-x64
+            ejecutable: mi-tv-kit
+          - runner: windows-2025
+            destino: windows-x64
+            ejecutable: Mi TV Kit.exe
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION_PUBLICADA: ${{ inputs.version }}
+      DESTINO: ${{ matrix.destino }}
+      EJECUTABLE: ${{ matrix.ejecutable }}
+    steps:
+      - name: Verificar el ZIP y abrir la simulación sin conexión
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION_PUBLICADA -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw 'Indica una etiqueta de versión con el formato v1.2.3.'
+          }
+          Set-Location $env:RUNNER_TEMP
+          $archivo = "mi-tv-kit-$env:DESTINO.zip"
+          gh release download $env:VERSION_PUBLICADA --pattern $archivo --pattern SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo descargar la distribución.' }
+
+          $linea = @(Get-Content SHA256SUMS.txt | Where-Object { ($_ -split '\s+', 2)[1] -ceq $archivo })
+          if ($linea.Count -ne 1 -or (Get-FileHash $archivo -Algorithm SHA256).Hash -ne ($linea[0] -split '\s+', 2)[0]) {
+            throw 'La suma del ZIP difiere de la publicada.'
+          }
+          if ($IsLinux) {
+            unzip -q $archivo -d instalador
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo extraer el instalador.' }
+          } else {
+            Expand-Archive -LiteralPath $archivo -DestinationPath instalador
+          }
+
+          $programa = Join-Path (Resolve-Path instalador) $env:EJECUTABLE
+          $salida = @('1', '') | & $programa | Out-String
+          $salida
+          $version = $env:VERSION_PUBLICADA.Substring(1)
+          if ($LASTEXITCODE -ne 0 -or !$salida.Contains("Mi TV Kit $version") -or !$salida.Contains('perfil completo')) {
+            throw 'El asistente no mostró la versión y la simulación esperadas.'
+          }
