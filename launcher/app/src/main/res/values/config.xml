@@ -471,10 +471,11 @@
     <string-array name="library_apps" translatable="false">
     </string-array>
 
-    <!-- Keep the previous launcher enabled for recovery (option 8) but out of both library views.
+    <!-- Keep the previous launcher and the phone remote service enabled but out of the library.
          A theme can override this list. hidden_apps only affects the Home row. -->
     <string-array name="library_excluded_apps" translatable="false">
         <item>com.gathin.tvhome</item>
+        <item>com.google.android.tv.remote.service</item>
     </string-array>
 
     <!-- Module cards: an app that declares a card (docs/specs/card.md) can stand in for its tile with its own

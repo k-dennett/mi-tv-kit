@@ -3,7 +3,7 @@
 ## 1.0.1
 
 - Corrige la instalación desde el Inicio original del Xiaomi Mi TV Stick. El asistente guarda el estado de las aplicaciones activas y verifica el cambio de Inicio antes de continuar con la limpieza.
-- Oculta Android TV Remote Service en la Biblioteca del perfil Lago durante la instalación. El mando del móvil sigue habilitado.
+- Oculta Android TV Remote Service en la Biblioteca del perfil Lago al instalar o actualizar. El mando del móvil sigue habilitado.
 - Se comprobó en un Stick físico la instalación desde fábrica con el asistente corregido en macOS, el perfil Completo y la conservación de datos. Quedan pendientes la recuperación en el mismo ciclo y el borrado opcional.
 
 ## 1.0.0
