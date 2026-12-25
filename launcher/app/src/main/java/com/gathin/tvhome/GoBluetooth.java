@@ -31,21 +31,23 @@ final class GoBluetooth {
         final Map<Integer, BluetoothDevice> missing = new LinkedHashMap<>();
         final Map<Integer, Integer> reported = new LinkedHashMap<>();
         final List<String> offline = new ArrayList<>();
+        final List<Link> sinks = new ArrayList<>();
         final List<String> names;
 
         Report(Context app) {
-            names = snapshot(app, missing, reported, offline);
+            names = snapshot(app, missing, reported, offline, sinks);
         }
     }
 
     static List<String> snapshot(Context app) {
-        return snapshot(app, new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>());
+        return snapshot(app, new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), null);
     }
 
     private static List<String> snapshot(Context app, Map<Integer, BluetoothDevice> missing,
-                                         Map<Integer, Integer> reported, List<String> offline) {
+                                         Map<Integer, Integer> reported, List<String> offline,
+                                         List<Link> sinks) {
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P) {
-            List<String> active = activeLinks(app, missing, reported, offline);
+            List<String> active = activeLinks(app, missing, reported, offline, sinks);
             if (active != null) {
                 Log.d("TVHome-BT", "links " + active.size());
                 return active;
@@ -53,6 +55,7 @@ final class GoBluetooth {
             missing.clear();
             reported.clear();
             offline.clear();
+            if (sinks != null) sinks.clear();
         }
         // Older firmware may not expose the per-device link query. Do not substitute
         // the full list of remembered devices. Only use live input, audio and GATT data.
@@ -67,7 +70,7 @@ final class GoBluetooth {
         return names;
     }
 
-    private static final class Link {
+    static final class Link {
         final BluetoothDevice device;
         final String name;
         Link(BluetoothDevice device, String name) {
@@ -103,7 +106,8 @@ final class GoBluetooth {
 
     @SuppressLint({"MissingPermission", "DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
     private static List<String> activeLinks(Context app, Map<Integer, BluetoothDevice> missing,
-                                            Map<Integer, Integer> reported, List<String> offline) {
+                                            Map<Integer, Integer> reported, List<String> offline,
+                                            List<Link> sinks) {
         try {
             BluetoothManager manager = app.getSystemService(BluetoothManager.class);
             BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
@@ -116,13 +120,20 @@ final class GoBluetooth {
             Set<BluetoothDevice> paired = adapter.getBondedDevices();
             if (paired == null) return null;
             List<Link> links = new ArrayList<>();
+            boolean readSinks = sinks != null && GoAudio.supported();
             for (BluetoothDevice device : paired) {
                 if (Thread.currentThread().isInterrupted()) return names;
                 if (device == null) continue;
                 Link link = new Link(device, label(device.getName()));
                 if (Boolean.TRUE.equals(connected.invoke(device))) links.add(link);
                 else offline.add(link.name);
+                if (readSinks) {
+                    try {
+                        if (GoAudio.isSink(device)) sinks.add(link);
+                    } catch (RuntimeException unavailable) { /* Keep the accessory in the list. */ }
+                }
             }
+            if (readSinks) sinks.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             offline.sort(String.CASE_INSENSITIVE_ORDER);
             links.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
             String last = null;

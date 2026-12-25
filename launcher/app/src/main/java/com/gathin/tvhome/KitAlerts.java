@@ -2,7 +2,9 @@ package com.gathin.tvhome;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -35,6 +37,7 @@ final class KitAlerts extends BroadcastReceiver {
     private final PowerManager power;
     private final ConnectivityManager cm;
     private final Set<Network> networks = new HashSet<>();
+    private final Set<BluetoothDevice> audioDevices = new HashSet<>();
     private final NoticeBatch batch = new NoticeBatch();
     private long quietUntil;
     private boolean wifiRegistered, receiverRegistered;
@@ -107,6 +110,7 @@ final class KitAlerts extends BroadcastReceiver {
             f.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
             f.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
             f.addAction(LEVEL);
+            if (GoAudio.supported()) f.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
         }
         try {
             if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(this, f, Context.RECEIVER_NOT_EXPORTED);
@@ -165,6 +169,21 @@ final class KitAlerts extends BroadcastReceiver {
         s.schedule();
     }
 
+    static Boolean accessoryLink(String action, boolean audioSink, int profileState) {
+        if (BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED.equals(action)) {
+            if (profileState == BluetoothProfile.STATE_CONNECTED) return true;
+            if (profileState == BluetoothProfile.STATE_DISCONNECTED) return false;
+            return null;
+        }
+        // Audio sinks can have a separate connection for battery data. An ACL
+        // event on that link says nothing about the audio profile.
+        if (audioSink) return null;
+        if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action)) return false;
+        if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(action)
+                || BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(action)) return true;
+        return null;
+    }
+
     @Override public void onReceive(Context ctx, Intent event) {
         if (instance != this) return;
         String action = event.getAction();
@@ -179,7 +198,10 @@ final class KitAlerts extends BroadcastReceiver {
             if (device == null) return;
             if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(action)) {
                 int bond = event.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1);
-                if (bond == BluetoothDevice.BOND_NONE) batch.forget(device);
+                if (bond == BluetoothDevice.BOND_NONE) {
+                    audioDevices.remove(device);
+                    batch.forget(device);
+                }
                 if (bond != BluetoothDevice.BOND_BONDED || !GoBluetooth.connected(device)) return;
             }
             if (device.getBondState() != BluetoothDevice.BOND_BONDED) return;
@@ -189,7 +211,11 @@ final class KitAlerts extends BroadcastReceiver {
                 battery(name, event.getIntExtra(EXTRA,-1));
                 return;
             }
-            boolean up = !BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(action);
+            boolean audioEvent = BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED.equals(action);
+            if (audioEvent) audioDevices.add(device);
+            boolean audioSink = GoAudio.supported() && (audioDevices.contains(device) || GoAudio.isSink(device));
+            Boolean up = accessoryLink(action, audioSink, event.getIntExtra(BluetoothProfile.EXTRA_STATE, -1));
+            if (up == null) return;
             if (KitOptions.on(app,KitOptions.BT)) link(device, name, up);
             if (up && KitOptions.on(app,KitOptions.BATTERY)) battery(name, GoBluetooth.cachedLevel(device));
         } catch (RuntimeException ignored) { /* E.g. the adapter has just switched off. */ }

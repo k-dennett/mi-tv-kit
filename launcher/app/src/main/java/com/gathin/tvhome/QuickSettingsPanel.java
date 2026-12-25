@@ -1,8 +1,11 @@
 package com.gathin.tvhome;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.app.Dialog;
+import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.ActivityNotFoundException;
@@ -28,7 +31,6 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,9 +46,13 @@ final class QuickSettingsPanel {
     private Map<Integer, Integer> reportedLevels;
     private boolean reloading;
     private Dialog devices, personalization;
+    private Dialog audioChoice, audioConfirmation;
+    private GoAudio audio;
     private GoBattery batteries;
-    private final Map<BluetoothDevice, Level> levels = new HashMap<>();
+    // A present key with a null value identifies a completed read with no level.
+    private final Map<BluetoothDevice, GoBattery.Reading> batteryReadings = new HashMap<>();
     private List<String> lastNames, pairedOffline;
+    private List<GoBluetooth.Link> audioSinks;
     private Map<Integer, BluetoothDevice> lastMissing;
     private long lastRead;
     private boolean reading, refreshPending;
@@ -59,8 +65,12 @@ final class QuickSettingsPanel {
         @SuppressWarnings("deprecation")
         @Override public void onReceive(Context c, Intent intent) {
             BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-            if (device == null) levels.clear();
-            else levels.remove(device);
+            if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(intent.getAction())) {
+                stopBatteries();
+                batteryReadings.clear();
+            } else if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(intent.getAction())) {
+                batteryReadings.remove(device);
+            }
             changed();
         }
     };
@@ -74,7 +84,7 @@ final class QuickSettingsPanel {
         ++snapshot;
         lastNames = null;
         lastMissing = null;
-        stopBatteries();
+        audioSinks = null;
         btLabel.removeCallbacks(refresh);
     }
 
@@ -232,6 +242,7 @@ final class QuickSettingsPanel {
             filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
             filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
             filter.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
+            if (GoAudio.supported()) filter.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
             try {
                 host.registerReceiver(links, filter);
                 linkEvents = true;
@@ -292,12 +303,6 @@ final class QuickSettingsPanel {
         } catch (RuntimeException unavailable) { return "Sin lectura"; }
     }
 
-    private static final class Level {
-        final int percent;
-        final long time = SystemClock.elapsedRealtime();
-        Level(int percent) { this.percent = percent; }
-    }
-
     private void readDevices() {
         refreshPending = false;
         if (reading) return; // A stale completion starts the replacement after the debounce.
@@ -314,6 +319,7 @@ final class QuickSettingsPanel {
             lastRead = SystemClock.elapsedRealtime();
             lastNames = report.names;
             pairedOffline = report.offline;
+            audioSinks = report.sinks;
             lastMissing = report.missing;
             reportedLevels = report.reported;
             lowNotice(lastNames, reportedLevels);
@@ -324,33 +330,40 @@ final class QuickSettingsPanel {
 
     private void showLevels() {
         Dialog dialog = devices;
-        TextView list = dialog.findViewById(R.id.goDeviceNames);
+        // BLE can raise link events while we read. Keep one reader per dialog
+        // and apply results by bonded identity after each device list refresh.
+        batteryReadings.keySet().retainAll(lastMissing.values());
+        renderLevels(true);
+        if (batteries == null && !lastMissing.isEmpty()) {
+            batteries = new GoBattery(host, (device, level) -> {
+                if (devices != dialog || !dialog.isShowing()) return;
+                if (lastMissing != null && !lastMissing.containsValue(device)) return;
+                batteryReadings.put(device, level);
+                if (lastMissing != null) renderLevels(false);
+            });
+        }
+        if (batteries != null) batteries.read(lastMissing.values());
+    }
+
+    private void renderLevels(boolean resetScroll) {
         List<String> names = new ArrayList<>(lastNames);
         Map<Integer, Integer> percentages = new HashMap<>(reportedLevels);
-        Map<Integer, BluetoothDevice> needed = new LinkedHashMap<>();
-        // Rows can move when an unrelated accessory connects. Keep only live BLE fallback values.
-        levels.keySet().retainAll(lastMissing.values());
-        long now = SystemClock.elapsedRealtime();
         lastMissing.forEach((row, device) -> {
-            Level saved = levels.get(device);
-            if (saved != null && now - saved.time < 60_000) {
-                names.set(row, GoBluetooth.withLevel(names.get(row), saved.percent));
+            GoBattery.Reading saved = batteryReadings.get(device);
+            if (saved != null) {
+                String name = names.get(row);
+                names.set(row, saved.multiple
+                        ? host.getString(R.string.go_bt_battery_min, name, saved.percent)
+                        : GoBluetooth.withLevel(name, saved.percent));
                 percentages.put(row, saved.percent);
-            } else needed.put(row, device);
+            }
         });
         lowNotice(names, percentages);
-        render(list, annotated(names, percentages), true);
-        if (needed.isEmpty()) return;
-        int token = snapshot;
-        batteries = new GoBattery(host, needed, (row, level) -> {
-            if (token != snapshot || devices != dialog || !dialog.isShowing()) return;
-            levels.put(needed.get(row), new Level(level));
-            names.set(row, GoBluetooth.withLevel(names.get(row), level));
-            percentages.put(row, level);
-            lowNotice(names, percentages);
-            render(list, annotated(names, percentages), false);
-        });
-        batteries.start();
+        BluetoothDevice single = names.size() == 1 ? lastMissing.get(0) : null;
+        String unavailable = single != null && batteryReadings.containsKey(single)
+                ? host.getString(R.string.go_bt_battery_unavailable) : null;
+        render(devices.findViewById(R.id.goDeviceNames), describeBatteryRows(names, percentages, unavailable),
+                resetScroll);
     }
 
     private void render(TextView list, List<String> names, boolean resetScroll) {
@@ -374,11 +387,15 @@ final class QuickSettingsPanel {
         return names.size() + " conectados";
     }
 
-    private static List<String> annotated(List<String> names, Map<Integer, Integer> levels) {
+    static List<String> describeBatteryRows(List<String> names, Map<Integer, Integer> levels, String unavailable) {
         List<String> result = new ArrayList<>(names);
-        levels.forEach((row, percent) -> {
-            if (GoBluetooth.low(percent)) result.set(row, names.get(row) + " · Batería baja");
-        });
+        for (int row = 0; row < names.size(); ++row) {
+            Integer percent = levels.get(row);
+            if (percent == null && unavailable != null && names.size() == 1)
+                result.set(row, names.get(row) + " · " + unavailable);
+            else if (percent != null && GoBluetooth.low(percent))
+                result.set(row, names.get(row) + " · Batería baja");
+        }
         return result;
     }
 
@@ -436,19 +453,27 @@ final class QuickSettingsPanel {
                 d.findViewById(R.id.goReloadDevices).removeCallbacks(resetRefresh);
                 reloading = false;
                 devices = null;
+                stopAudio();
                 stopBatteries();
-                levels.clear();
+                batteryReadings.clear();
             }
         });
         TextView reload = d.findViewById(R.id.goReloadDevices);
+        TextView reconnect = d.findViewById(R.id.goReconnectAudio);
         GoFeedback.bind(reload);
         GoFeedback.bind(d.findViewById(R.id.goAddDevice));
+        if (GoAudio.supported()) {
+            reconnect.setVisibility(View.VISIBLE);
+            GoFeedback.bind(reconnect);
+            reconnect.setOnClickListener(v -> chooseAudio(d, reconnect));
+        }
         reload.setOnClickListener(v -> {
             if (reloading) return;
             reloading = true;
             reload.setText("Actualizando…");
             ((TextView) d.findViewById(R.id.goDeviceNames)).setText(R.string.go_bt_loading);
-            levels.clear();
+            stopBatteries();
+            batteryReadings.clear();
             invalidateDevices();
             readDevices();
         });
@@ -462,6 +487,75 @@ final class QuickSettingsPanel {
         if (reading || refreshPending) return;
         if (lastNames != null && SystemClock.elapsedRealtime() - lastRead < 5_000) showLevels();
         else readDevices();
+    }
+
+    private void chooseAudio(Dialog dialog, TextView button) {
+        if (audio != null || audioChoice != null || audioConfirmation != null) return;
+        if (audioSinks == null || audioSinks.isEmpty()) {
+            int message = audioSinks == null ? R.string.go_bt_loading : R.string.go_audio_no_sinks;
+            NightMode.toast(host, message, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<GoBluetooth.Link> choices = new ArrayList<>(audioSinks);
+        String[] names = new String[choices.size()];
+        Map<String, Integer> occurrences = new HashMap<>();
+        for (int i = 0; i < choices.size(); ++i) {
+            String name = choices.get(i).name;
+            int count = occurrences.merge(name.toLowerCase(Locale.ROOT), 1, Integer::sum);
+            names[i] = count == 1 ? name : name + " (" + count + ")";
+        }
+        audioChoice = new AlertDialog.Builder(host)
+                .setTitle(R.string.go_audio_choose)
+                .setItems(names, (ignored, selected) -> connectAudio(dialog, button, choices.get(selected), null))
+                .create();
+        audioChoice.setOnDismissListener(ignored -> audioChoice = null);
+        NightMode.show(audioChoice);
+    }
+
+    private void connectAudio(Dialog dialog, TextView button, GoBluetooth.Link selected, BluetoothDevice previous) {
+        if (closed || devices != dialog || !dialog.isShowing()) return;
+        button.setText(previous == null ? R.string.go_audio_connecting : R.string.go_audio_switching);
+        audio = new GoAudio(host.getApplicationContext(), selected.device, previous,
+                other -> {
+                    audio = null;
+                    if (closed || devices != dialog || !dialog.isShowing()) return;
+                    button.setText(R.string.go_audio_reconnect);
+                    confirmAudioSwitch(dialog, button, selected, other);
+                },
+                message -> {
+                    audio = null;
+                    if (closed || devices != dialog || !dialog.isShowing()) return;
+                    button.setText(R.string.go_audio_reconnect);
+                    NightMode.toast(host, message, Toast.LENGTH_LONG).show();
+                    changed();
+                });
+        audio.start();
+    }
+
+    @SuppressLint("MissingPermission") // The audio action is only offered on Android 9.
+    private void confirmAudioSwitch(Dialog dialog, TextView button, GoBluetooth.Link selected, BluetoothDevice other) {
+        String name = GoBluetooth.label(other.getName());
+        if (name.isEmpty()) name = host.getString(R.string.go_audio_current_accessory);
+        AlertDialog confirmation = new AlertDialog.Builder(host)
+                .setTitle(R.string.go_audio_switch_question)
+                .setMessage(host.getString(R.string.go_audio_switch_message, name, selected.name))
+                .setNegativeButton(R.string.go_audio_cancel, null)
+                .setPositiveButton(R.string.go_audio_switch, (ignored, which) ->
+                        connectAudio(dialog, button, selected, other))
+                .create();
+        audioConfirmation = confirmation;
+        confirmation.setOnDismissListener(ignored -> {
+            if (audioConfirmation == confirmation) audioConfirmation = null;
+        });
+        NightMode.show(confirmation);
+        confirmation.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+    }
+
+    private void stopAudio() {
+        if (audioChoice != null) audioChoice.dismiss();
+        if (audioConfirmation != null) audioConfirmation.dismiss();
+        if (audio != null) audio.detach();
+        audio = null;
     }
 
     private void openAccessories() {
@@ -496,9 +590,11 @@ final class QuickSettingsPanel {
     void close() {
         if (closed) return;
         closed = true;
+        stopAudio();
         tasks.close();
         invalidateDevices();
-        levels.clear();
+        stopBatteries();
+        batteryReadings.clear();
         if (inputs != null) {
             inputs.unregisterInputDeviceListener(monitor);
             inputs = null;

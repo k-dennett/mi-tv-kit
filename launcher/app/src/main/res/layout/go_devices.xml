@@ -19,6 +19,10 @@
     <TextView android:id="@+id/goReloadDevices" style="@style/TopButton"
         android:layout_marginStart="0dp" android:layout_width="match_parent"
         android:gravity="center" android:text="@string/go_bt_reload"/>
+    <TextView android:id="@+id/goReconnectAudio" style="@style/TopButton"
+        android:layout_marginTop="8dp" android:layout_marginStart="0dp"
+        android:layout_width="match_parent" android:gravity="center"
+        android:text="@string/go_audio_reconnect" android:visibility="gone"/>
     <TextView android:id="@+id/goAddDevice" style="@style/TopButton"
         android:layout_marginTop="8dp" android:layout_marginStart="0dp"
         android:layout_width="match_parent" android:gravity="center" android:text="@string/go_add_device"/>

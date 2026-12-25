@@ -25,6 +25,22 @@
     <string name="go_bt_empty" translatable="false">Ver dispositivos</string>
     <string name="go_bt_detected" translatable="false">Dispositivos conectados</string>
     <string name="go_bt_reload" translatable="false">Actualizar lista</string>
+    <string name="go_bt_battery_unavailable" translatable="false">Batería no disponible</string>
+    <string name="go_bt_battery_min" translatable="false">%1$s · mín. %2$d %%</string>
+    <string name="go_audio_reconnect" translatable="false">Reconectar audio</string>
+    <string name="go_audio_connecting" translatable="false">Conectando audio…</string>
+    <string name="go_audio_connected" translatable="false">Audio Bluetooth conectado</string>
+    <string name="go_audio_already_connected" translatable="false">El audio ya está seleccionado en este accesorio</string>
+    <string name="go_audio_switch_question" translatable="false">¿Cambiar la salida de audio?</string>
+    <string name="go_audio_switch_message" translatable="false">El audio pasará de %1$s a %2$s. Ambos accesorios seguirán vinculados.</string>
+    <string name="go_audio_switch" translatable="false">Cambiar audio</string>
+    <string name="go_audio_switching" translatable="false">Cambiando audio…</string>
+    <string name="go_audio_cancel" translatable="false">Cancelar</string>
+    <string name="go_audio_current_accessory" translatable="false">el accesorio actual</string>
+    <string name="go_audio_changed" translatable="false">La salida de audio cambió. Vuelve a elegir el accesorio.</string>
+    <string name="go_audio_failed" translatable="false">No se pudo conectar el audio. Pausa el otro equipo e inténtalo de nuevo.</string>
+    <string name="go_audio_no_sinks" translatable="false">No hay accesorios de audio vinculados</string>
+    <string name="go_audio_choose" translatable="false">Elige un accesorio de audio</string>
     <string name="go_focus_title" translatable="false">Foco de vinculación Bluetooth</string>
     <string name="go_focus_description" translatable="false">Este servicio puede consultar el contenido de las ventanas. Solo busca los botones del diálogo de vinculación de Android TV para seleccionar Vincular. Tú confirmas con OK. Puedes desactivarlo sin perder los atajos de Aplicaciones.</string>
 </resources>
