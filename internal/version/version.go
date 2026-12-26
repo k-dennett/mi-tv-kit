@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	Code int    = 21
-	Name string = "1.1.0"
+	Code int    = 22
+	Name string = "1.1.1"
 )
 
 // MatchAPK accepts aapt dump badging from the optimized build for this release.

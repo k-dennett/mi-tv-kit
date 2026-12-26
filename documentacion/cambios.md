@@ -1,5 +1,10 @@
 # Cambios de Mi TV Kit
 
+## 1.1.1
+
+- Corrige **6 · Reactivar** en los Xiaomi Mi TV Stick que siguen abriendo el Inicio de Android TV después de elegir Mi TV Kit. El asistente verifica que Mi TV Kit se abre antes de inhabilitar el Inicio original cuando hace falta y deja disponible la recuperación con la opción **3**.
+- Se comprobó en un Stick físico el ciclo **3 → 6** con el asistente corregido y el APK oficial 1.1.0. La casita abrió Android TV tras recuperarlo y volvió a Mi TV Kit tras reactivarlo. El borrado opcional sigue pendiente de prueba en hardware.
+
 ## 1.1.0
 
 - **Reconectar audio** permite elegir un accesorio vinculado en el Centro de control. Si el audio está en otro accesorio, Mi TV Kit pide confirmación antes de cambiar la salida. El cambio se comprobó del Bose SoundLink Micro a los HUAWEI FreeClip 2 con ambos conectados.

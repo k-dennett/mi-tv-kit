@@ -63,8 +63,9 @@ Antes de instalar
   compilación PI.2055 release-keys y un solo usuario. Para otros modelos
   usa la opción 5, que solo consulta información.
 · Se comprobó la instalación desde el Inicio de fábrica con los perfiles
-  Personalizar y Completo, conservando los datos. Quedan por validar
-  la recuperación y el borrado opcional en un Stick físico.
+  Personalizar y Completo, conservando los datos. También se probaron la
+  recuperación con 3 y la reactivación con 6. Queda por validar el borrado
+  opcional en un Stick físico.
 · Los ejecutables de escritorio carecen de firma de editor. Verifica el origen
   del ZIP y mantén activas las protecciones de tu equipo.
 
@@ -121,7 +122,8 @@ Recuperación desde el computador de la instalación
 · Si instalaste con 2, vuelve a activar la depuración y elige 3. Confirma
   con RESTAURAR para recuperar Android TV y los ajustes guardados. La copia
   no recupera los datos borrados. Con 4 puedes reactivar solo el actualizador
-  de Xiaomi. Con 6 puedes comprobar o reactivar Mi TV Kit.
+  de Xiaomi. Para volver a Mi TV Kit tras usar 3, elige 6 y confirma con
+  REACTIVAR.
 · Si usas un Inicio compatible de CleanYourTV, la opción 7 permite migrar
   conservando ese Inicio y sus datos. Para volver a él, usa 8 y REVERTIR.
 · Si se corta la conexión, vuelve a conectar el mismo Stick y usa 3 u 8
