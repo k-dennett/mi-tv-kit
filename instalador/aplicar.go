@@ -171,6 +171,10 @@ func (s *run) installApp(o options, dir string, b *backup, path string) {
 	}
 	s.launch(home)
 	s.require(s.cmd("cmd package compile -m speed -f "+app) == "Success", "Android no confirmó la optimización de Inicio")
+	s.assignKitHome(b, path)
+}
+
+func (s *run) assignKitHome(b *backup, path string) {
 	preferred := s.cmd(setHome + home)
 	if preferred == "Success" && lastLine(s.cmd(resolve)) == stock {
 		// En este Stick Android puede seguir priorizando el Inicio de fábrica.
@@ -178,6 +182,7 @@ func (s *run) installApp(o options, dir string, b *backup, path string) {
 		s.idle()
 		s.launch(home)
 		s.require(hasLine(s.cmd(homeCandidates), home), "Android no ofrece Mi TV Kit como Inicio")
+		s.require(b.Packages[original] != "", "falta el Inicio original en la copia")
 		s.disableSelected(packages[0], b, path)
 		s.cmd(setHome + home)
 	}

@@ -286,6 +286,26 @@ func TestUpdateKitReactivacionSinUbicacion(t *testing.T) {
 	}
 }
 
+func TestUpdateKitReactivarConPrioridadDelInicioDeFabrica(t *testing.T) {
+	d := installedKit(t)
+	d.code = version.Code
+	d.restoreOriginal()
+	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+	disabled, erased := len(d.disabled), len(d.erased)
+	d.fault = "prioridad de fábrica"
+	if err := d.update("s\n\n\nREACTIVAR"); err != nil {
+		t.Fatal(err)
+	}
+	b := d.saved()
+	if !b.Complete || !b.Touched[original] || d.owner != home || d.front != home ||
+		d.mode[original] != "3" || len(d.disabled) != disabled+1 || d.disabled[disabled] != original ||
+		len(d.erased) != erased || d.updates != 0 {
+		t.Fatal("reactivación incompleta o cambios ajenos al Inicio")
+	}
+	d.restoreOriginal()
+	d.checkRestored(modes, settings)
+}
+
 func TestUpdateKitFalloReactivacion(t *testing.T) {
 	d := installedKit(t)
 	d.restoreOriginal()

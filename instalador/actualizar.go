@@ -322,7 +322,8 @@ func (s *run) reactivateKit(id, path string, o options) error {
 		s.cmd("pm grant --user 0 " + app + " " + coarse)
 		s.require(s.migrationLocation(app), "no se autorizó mostrar el nombre de red")
 	}
-	s.switchMigrationHome(home)
+	s.launch(home)
+	s.assignKitHome(b, path)
 	s.configure(o, b, path)
 	s.checkHome(home)
 	if s.err == nil {
