@@ -50,7 +50,7 @@ final class ClockScene {
     private final Random random = new Random();
     private final ViewGroup content;
     private final View cover;
-    private final boolean separateSeconds;
+    private final boolean kitOnPie;
     private final TextView weather;
     private final ClockRefresh clockRefresh;
     private final ImageView ambient;
@@ -97,7 +97,7 @@ final class ClockScene {
     }
 
     private void scheduleMove() {
-        handler.postAtTime(tick, nextMove(SystemClock.uptimeMillis(), separateSeconds));
+        handler.postAtTime(tick, nextMove(SystemClock.uptimeMillis(), kitOnPie));
     }
 
     static void blackWindow(Window window) {
@@ -122,7 +122,7 @@ final class ClockScene {
         }
         // The lake is for Home only. Do not allocate a gradient or decode a wallpaper here.
         boolean kit = KitShelf.enabled(cfg);
-        separateSeconds = kit && Build.VERSION.SDK_INT == Build.VERSION_CODES.P;
+        kitOnPie = kit && Build.VERSION.SDK_INT == Build.VERSION_CODES.P;
         if (kit || (!cfg.clockGlow && !cfg.clockWallpaper)) {
             ambient.setVisibility(View.GONE);
             glow = null;
@@ -153,7 +153,9 @@ final class ClockScene {
     private void revealClock() {
         if (!started) return;
         placeClock();
-        content.animate().alpha(1f).setDuration(1200).start();
+        // Avoid animating the whole group while Android 9 opens the dream window.
+        if (kitOnPie) content.setAlpha(1f);
+        else content.animate().alpha(1f).setDuration(1200).start();
     }
 
     void start() {
