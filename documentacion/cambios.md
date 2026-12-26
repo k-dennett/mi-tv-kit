@@ -1,10 +1,11 @@
 # Cambios de Mi TV Kit
 
-## Próxima versión
+## 1.1.0
 
 - **Reconectar audio** permite elegir un accesorio vinculado en el Centro de control. Si el audio está en otro accesorio, Mi TV Kit pide confirmación antes de cambiar la salida. El cambio se comprobó del Bose SoundLink Micro a los HUAWEI FreeClip 2 con ambos conectados.
 - El panel Bluetooth muestra los porcentajes a medida que termina cada consulta. Si hay varios accesorios conectados, solo añade texto de batería a los que informan un nivel. Se comprobó la lectura de los FreeClip 2. El Bose SoundLink Micro sigue sin entregar un nivel verificable.
 - Los avisos de audífonos y parlantes siguen el estado de la conexión de audio. Una consulta de batería ya no se anuncia como desconexión del audio.
+- Con la compilación de prueba se verificó la instalación desde el Inicio de fábrica en un Stick físico con el perfil Personalizar. Tras volver a vincular ambos accesorios, cancelar mantuvo el sonido en el Bose y confirmar lo pasó a los FreeClip 2 con el parlante encendido.
 
 ## 1.0.1
 

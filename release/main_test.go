@@ -58,7 +58,7 @@ func TestArchive(t *testing.T) {
 						t.Fatal("ejecutable alterado")
 					}
 				case 1:
-					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB"} {
+					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB", "ACTUALIZAR", "Reconectar audio"} {
 						if !strings.Contains(string(raw), required) {
 							t.Fatalf("%s: falta %q en la guía", name, required)
 						}

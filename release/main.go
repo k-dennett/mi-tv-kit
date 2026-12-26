@@ -62,11 +62,17 @@ Antes de instalar
 · Xiaomi Mi TV Stick de primera generación, modelo MiTV-AESP0, Android TV 9,
   compilación PI.2055 release-keys y un solo usuario. Para otros modelos
   usa la opción 5, que solo consulta información.
-· Se comprobó la instalación desde el Inicio de fábrica con el perfil
-  Completo, conservando los datos. Quedan por validar la recuperación y
-  el borrado opcional en un Stick físico.
+· Se comprobó la instalación desde el Inicio de fábrica con los perfiles
+  Personalizar y Completo, conservando los datos. Quedan por validar
+  la recuperación y el borrado opcional en un Stick físico.
 · Los ejecutables de escritorio carecen de firma de editor. Verifica el origen
   del ZIP y mantén activas las protecciones de tu equipo.
+
+Si ya usas Mi TV Kit
+· Abre el nuevo asistente desde el computador y la cuenta de la instalación
+  original. Prepara la conexión como indica el paso 3 y elige 6. Confirma
+  con ACTUALIZAR cuando se te indique. Se conservan tus preferencias y datos.
+  Apaga la depuración USB al terminar.
 
 Instalación desde Android TV
 1. Extrae el ZIP. ` + open + `
@@ -95,6 +101,10 @@ Con el mando
 · Con los atajos activos, toca Aplicaciones para abrir la biblioteca.
   Mantén Aplicaciones un segundo para abrir el Centro de control.
   Atrás cierra el panel y te devuelve a la pantalla anterior.
+· En Centro de control → Bluetooth → Reconectar audio, elige un accesorio
+  vinculado. Si ya suena otro, confirma con Cambiar audio o pulsa Cancelar
+  para mantener la salida actual. Los porcentajes de batería aparecen a
+  medida que se reciben lecturas fiables.
 · En la biblioteca, mantén OK sobre una app y elige Editar Inicio.
   Pulsa OK en cada acceso que quieras añadir o quitar. La app se conserva.
 · En Pantalla, ajusta el Modo nocturno y Salvapantallas tenue por separado.

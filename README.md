@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**1.0.1** · [Descargar](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**1.1.0** · [Descargar](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 | Inicio de Android TV | Ejemplo de Inicio con Mi TV Kit |
 | :---: | :---: |
@@ -83,30 +83,31 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 | --- | --- |
 | Quieres conocer los cambios antes de conectar el Stick | **1 · Simular sin conexión** |
 | Tienes el modelo compatible y usas el Inicio original | **2 · Instalar desde el Inicio de fábrica** |
+| Ya usas Mi TV Kit y quieres actualizarlo | **6 · Comprobar, reactivar o actualizar** desde el mismo computador |
 | Tienes otro Stick, una TV Box u otra compilación | **5 · Diagnóstico de solo lectura** si admite ADB por red en el puerto 5555 |
 | Usas un Inicio compatible de CleanYourTV en el modelo indicado | **7 · Migrar**, con la posibilidad de volver mediante la **8** |
 | Solo quieres configurar un teclado físico en el modelo compatible | **9 · Configurar un teclado físico**, incluso sin instalar Mi TV Kit |
 
 > [!IMPORTANT]
-> La instalación desde el Inicio de fábrica con el asistente corregido se comprobó desde un Mac en un Mi TV Stick compatible, con el perfil Completo y conservando los datos. Quedan pendientes la prueba de recuperación con la opción **3** y la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
+> En un Mac se comprobó la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. Quedan pendientes la prueba de recuperación con la opción **3** y la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
 
 ## Descargas
 
 Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
-| Computador | Descargar Mi TV Kit 1.0.1 | Abrir tras extraer |
+| Computador | Descargar Mi TV Kit 1.1.0 | Abrir tras extraer |
 | --- | --- | --- |
-| macOS · Apple Silicon | [ZIP para Apple Silicon](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.0.1/mi-tv-kit-macos-arm64.zip) | `Mi TV Kit.command` |
-| macOS · Intel | [ZIP para Intel](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.0.1/mi-tv-kit-macos-intel.zip) | `Mi TV Kit.command` |
-| Windows · x64 | [ZIP para Windows](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.0.1/mi-tv-kit-windows-x64.zip) | `Mi TV Kit.exe` |
-| Linux · x64 | [ZIP para Linux](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.0.1/mi-tv-kit-linux-x64.zip) | `./mi-tv-kit` en una terminal |
+| macOS · Apple Silicon | [ZIP para Apple Silicon](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.0/mi-tv-kit-macos-arm64.zip) | `Mi TV Kit.command` |
+| macOS · Intel | [ZIP para Intel](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.0/mi-tv-kit-macos-intel.zip) | `Mi TV Kit.command` |
+| Windows · x64 | [ZIP para Windows](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.0/mi-tv-kit-windows-x64.zip) | `Mi TV Kit.exe` |
+| Linux · x64 | [ZIP para Linux](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.0/mi-tv-kit-linux-x64.zip) | `./mi-tv-kit` en una terminal |
 
 El APK de Android está firmado. Los ejecutables de escritorio carecen de firma de editor. Si tu sistema bloquea el asistente, mantén las protecciones activas y revisa el origen de la descarga. También puedes [compilar desde el código](documentacion/compilar.md).
 
 <details>
 <summary>Cómo comprobar la descarga</summary>
 
-Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.0.1/SHA256SUMS.txt). Antes de extraer el ZIP, abre una terminal en su carpeta. Ejecuta el comando de tu sistema y compara los 64 caracteres del resultado con la línea del mismo archivo. Si difieren, descarta esa descarga.
+Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.0/SHA256SUMS.txt). Antes de extraer el ZIP, abre una terminal en su carpeta. Ejecuta el comando de tu sistema y compara los 64 caracteres del resultado con la línea del mismo archivo. Si difieren, descarta esa descarga.
 
 | Sistema | Comando |
 | --- | --- |
@@ -118,6 +119,8 @@ Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/downlo
 </details>
 
 ## Instalación
+
+**Si ya usas Mi TV Kit**, abre el asistente del nuevo ZIP en el computador y la cuenta de la instalación original. Prepara la conexión como indica el paso 2, elige **6** y confirma con `ACTUALIZAR` cuando se te indique. Se conservan tus preferencias y datos. Apaga la depuración USB al terminar.
 
 ![Menú numerado del asistente de Mi TV Kit en Terminal](documentacion/imagenes/asistente.png)
 
@@ -164,6 +167,12 @@ El orden inicial es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube 
 3. Pulsa **Atrás** para salir. Si tienes al menos dos accesos en Inicio, mantén **OK** sobre uno y elige **Mover**. Usa las flechas para colocarlo y pulsa **Atrás** dos veces para terminar.
 
 Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favoritas y están llenas, libera un lugar o amplía las filas. Si ya usas filas adicionales y se llenan, tendrás que confirmar antes de desplazar otro acceso.
+
+### Audio y batería Bluetooth
+
+Abre **Centro de control → Bluetooth → Reconectar audio** y elige unos audífonos o un parlante ya vinculado. Si el sonido sale por otro accesorio, **Cancelar** mantiene la salida actual y **Cambiar audio** lo pasa al que elegiste. Puedes dejar ambos encendidos y vinculados.
+
+Al abrir Bluetooth verás primero los nombres. Espera unos segundos para que aparezcan los porcentajes disponibles. En las pruebas, los HUAWEI FreeClip 2 informaron su batería. El Bose SoundLink Micro aparece solo con su nombre cuando hay varios accesorios conectados porque el Stick no obtiene un nivel fiable.
 
 ### Teclado físico
 
