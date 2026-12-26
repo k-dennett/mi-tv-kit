@@ -1,5 +1,9 @@
 # Cambios de Mi TV Kit
 
+## 1.1.2
+
+- En Android TV 9, el reloj de Mi TV Kit aparece directamente al entrar al salvapantallas y conserva el fundido al cambiar de posición cada minuto.
+
 ## 1.1.1
 
 - Corrige **6 · Reactivar** en los Xiaomi Mi TV Stick que siguen abriendo el Inicio de Android TV después de elegir Mi TV Kit. El asistente verifica que Mi TV Kit se abre antes de inhabilitar el Inicio original cuando hace falta y deja disponible la recuperación con la opción **3**.
