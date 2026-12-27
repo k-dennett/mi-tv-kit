@@ -40,7 +40,7 @@
     <string name="kit_display_title" translatable="false">Brillo de Mi TV Kit y del reloj</string>
     <string name="kit_info" translatable="false">Ayuda</string>
     <string name="kit_version" translatable="false">Mi TV Kit · Versión %1$s</string>
-    <string name="kit_info_hint" translatable="false">Pulsa ↓ para conocer los atajos del mando.</string>
+    <string name="kit_info_hint" translatable="false">Pulsa ↓ para consultar los gestos del mando, la actualización y la recuperación.</string>
     <string name="kit_info_apps" translatable="false">Aplicaciones   ·   Abre la biblioteca</string>
     <string name="kit_info_control" translatable="false">Mantén Aplicaciones   ·   Abre el Centro de control</string>
     <string name="kit_info_edit" translatable="false">Mantén OK sobre una app   ·   Edita sus accesos</string>
@@ -49,6 +49,12 @@
     <string name="kit_guide_control" translatable="false">Con los atajos activos, mantén OK en Ajustes del dispositivo para personalizar Inicio.</string>
     <string name="kit_guide_edit" translatable="false">En la biblioteca elige Editar Inicio para añadir o quitar varias apps con OK.</string>
     <string name="kit_guide_back" translatable="false">Los cambios confirmados con OK se conservan al volver.</string>
+    <string name="kit_info_keys" translatable="false">Comprobar los atajos del mando</string>
+    <string name="kit_info_update" translatable="false">Actualizar Mi TV Kit</string>
+    <string name="kit_info_restore" translatable="false">Volver al Inicio anterior</string>
+    <string name="kit_guide_keys" translatable="false">En Ajustes del dispositivo → Accesibilidad, revisa Atajos de Aplicaciones. Prueba un toque y una pulsación larga.</string>
+    <string name="kit_guide_update" translatable="false">Abre el nuevo asistente y elige 6. Si falta la copia, se creará una antes de actualizar. Confirma con ACTUALIZAR.</string>
+    <string name="kit_guide_restore" translatable="false">Usa el computador que guarda la copia. Elige 3 si instalaste desde Android TV u 8 si migraste desde CleanYourTV.</string>
     <style name="KitSection">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

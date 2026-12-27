@@ -62,7 +62,7 @@ Antes de instalar
 · Xiaomi Mi TV Stick de primera generación, modelo MiTV-AESP0, Android TV 9,
   compilación PI.2055 release-keys y un solo usuario. Para otros modelos
   usa la opción 5, que solo consulta información.
-· Se comprobó la instalación desde el Inicio de fábrica con los perfiles
+· En versiones anteriores se comprobó la instalación de fábrica con los perfiles
   Personalizar y Completo, conservando los datos. También se probaron la
   recuperación con 3 y la reactivación con 6. Queda por validar el borrado
   opcional en un Stick físico.
@@ -70,10 +70,18 @@ Antes de instalar
   del ZIP y mantén activas las protecciones de tu equipo.
 
 Si ya usas Mi TV Kit
-· Abre el nuevo asistente desde el computador y la cuenta de la instalación
-  original. Prepara la conexión como indica el paso 3 y elige 6. Confirma
-  con ACTUALIZAR cuando se te indique. Se conservan tus preferencias y datos.
-  Apaga la depuración USB al terminar.
+· Si conservas la copia original, usa el computador y la cuenta que la guardan.
+· Prepara la conexión como indica el paso 3 y elige 6. Confirma con ACTUALIZAR.
+  Se conservan tus preferencias y datos. Apaga la depuración USB al terminar.
+· Si Mi TV Kit es tu Inicio y falta la copia, el asistente guardará y verificará
+  una nueva antes de actualizar. Si ya tienes la misma versión, escribe GUARDAR
+  para crear solo la copia. Pulsa Intro para cancelar. Las apps y sus datos
+  privados se quedan en el Stick.
+· Si instalaste con 2 y Mi TV Kit está activo, la opción 6 puede ofrecer
+  precompilar Prime Video. Ocupa más espacio y la mejora puede ser pequeña.
+  Escribe OPTIMIZAR para aceptar o pulsa Intro para omitirlo. Al recuperar
+  Android TV con 3 se intenta volver al modo anterior si la versión de
+  Prime Video sigue siendo la misma.
 
 Instalación desde Android TV
 1. Extrae el ZIP. ` + open + `
@@ -99,6 +107,8 @@ Instalación desde Android TV
 Con el mando
 · Mantén OK en el engranaje y elige Personalizar Inicio. En Diseño, prueba
   de 4 a 7 columnas y hasta dos filas adicionales. OK guarda cada cambio.
+· En Ayuda, usa ↓ para consultar los gestos, la actualización y la recuperación.
+  Actualizar aplicaciones abre Google Play. Para Mi TV Kit usa 6 en el computador.
 · Con los atajos activos, toca Aplicaciones para abrir la biblioteca.
   Mantén Aplicaciones un segundo para abrir el Centro de control.
   Atrás cierra el panel y te devuelve a la pantalla anterior.
@@ -118,7 +128,23 @@ Con el mando
   en Español (España) o Mayús + 2 en Inglés (EE. UU., internacional).
   Si el teclado está en reposo, pulsa Mayús y repite la búsqueda.
 
-Recuperación desde el computador de la instalación
+Soluciones rápidas
+· Si el asistente no encuentra el Stick, revisa la IP, la red y la autorización
+  en la TV. Comprueba la conexión con 5.
+· Si aparece Revisar, comprueba el elemento indicado y repite la comprobación
+  con 6 desde Inicio. Para los atajos, revisa Ajustes → Accesibilidad.
+· Si la copia no se puede validar, consérvala y revisa la cuenta y el equipo
+  donde se guardó. Evita reinstalar o borrar datos.
+
+Recuperación desde el computador que guarda la copia
+· Conserva la carpeta de tu Stick dentro de MiTVKit. El asistente muestra
+  la ruta al guardar la copia.
+· Si la opción 6 creó una copia al faltar la original, 3 vuelve a Android TV
+  o 8 a CleanYourTV, según indique el resumen. Revisa los atajos y el reloj.
+  No se reconstruyen ajustes, permisos ni paquetes anteriores. La opción 4
+  necesita la copia original. Reactivar tras usar 3 requiere su registro.
+
+Con la copia original
 · Si instalaste con 2, vuelve a activar la depuración y elige 3. Confirma
   con RESTAURAR para recuperar Android TV y los ajustes guardados. La copia
   no recupera los datos borrados. Con 4 puedes reactivar solo el actualizador
@@ -128,7 +154,7 @@ Recuperación desde el computador de la instalación
   conservando ese Inicio y sus datos. Para volver a él, usa 8 y REVERTIR.
 · Si se corta la conexión, vuelve a conectar el mismo Stick y usa 3 u 8
   según el caso. Si aparece la recuperación de Google, mantén el Stick
-  encendido y evita reiniciarlo hasta recuperar el Inicio original.
+  encendido y evita reiniciarlo. Si instalaste con 2, usa 3 para recuperarlo.
 
 Guía y preguntas frecuentes · https://github.com/k-dennett/mi-tv-kit#readme
 Basado en CleanYourTV de Gathin · https://github.com/Gathin23/cleanyourtv

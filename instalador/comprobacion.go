@@ -47,11 +47,15 @@ func previewVersion(from string) string {
 }
 
 // Solo en el perfil compatible y después de identificarlo. El nombre se muestra localmente.
-func previewKit(tv device, installed bool) {
+func stickLabel(tv device) string {
 	raw, err := tv.Shell("settings get global device_name")
 	if err != nil {
 		raw = ""
 	}
+	return targetName(raw)
+}
+
+func previewKit(tv device, installed bool) {
 	from := "sin instalar"
 	if installed {
 		from = installedVersion(tv)
@@ -59,7 +63,7 @@ func previewKit(tv device, installed bool) {
 			from = "versión sin confirmar"
 		}
 	}
-	fmt.Printf("\n[1/4] %s · Mi TV Kit %s\n", targetName(raw), previewVersion(from))
+	fmt.Printf("\n[1/4] %s · Mi TV Kit %s\n", stickLabel(tv), previewVersion(from))
 }
 
 var protectedApps = []entry{
@@ -70,15 +74,26 @@ var protectedApps = []entry{
 	{"com.android.tv.settings", "Ajustes de Android TV"},
 }
 
+func recoveryScope(migrated bool) string {
+	if migrated {
+		return "La opción 8 permite volver a CleanYourTV. Sin la copia original no se recuperan los atajos ni el reloj anteriores."
+	}
+	return "La opción 3 permite volver a Android TV. Sin la copia original no se recuperan los ajustes ni los paquetes desactivados antes de esta actualización."
+}
+
 // Solo consultas después del cambio. Un fallo de lectura no inicia otra instalación
 // ni dispara una restauración sobre un equipo que ya completó el proceso.
 func finalReport(tv device, id, path, before string, migrated bool) []string {
 	var lines []string
 	ok := func(label, value string) { lines = append(lines, "  ✓ "+label+" · "+value) }
-	check := func(label, value string) { lines = append(lines, "  Revisar "+label+" · "+value) }
+	review := false
+	check := func(label, value string) {
+		review = true
+		lines = append(lines, "  Revisar "+label+" · "+value)
+	}
 	s := run{tv: tv}
 	if s.identify() != id || s.err != nil {
-		return []string{"  No se pudo confirmar el Stick para la revisión final. Comprueba el equipo y la conexión."}
+		return []string{"  No se pudo confirmar el Stick para la revisión final. Comprueba el equipo y la conexión con la opción 5. Conserva la copia."}
 	}
 	s.checkHome(home)
 	if s.err != nil {
@@ -113,7 +128,7 @@ func finalReport(tv device, id, path, before string, migrated bool) []string {
 			if s.err == nil && strings.Contains(bindings, " "+homeKey+":") {
 				ok("Atajos de Aplicaciones", "servicio conectado")
 			} else {
-				check("atajos", "servicio sin confirmar en Accesibilidad")
+				check("atajos", "en Ajustes → Accesibilidad, comprueba Atajos de Aplicaciones")
 			}
 		}
 	}
@@ -126,24 +141,32 @@ func finalReport(tv device, id, path, before string, migrated bool) []string {
 			case containsPkg(after, p.ID):
 				ok(p.Label, "app habilitada")
 			case containsPkg(before, p.ID):
-				check(p.Label, "la app estaba habilitada antes del cambio")
+				check(p.Label, "estaba habilitada antes del cambio. Comprueba su estado en Ajustes → Aplicaciones")
 			default:
 				lines = append(lines, "  "+p.Label+" · no se detectó habilitada antes ni después")
 			}
 		}
 	}
-	var err error
+	var valid, limited bool
 	route := "opción 3 para volver a Android TV"
 	if migrated {
-		err = validKitMigration(migrationPath(path), id)
+		m, err := readKitMigration(migrationPath(path), id)
+		valid, limited = err == nil && m.Phase == "activa", m.Update != nil
 		route = "opción 8 para volver al Inicio anterior"
 	} else {
-		err = checkKitBackup(path, id, false)
+		b, err := readBackup(path, id)
+		valid = err == nil && b.Complete && b.Installed && b.hasHome()
+		limited = valid && b.Update != nil
 	}
-	if err != nil {
-		check("copia de recuperación", "no se pudo validar la copia local de este Stick")
+	if !valid {
+		check("copia de recuperación", "conserva la carpeta MiTVKit y revisa la copia en este computador")
+	} else if limited {
+		ok("Copia de actualización en este computador", recoveryScope(migrated))
 	} else {
 		ok("Copia de recuperación", route+" desde este computador")
+	}
+	if review {
+		lines = append(lines, "Conserva la copia. Deja el Stick en Inicio sin reproducir contenido y repite la comprobación con la opción 6.")
 	}
 	return lines
 }

@@ -37,7 +37,7 @@ func TestInformeComparaSinEscribir(t *testing.T) {
 	d.mode[remote] = "3"
 	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
 	report := strings.Join(finalReport(d, d.id, d.path, before, false), "\n")
-	for _, want := range []string{"Mi TV Kit " + version.Name, "Salvapantallas · reloj", "servicio conectado", "Revisar Mando del móvil", "Google Cast · app habilitada", "Búsqueda por voz · no se detectó", "opción 3"} {
+	for _, want := range []string{"Mi TV Kit " + version.Name, "Salvapantallas · reloj", "servicio conectado", "Revisar Mando del móvil", "Google Cast · app habilitada", "Búsqueda por voz · no se detectó", "opción 3", "opción 6", "Ajustes → Aplicaciones"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("falta %q en %s", want, report)
 		}
@@ -51,7 +51,7 @@ func TestInformeComparaSinEscribir(t *testing.T) {
 		t.Fatal(err)
 	}
 	report = strings.Join(finalReport(d, d.id, d.path, before, false), "\n")
-	for _, want := range []string{"desactivados", "desactivado en Android TV", "Revisar copia"} {
+	for _, want := range []string{"desactivados", "desactivado en Android TV", "Revisar copia", "carpeta MiTVKit"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("falta %q en %s", want, report)
 		}

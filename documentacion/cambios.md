@@ -1,5 +1,34 @@
 # Cambios de Mi TV Kit
 
+## 1.1.3
+
+**Revisión 25** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.3)
+
+### En el televisor
+
+- Si el Stick arranca sin la hora correcta, el lago conserva la última imagen disponible hasta que Android sincronice el reloj. Se mantienen las cuatro fases.
+- Inicio adapta las imágenes grandes de las aplicaciones al tamaño de sus tarjetas, incluido el aumento al enfocarlas. Se conserva el orden de las favoritas.
+- **Centro de control → Actualizar aplicaciones** abre Google Play. En **Personalizar Inicio → Ayuda** puedes consultar cómo revisar los atajos, actualizar Mi TV Kit con la opción **6** y recuperar el Inicio anterior con **3** u **8**.
+
+### En el computador
+
+- **6 · Actualizar sin la copia original.** Si Mi TV Kit está activo, confirma con `ACTUALIZAR`. El asistente crea y verifica una copia local antes de actualizar y conserva las preferencias y los datos del Stick. Con la misma versión, `GUARDAR` permite crear la copia sin reinstalar. Si ya existe una copia, se respeta. Una copia dañada o ajena detiene el proceso.
+- La nueva copia permite volver al Inicio de Android TV con **3** o a CleanYourTV con **8**. No reconstruye los ajustes ni los paquetes de antes de instalar Mi TV Kit. Consulta los [límites de recuperación](../README.md#recuperación).
+- El asistente reconoce Prime Video 5.2.38 de fábrica. Si instalaste desde Android TV y Mi TV Kit está activo, la opción **6** permite precompilar versiones compatibles al comprobar o actualizar. Escribe `OPTIMIZAR` para aceptar o pulsa Intro para omitirlo. Ocupa más espacio y la diferencia al abrirlo puede ser pequeña. Al recuperar Android TV con **3** se intenta restablecer el modo anterior si Prime Video conserva la misma versión.
+- Cuando aparece **Revisar**, el resumen indica dónde comprobar el ajuste y cómo repetir la revisión. Las guías de los cuatro ZIP incluyen soluciones rápidas.
+- Antes de aplicar **3** o **4**, el asistente muestra el nombre del Stick y comprueba que la copia siga siendo la misma, que no haya reproducción y que estés en Inicio. Desde la pantalla de recuperación de Google, **3** permite rescatar el Inicio de fábrica.
+- El [README](../README.md) distingue la versión del código de la última descarga publicada. Las capturas se actualizaron con nombres de ejemplo.
+
+### Qué se ha comprobado
+
+En el **TV Stick Go**, un Mi TV Stick de primera generación con Android TV 9, se actualizó de **1.1.2 a 1.1.3 (revisión 25)** con la opción **6**. El asistente de macOS creó y verificó la copia antes de instalar porque faltaba la original. Se conservaron las favoritas y su orden, la pantalla de Personalizar Inicio, los 16 ajustes de Android consultados, los 7 permisos comprobados y las 90 aplicaciones instaladas. Android conservó el directorio de datos de Mi TV Kit. Los datos privados de cada aplicación quedaron fuera de la comprobación directa.
+
+Se simuló la vuelta a Android TV y CleanYourTV con la copia nueva. Queda pendiente probar esas recuperaciones en un Stick físico.
+
+En un Stick físico se comprobó la optimización de Prime Video con la opción **6** y por separado que Android admite volver al modo anterior. La diferencia de apertura fue pequeña. La recuperación conjunta con **3** se ha probado en simulación. Quedan pendientes las mediciones de memoria de la 1.1.3 y la prueba del borrado opcional.
+
+Consulta la [revisión de los 244 commits de CleanYourTV](actualizaciones.md#revisión-para-mi-tv-kit-113) para ver qué cambios se adaptaron y cuáles se dejaron fuera.
+
 ## 1.1.2
 
 - En Android TV 9, el reloj de Mi TV Kit aparece directamente al entrar al salvapantallas y conserva el fundido al cambiar de posición cada minuto.

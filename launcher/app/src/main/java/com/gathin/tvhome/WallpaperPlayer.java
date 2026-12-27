@@ -116,15 +116,20 @@ final class WallpaperPlayer {
                 show(bitmap);
                 displayed = first.getName();
                 showCaption(false);
-                if (!displayed.equals(previous)) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
+                remember(previous);
                 return;
             }
             files.remove(first);   // unreadable or over 4K: try another, or keep the plain colour
             playable = playable();
             first = WallpaperRotation.pick(playable, previous, order, random);
+        }
+    }
+
+    private void remember(String previous) {
+        long now = System.currentTimeMillis();
+        if (WallpaperRotation.clockSet(now) && (!displayed.equals(previous)
+                || !WallpaperRotation.clockSet(preferences.getLong("changed", 0)))) {
+            preferences.edit().putString("image", displayed).putLong("changed", now).apply();
         }
     }
 
@@ -150,7 +155,8 @@ final class WallpaperPlayer {
 
     /** The pictures the rotation picks from now: wallpaper_moods' group for the time of day, or the whole collection. */
     private List<File> playable() {
-        if (moods.isEmpty()) return files;
+        // Antes de sincronizar la hora, recuperar la última fase de toda la colección.
+        if (moods.isEmpty() || !WallpaperRotation.clockSet(System.currentTimeMillis())) return files;
         LocalDateTime now = LocalDateTime.now();
         if (!now.toLocalDate().equals(sunDay)) {
             sunDay = now.toLocalDate();
@@ -169,13 +175,15 @@ final class WallpaperPlayer {
         if (!active || closed || loading || files.isEmpty()) return;
         String previous = preferences.getString("image", "");
         // A picture outside the time of day's group (the group changed) is replaced at once, not after the interval.
-        List<File> playable = playable();
-        File selected = WallpaperRotation.find(playable, previous);
+        long now = System.currentTimeMillis();
+        if (!WallpaperRotation.clockSet(now) && !displayed.isEmpty()) return;
         long changed = preferences.getLong("changed", 0);
-        if (selected == null || WallpaperRotation.due(changed, System.currentTimeMillis(), interval)) {
-            selected = WallpaperRotation.pick(playable, previous, order, random);
+        File selected = WallpaperRotation.select(playable(), previous, changed, now, interval, order, random);
+        if (selected == null) return;
+        if (selected.getName().equals(displayed)) {
+            if (!displayed.equals(previous) || !WallpaperRotation.clockSet(changed)) remember(previous);
+            return;
         }
-        if (selected == null || selected.getName().equals(displayed)) return;
         File next = selected;
         loading = true;
         decoder.execute(() -> {
@@ -195,10 +203,7 @@ final class WallpaperPlayer {
                 show(bitmap);
                 displayed = next.getName();
                 showCaption(true);
-                if (!displayed.equals(previous) || changed == 0) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
+                remember(previous);
             });
         });
     }

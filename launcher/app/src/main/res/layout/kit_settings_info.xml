@@ -7,4 +7,7 @@
     <TextView android:id="@+id/kitInfoControl" style="@style/KitGuide" android:text="@string/kit_info_control" />
     <TextView android:id="@+id/kitInfoEdit" style="@style/KitGuide" android:text="@string/kit_info_edit" />
     <TextView android:id="@+id/kitInfoBack" style="@style/KitGuide" android:text="@string/kit_info_back" />
+    <TextView android:id="@+id/kitInfoKeys" style="@style/KitGuide" android:text="@string/kit_info_keys" />
+    <TextView android:id="@+id/kitInfoUpdate" style="@style/KitGuide" android:text="@string/kit_info_update" />
+    <TextView android:id="@+id/kitInfoRestore" style="@style/KitGuide" android:text="@string/kit_info_restore" />
 </LinearLayout>

@@ -19,6 +19,7 @@ const simulatedBase = "/data/app/" + app + "-abc123==/base.apk"
 
 type updateSim struct {
 	*stickSim
+	beforeUpdate                                func()
 	code, updates, previews, assignments, homes int
 }
 
@@ -81,6 +82,9 @@ func (d *updateSim) Update(file string) error {
 	data, err := os.ReadFile(file)
 	if err != nil || !bytes.Equal(data, apk) || d.code >= version.Code || d.mode[app] == "" {
 		d.t.Fatal("intento de actualización incorrecto")
+	}
+	if d.beforeUpdate != nil {
+		d.beforeUpdate()
 	}
 	d.updates++
 	if d.fault == "firma" {
@@ -327,7 +331,7 @@ func TestUpdateKitFalloReactivacion(t *testing.T) {
 }
 
 func TestUpdateKitProtecciones(t *testing.T) {
-	for _, fault := range []string{"versiones", "descenso", "distinto", "ruta", "otro modelo", "firma", "falta copia", "otro Stick", "copia parcial", "otra app", "recuperación"} {
+	for _, fault := range []string{"versiones", "descenso", "distinto", "ruta", "otro modelo", "firma", "copia dañada", "otro Stick", "copia parcial", "otra app", "recuperación"} {
 		t.Run(fault, func(t *testing.T) {
 			d := installedKit(t)
 			d.fault = fault
@@ -336,8 +340,8 @@ func TestUpdateKitProtecciones(t *testing.T) {
 				d.code = version.Code + 1
 			case "distinto", "ruta":
 				d.code = version.Code
-			case "falta copia":
-				if err := os.Remove(d.path); err != nil {
+			case "copia dañada":
+				if err := os.WriteFile(d.path, []byte("{"), 0600); err != nil {
 					t.Fatal(err)
 				}
 			case "otro Stick", "copia parcial":
@@ -356,7 +360,7 @@ func TestUpdateKitProtecciones(t *testing.T) {
 				d.front = recoveryExample
 			}
 			modes, settings, code := maps.Clone(d.mode), maps.Clone(d.settings), d.code
-			if err := d.update("ACTUALIZAR"); err == nil || fault == "falta copia" && !strings.Contains(err.Error(), "copia") {
+			if err := d.update("ACTUALIZAR"); err == nil || fault == "copia dañada" && !strings.Contains(err.Error(), "copia") {
 				t.Fatal("no detectó el bloqueo", err)
 			}
 			if (d.updates != 0 && fault != "firma") || d.code != code || !maps.Equal(d.mode, modes) || !maps.Equal(d.settings, settings) {
@@ -421,6 +425,155 @@ func TestUpdateKitVerificaPermisos(t *testing.T) {
 			err := d.update("ACTUALIZAR")
 			if err == nil || !strings.Contains(err.Error(), "permisos") || !reflect.DeepEqual(d.saved(), b) {
 				t.Fatal("no se informó del cambio de permisos o se perdió la copia", err)
+			}
+		})
+	}
+}
+
+func TestActualizarSinCopiaDesdeFabrica(t *testing.T) {
+	d := installedKit(t)
+	if err := os.Remove(d.path); err != nil {
+		t.Fatal(err)
+	}
+	d.path = d.path + ".nuevo/original.json"
+	d.settings["system screen_off_timeout"] = "730000"
+	settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
+	erased, disabled := len(d.erased), len(d.disabled)
+	if err := d.update("\n"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(d.path); !os.IsNotExist(err) || d.updates != 0 {
+		t.Fatal("cancelar creó una copia o modificó el APK")
+	}
+	d.beforeUpdate = func() {
+		b := d.saved()
+		if !b.Complete || !b.Installed || b.Update == nil || b.Update.VersionCode != d.code ||
+			!b.Update.Keys || !b.Update.Pairing || !b.Update.Location || !b.Update.KitClock || b.Update.StockEnabled ||
+			len(b.Touched)+len(b.Packages)+len(b.Before) != 0 {
+			t.Fatal("faltó registrar el estado actual antes de cambiar el APK")
+		}
+	}
+	if err := d.update("ACTUALIZAR"); err != nil {
+		t.Fatal(err)
+	}
+	if d.updates != 1 || d.code != version.Code || !maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) ||
+		len(d.erased) != erased || len(d.disabled) != disabled || !d.location || d.primeMode != "speed" {
+		t.Fatal("se alteró la instalación")
+	}
+	b := d.saved()
+	if err := d.update("\n"); err != nil || !reflect.DeepEqual(d.saved(), b) {
+		t.Fatal("se reemplazó la copia", err)
+	}
+	if err := (&run{tv: d}).restoreConfirmed(b, d.path, true); err == nil || d.mode[updater] != "3" {
+		t.Fatal("se atribuyó una limpieza anterior")
+	}
+	if err := (&run{tv: d}).restoreConfirmed(b, d.path, false); err != nil {
+		t.Fatal(err)
+	}
+	if d.owner != stock || d.front != stock || d.mode[app] != "3" || d.mode[updater] != "3" || d.settings[services] != "org.example/.Reader" ||
+		d.settings[dreamSetting] == kitDream || d.settings["system screen_off_timeout"] != "730000" || d.primeMode != "speed" {
+		t.Fatal("no se recuperó solo el Inicio o se tocaron preferencias ajenas")
+	}
+	if err := d.update("s\ns\ns\nREACTIVAR"); err != nil || d.owner != home {
+		t.Fatal("no se pudo reactivar", err)
+	}
+}
+
+func TestActualizarSinCopiaMigrada(t *testing.T) {
+	m := migrationStick(t)
+	if err := m.migrate(false, false); err != nil {
+		t.Fatal(err)
+	}
+	path := migrationPath(m.path)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	d := &updateSim{stickSim: m.stickSim, code: version.Code - 1}
+	settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
+	d.beforeUpdate = func() {
+		b, err := readKitMigration(path, d.id)
+		if err != nil || b.Update == nil || b.Update.VersionCode != d.code || b.Phase != "activa" ||
+			b.Key != "" || b.Focus != "" || b.Dream != "" || b.Grant {
+			t.Fatal("se inventó el estado anterior", err)
+		}
+	}
+	if err := d.update("ACTUALIZAR"); err != nil || d.updates != 1 || !maps.Equal(settings, d.settings) ||
+		!maps.Equal(modes, d.mode) || !d.location {
+		t.Fatal("cambió el perfil migrado", err)
+	}
+	if _, err := os.Stat(d.path); !os.IsNotExist(err) {
+		t.Fatal("mezcló la migración con la instalación de fábrica")
+	}
+	if err := m.undo(); err != nil || m.front != legacyHome || !m.location || m.settings[services] != "org.example/.Reader" ||
+		m.settings[dreamSetting] != kitDream {
+		t.Fatal("no se conservó la vuelta al Inicio anterior", err)
+	}
+}
+
+func TestGuardarSinActualizar(t *testing.T) {
+	d := installedKit(t)
+	d.code = version.Code
+	if err := os.Remove(d.path); err != nil {
+		t.Fatal(err)
+	}
+	d.mode[original] = "1"
+	before := maps.Clone(d.settings)
+	if err := d.update("ACTUALIZAR"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(d.path); !os.IsNotExist(err) {
+		t.Fatal("se creó sin confirmar GUARDAR")
+	}
+	if err := d.update("GUARDAR\ns\nOPTIMIZAR"); err != nil || d.updates != 0 || d.homes != 0 ||
+		!d.saved().Update.StockEnabled || !maps.Equal(before, d.settings) {
+		t.Fatal("guardar debe ser de solo lectura en la TV", err)
+	}
+}
+
+func TestCopiaNuevaProtecciones(t *testing.T) {
+	for _, fault := range []string{"firma", "reproducción", "otro modelo", "ruta ocupada", "copia concurrente", "sin Inicio", "otra app"} {
+		t.Run(fault, func(t *testing.T) {
+			d := installedKit(t)
+			if err := os.Remove(d.path); err != nil {
+				t.Fatal(err)
+			}
+			d.fault = fault
+			switch fault {
+			case "ruta ocupada":
+				if err := os.Mkdir(d.path, 0700); err != nil {
+					t.Fatal(err)
+				}
+			case "sin Inicio":
+				delete(d.mode, original)
+			case "otra app":
+				d.front = "otra/.MainActivity"
+			case "copia concurrente":
+				plan, err := (&run{tv: d}).kitPlan(d.id, d.path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err = os.WriteFile(d.path, []byte("otra"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err = plan.saveUpdatePoint(d.path, d.id); err == nil {
+					t.Fatal("se reemplazó la copia")
+				}
+				if raw, err := os.ReadFile(d.path); err != nil || string(raw) != "otra" {
+					t.Fatal("se alteró la copia concurrente")
+				}
+			}
+			settings, modes, code := maps.Clone(d.settings), maps.Clone(d.mode), d.code
+			if err := d.update("ACTUALIZAR"); err == nil || !maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) || d.code != code {
+				t.Fatal("falló la protección", err)
+			}
+			if fault == "firma" {
+				b := d.saved()
+				d.fault = ""
+				if err := d.update("ACTUALIZAR"); err != nil || !reflect.DeepEqual(d.saved(), b) {
+					t.Fatal("falló el reintento con la misma copia", err)
+				}
+			} else if d.updates != 0 {
+				t.Fatal("se intentó sustituir el APK")
 			}
 		})
 	}

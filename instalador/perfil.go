@@ -204,13 +204,22 @@ func assistWithoutOurApps(v string) string {
 	return strings.Join(out, ":")
 }
 
+// Estado observado al actualizar sin historial. No implica que el asistente
+// haya desactivado paquetes o concedido permisos en la instalación original.
+type updatePoint struct {
+	VersionCode                                     int
+	StockEnabled, Keys, Pairing, Location, KitClock bool
+}
+
 type backup struct {
+	Update                                  *updatePoint `json:",omitempty"`
 	ID                                      string
 	Before, Applied                         map[string]string
 	Packages                                map[string]string
 	Touched                                 map[string]bool
 	OriginalServices, OriginalAccessibility string
 	ChangedAccess, Location, CompiledPrime  bool
+	PrimeVersion                            string `json:",omitempty"`
 	Installed, Complete                     bool
 	Cleared                                 []string
 }
@@ -226,14 +235,25 @@ func backupPath(id string) (string, error) {
 	return filepath.Join(base, "MiTVKit", id, "original.json"), nil
 }
 func save(path string, b *backup) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-		return err
-	}
+	return writeBackup(path, b, false)
+}
+
+func writeBackup(path string, b *backup, first bool) error {
 	data, err := json.MarshalIndent(b, "", "  ")
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), "copia-*")
+	return writeRecovery(path, data, first)
+}
+
+// El archivo nuevo solo se publica completo y nunca sustituye una copia
+// que haya aparecido mientras se esperaba la confirmación.
+func writeRecovery(path string, data []byte, first bool) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, "copia-*")
 	if err != nil {
 		return err
 	}
@@ -247,8 +267,16 @@ func save(path string, b *backup) error {
 	if err != nil {
 		return err
 	}
+	if first {
+		return os.Link(f.Name(), path)
+	}
 	return os.Rename(f.Name(), path)
 }
+
+func (b *backup) hasHome() bool {
+	return b.Packages[original] != "" || b.Update != nil
+}
+
 func readBackup(path, id string) (*backup, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -257,6 +285,15 @@ func readBackup(path, id string) (*backup, error) {
 	var b backup
 	if json.Unmarshal(data, &b) != nil || b.ID != id || b.Packages == nil || b.Before == nil || b.Applied == nil {
 		return nil, errors.New("la copia no corresponde a este Stick o está incompleta")
+	}
+	if b.Update != nil && (b.Update.VersionCode <= 0 || !b.Installed || !b.Complete ||
+		len(b.Before)+len(b.Applied)+len(b.Packages)+len(b.Touched)+len(b.Cleared) != 0 ||
+		b.ChangedAccess || b.Location || b.OriginalServices != "" || b.OriginalAccessibility != "" ||
+		(b.CompiledPrime && b.PrimeVersion == "")) {
+		return nil, errors.New("la copia de actualización contiene cambios que no se pueden atribuir a este asistente")
+	}
+	if b.PrimeVersion != "" && (!b.CompiledPrime || primeOriginalMode(b.PrimeVersion) == "") {
+		return nil, errors.New("versión de Prime Video inválida en la copia")
 	}
 	switch b.OriginalAccessibility {
 	case "", "null", "0", "1":

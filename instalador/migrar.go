@@ -26,6 +26,7 @@ type kitMigration struct {
 	ID, Phase         string
 	Key, Focus, Dream string
 	Grant, ThemeReady bool
+	Update            *updatePoint `json:",omitempty"`
 }
 
 func migrationPath(originalPath string) string {
@@ -51,6 +52,7 @@ func readKitMigration(path, id string) (kitMigration, error) {
 		(m.Focus != "" && !legacyRole(m.Focus, "GoPairingFocus")) ||
 		(m.Dream != "" && !legacyRole(m.Dream, "ClockDream")) ||
 		(m.Phase != "pendiente" && m.Phase != "activa" && m.Phase != "revertida") ||
+		(m.Update != nil && (m.Update.VersionCode <= 0 || !m.ThemeReady || m.Grant || m.Key != "" || m.Focus != "" || m.Dream != "")) ||
 		(m.Phase == "activa" && !m.ThemeReady) {
 		return kitMigration{}, errors.New("la copia de migración es inválida o pertenece a otro Stick")
 	}
@@ -69,35 +71,11 @@ func validKitMigration(path, id string) error {
 }
 
 func writeMigration(path string, m kitMigration, first bool) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return err
-	}
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, "migracion-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	if _, err = f.Write(raw); err == nil {
-		err = f.Sync()
-	}
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	if first {
-		// Publicar la copia completa sin reemplazar otra migración en curso.
-		err = os.Link(f.Name(), path)
-	} else {
-		err = os.Rename(f.Name(), path)
-	}
-	if err != nil {
+	if err = writeRecovery(path, raw, first); err != nil {
 		return err
 	}
 	_, err = readKitMigration(path, m.ID)
@@ -217,6 +195,10 @@ func priorServices(m kitMigration, current []string) (list, expected []string, o
 }
 
 func (s *run) migrationClock(m kitMigration, undo bool) {
+	if m.Update != nil {
+		// Mi TV Kit queda instalado. Conservar el reloj actual sin inventar el anterior.
+		return
+	}
 	if m.Dream == "" && !undo {
 		return
 	}

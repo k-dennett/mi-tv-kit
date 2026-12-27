@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"time"
 )
@@ -22,22 +24,61 @@ func (s *run) enable(p, mode string) {
 	}
 	s.require(s.listed(p, "-e"), "no se pudo recuperar "+p)
 }
+
+// Opciones 3 y 4. La reversión automática de una instalación interrumpida
+// conserva su propia ruta porque puede no quedar un Inicio predeterminado.
+func (s *run) restoreConfirmed(b *backup, path string, onlyUpdates bool) error {
+	if s.identify() != b.ID || s.err != nil {
+		return fmt.Errorf("no se pudo confirmar el mismo Stick. Revisa el equipo y la conexión")
+	}
+	current, err := readBackup(path, b.ID)
+	if err != nil || !reflect.DeepEqual(b, current) {
+		return fmt.Errorf("la copia cambió. Conserva la carpeta de recuperación y vuelve a comprobar el Stick")
+	}
+	s.idle()
+	if s.err != nil {
+		return s.err
+	}
+	// Desde la recuperación de Google solo se permite rescatar el Inicio original.
+	top, err := s.tv.Shell(focus)
+	if err != nil {
+		return err
+	}
+	fields := strings.Fields(top)
+	const google = "com.google.android.tungsten.setupwraith"
+	rescue := slices.Contains(fields, google+"/.RecoveryActivity") ||
+		slices.Contains(fields, google+"/"+google+".RecoveryActivity")
+	if rescue && onlyUpdates {
+		return errRecovery
+	}
+	if !rescue && !slices.Contains(fields, home) && !slices.Contains(fields, stock) {
+		return fmt.Errorf("pulsa la casita, deja el Stick en Inicio y repite la opción. No se aplicaron cambios")
+	}
+	return s.restore(current, path, onlyUpdates)
+}
+
 func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 	if onlyUpdates {
 		if mode := b.Packages[updater]; mode != "" && b.Touched[updater] {
 			s.enable(updater, mode)
 		} else {
-			return fmt.Errorf("el instalador no desactivó el actualizador")
+			return fmt.Errorf("la copia no registra que el asistente desactivara el actualizador. No se aplicaron cambios")
 		}
 		if s.err == nil {
 			fmt.Println("Actualizador del sistema Xiaomi habilitado.")
 		}
 		return s.err
 	}
-	if b.Packages[original] == "" {
+	if !b.hasHome() {
 		return fmt.Errorf("falta el Inicio original en la copia")
 	}
-	s.enable(original, b.Packages[original])
+	// Si no se conoce el modo histórico, habilitar únicamente el Inicio.
+	// enable deja intacto el paquete si ya estaba habilitado.
+	mode := b.Packages[original]
+	if b.Update != nil {
+		mode = "1"
+	}
+	s.enable(original, mode)
 	s.launch(stock)
 	s.cmd(setHome + stock)
 	s.cmd("input keyevent 3")
@@ -57,6 +98,18 @@ func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 			s.set(key, previous)
 		}
 	}
+	if b.Update != nil {
+		// Evitar referencias a una app que vamos a inhabilitar. No tocar
+		// servicios ajenos ni conceder o retirar permisos de origen desconocido.
+		current := s.get(services)
+		remaining := assistWithoutOurApps(current)
+		if remaining != strings.Join(assistList(current), ":") {
+			s.set(services, remaining)
+		}
+		if s.get(dreamSetting) == kitDream {
+			s.set(dreamSetting, "null")
+		}
+	}
 	if b.ChangedAccess {
 		current := s.get(services)
 		remaining := assistWithoutOurApps(current)
@@ -70,8 +123,8 @@ func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 			s.set(accessibility, b.OriginalAccessibility)
 		}
 	}
-	if b.CompiledPrime && s.primeReady("speed") {
-		s.require(s.cmd("cmd package compile -m speed-profile -f "+prime) == "Success", "falló la restauración de Prime Video")
+	if b.CompiledPrime {
+		s.restorePrime(b)
 	}
 	if b.Installed && s.listed(app, "-e") {
 		if b.Location && strings.Contains(s.cmd("dumpsys package "+app+" | grep ACCESS_COARSE_LOCATION"), coarse+": granted=true") {

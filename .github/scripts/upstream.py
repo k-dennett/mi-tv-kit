@@ -10,7 +10,7 @@ from collections import Counter
 
 SOURCE = "Gathin23/cleanyourtv"
 # Cambiar únicamente después de revisar los cambios y decidir cuáles incorporar.
-REVIEWED = "2dddc26058c59f5b308a4064d20b17be1346b105"
+REVIEWED = "b329a1d756f80663e97d2de29ab593e5b81fff66"
 BOT = "github-actions[bot]"
 TITLE = "Revisar novedades de CleanYourTV"
 BEGIN = "<!-- mi-tv-kit-upstream -->"

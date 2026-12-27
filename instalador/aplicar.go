@@ -231,10 +231,6 @@ func (s *run) configure(o options, b *backup, path string) {
 	}
 	s.require(false, "no arrancaron los servicios elegidos para el mando")
 }
-func (s *run) primeReady(mode string) bool {
-	info := s.cmd("dumpsys package " + prime + " | grep -E 'versionCode=|status=' | head -12")
-	return strings.Contains(info, "versionCode=606024150 ") && strings.Contains(info, "status="+mode+"]")
-}
 
 func (s *run) disableSelected(p entry, b *backup, path string) {
 	s.require(s.listed(p.ID, "-e"), "cambió el estado de "+p.Label)
@@ -264,11 +260,10 @@ func (s *run) clean(o options, b *backup, path string) {
 		s.disableSelected(p, b, path)
 	}
 	s.checkHome(home)
-	if o.Prime && s.listed(prime, "-e") && s.primeReady("speed-profile") {
-		b.CompiledPrime = true
-		s.record(path, b)
-		s.require(s.cmd("cmd package compile -m speed -f "+prime) == "Success", "no se pudo optimizar Prime Video")
-		s.require(s.primeReady("speed"), "no se confirmó la versión optimizada de Prime Video")
+	if o.Prime && s.listed(prime, "-e") {
+		if version := s.primeCandidate(); version != "" {
+			s.optimizePrime(b, path, version)
+		}
 	}
 	if !o.Erase || !o.Clean {
 		return

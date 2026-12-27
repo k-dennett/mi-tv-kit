@@ -2,7 +2,9 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**1.1.2** · [Descargar](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.1.3** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+
+**Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
 | Inicio de Android TV | Ejemplo de Inicio con Mi TV Kit |
 | :---: | :---: |
@@ -39,6 +41,8 @@ Los atajos físicos de **Aplicaciones** son opcionales. El fondo del lago cambia
 </table>
 
 ### Mi TV Kit en acción
+
+Las capturas se adaptaron con nombres de ejemplo para la red y los equipos y con los textos de la versión 1.1.3.
 
 <table>
   <tbody>
@@ -83,31 +87,33 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 | --- | --- |
 | Quieres conocer los cambios antes de conectar el Stick | **1 · Simular sin conexión** |
 | Tienes el modelo compatible y usas el Inicio original | **2 · Instalar desde el Inicio de fábrica** |
-| Ya usas Mi TV Kit y quieres actualizarlo | **6 · Comprobar, reactivar o actualizar** desde el mismo computador |
+| Ya usas Mi TV Kit y quieres actualizarlo | **6 · Comprobar, reactivar o actualizar**. Con Mi TV Kit activo puedes actualizar aunque falte la copia. |
 | Tienes otro Stick, una TV Box u otra compilación | **5 · Diagnóstico de solo lectura** si admite ADB por red en el puerto 5555 |
 | Usas un Inicio compatible de CleanYourTV en el modelo indicado | **7 · Migrar**, con la posibilidad de volver mediante la **8** |
 | Solo quieres configurar un teclado físico en el modelo compatible | **9 · Configurar un teclado físico**, incluso sin instalar Mi TV Kit |
 
 > [!IMPORTANT]
-> En un Mac se comprobó la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Queda pendiente la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
+> En versiones anteriores se comprobó en macOS la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Queda pendiente la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
+
+La actualización **1.1.2 → 1.1.3 (revisión 25)** se probó en el **TV Stick Go**, un Xiaomi Mi TV Stick de primera generación. La opción **6** creó y verificó una copia antes de instalar aunque faltaba la original. Se conservaron las favoritas y su orden, los ajustes comprobados y las aplicaciones instaladas. [Resultado de la prueba](documentacion/cambios.md#qué-se-ha-comprobado).
 
 ## Descargas
 
-Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
+La versión publicada es **1.1.3, revisión 25**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.3). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
-| Computador | Descargar Mi TV Kit 1.1.2 | Abrir tras extraer |
+| Computador | Descargar Mi TV Kit | Abrir tras extraer |
 | --- | --- | --- |
-| macOS · Apple Silicon | [ZIP para Apple Silicon](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.2/mi-tv-kit-macos-arm64.zip) | `Mi TV Kit.command` |
-| macOS · Intel | [ZIP para Intel](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.2/mi-tv-kit-macos-intel.zip) | `Mi TV Kit.command` |
-| Windows · x64 | [ZIP para Windows](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.2/mi-tv-kit-windows-x64.zip) | `Mi TV Kit.exe` |
-| Linux · x64 | [ZIP para Linux](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.2/mi-tv-kit-linux-x64.zip) | `./mi-tv-kit` en una terminal |
+| macOS · Apple Silicon | [ZIP para Apple Silicon](https://github.com/k-dennett/mi-tv-kit/releases/latest/download/mi-tv-kit-macos-arm64.zip) | `Mi TV Kit.command` |
+| macOS · Intel | [ZIP para Intel](https://github.com/k-dennett/mi-tv-kit/releases/latest/download/mi-tv-kit-macos-intel.zip) | `Mi TV Kit.command` |
+| Windows · x64 | [ZIP para Windows](https://github.com/k-dennett/mi-tv-kit/releases/latest/download/mi-tv-kit-windows-x64.zip) | `Mi TV Kit.exe` |
+| Linux · x64 | [ZIP para Linux](https://github.com/k-dennett/mi-tv-kit/releases/latest/download/mi-tv-kit-linux-x64.zip) | `./mi-tv-kit` en una terminal |
 
 El APK de Android está firmado. Los ejecutables de escritorio carecen de firma de editor. Si tu sistema bloquea el asistente, mantén las protecciones activas y revisa el origen de la descarga. También puedes [compilar desde el código](documentacion/compilar.md).
 
 <details>
 <summary>Cómo comprobar la descarga</summary>
 
-Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/download/v1.1.2/SHA256SUMS.txt). Antes de extraer el ZIP, abre una terminal en su carpeta. Ejecuta el comando de tu sistema y compara los 64 caracteres del resultado con la línea del mismo archivo. Si difieren, descarta esa descarga.
+Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/latest/download/SHA256SUMS.txt). Antes de extraer el ZIP, abre una terminal en su carpeta. Ejecuta el comando de tu sistema y compara los 64 caracteres del resultado con la línea del mismo archivo. Si difieren, descarta esa descarga.
 
 | Sistema | Comando |
 | --- | --- |
@@ -120,11 +126,13 @@ Descarga [SHA256SUMS.txt](https://github.com/k-dennett/mi-tv-kit/releases/downlo
 
 ## Instalación
 
-**Si ya usas Mi TV Kit**, abre el asistente del nuevo ZIP en el computador y la cuenta de la instalación original. Prepara la conexión como indica el paso 2, elige **6** y confirma con `ACTUALIZAR` cuando se te indique. Se conservan tus preferencias y datos. Apaga la depuración USB al terminar.
+**Si ya usas Mi TV Kit**, abre el asistente del nuevo ZIP. Si conservas la copia original, usa el computador y la cuenta que la guardan. Prepara la conexión como indica el paso 2, elige **6** y confirma con `ACTUALIZAR`. Se conservan los datos, el tema y las preferencias del Stick. Apaga la depuración USB al terminar.
+
+**Si perdiste la copia o cambiaste de computador**, desde la versión 1.1.3 puedes usar **6** con Mi TV Kit activo en Inicio. El asistente te indica a qué Inicio podrás volver y, al confirmar, guarda y verifica una copia nueva antes de actualizar. Si ya tienes la misma versión, escribe `GUARDAR` para crear solo la copia. Pulsa Intro para cancelar. Si la copia está dañada, incompleta o pertenece a otro equipo, el asistente se detiene sin reemplazarla. Consulta los [límites de recuperación](#recuperación).
 
 ![Menú numerado del asistente de Mi TV Kit en Terminal](documentacion/imagenes/asistente.png)
 
-Este es el menú del asistente de Mi TV Kit en el computador. Escribe el número de la opción y pulsa Intro. Con **1** puedes simular la instalación sin conectar el Stick. Con **9** puedes configurar un teclado físico.
+Ejemplo del menú de Mi TV Kit 1.1.3 en el computador. Escribe el número de la opción y pulsa Intro. Con **1** puedes simular la instalación sin conectar el Stick. Con **9** puedes configurar un teclado físico.
 
 1. **Extrae el ZIP y abre el asistente.** Elige **1** para ver una simulación del perfil completo sin conectar el Stick. Vuelve a abrirlo cuando quieras instalar.
 2. **Prepara la conexión.** Conecta ambos equipos a la misma red privada de confianza. En el Stick, entra en **Ajustes → Preferencias del dispositivo → Información** y pulsa siete veces **Compilación**. En **Opciones para desarrolladores**, activa **Depuración USB**. Consulta la IP en **Información → Estado**. Deja el Stick en Inicio sin reproducir contenido.
@@ -156,7 +164,8 @@ Mantén **OK** sobre el engranaje de Inicio y elige **Personalizar Inicio**. Tam
 - **Cabecera.** Ajusta el formato de hora, los segundos, el clima de mañana y los nombres del Stick y del Wi-Fi. Con el clima activo, pulsa **OK** en la temperatura para ver cinco días de pronóstico.
 - **Pantalla.** En **Modo nocturno**, elige Auto (de 19:00 a 07:00), Activado o Desactivado. La atenuación puede ser del 26 %, 45 % o 60 %. El 0 % apaga el modo. **Salvapantallas tenue** controla por separado el reloj que cambia de posición cada minuto.
 - **Avisos.** Elige si quieres ver conexiones, desconexiones y alertas de batería al 20 % o menos cuando el accesorio informa el nivel.
-- **Ayuda.** Consulta la versión instalada y los gestos del mando.
+- **Ayuda.** Consulta la versión instalada y los gestos del mando. Desde la **1.1.3**, también indica cómo comprobar los atajos, actualizar Mi TV Kit y recuperar el Inicio anterior.
+El botón **Actualizar aplicaciones** del Centro de control abre Google Play. Para actualizar Mi TV Kit usa la opción **6** del asistente de escritorio.
 
 ### Organizar las aplicaciones
 
@@ -186,7 +195,15 @@ Con **9 → 5** puedes dejar una sola distribución y con **9 → 4** volver a l
 
 ## Recuperación
 
-Usa **el mismo computador y la misma cuenta de usuario**. Activa temporalmente la depuración, deja el Stick en Inicio sin reproducción e indica su IP actual. La copia local del asistente permite reconocer el dispositivo aunque su IP haya cambiado.
+Usa **el computador y la cuenta que guardan la copia**. Activa temporalmente la depuración, deja el Stick en Inicio sin reproducción e indica su IP actual. La copia local del asistente permite reconocer el dispositivo aunque su IP haya cambiado.
+
+**Si la copia se creó con la opción 6 porque faltaba la original**, podrás volver a Android TV con **3** o a CleanYourTV con **8**, según indique el resumen. Las preferencias y los datos privados se conservan en el Stick. La copia guarda el estado del Inicio y sus permisos, no una copia de las apps ni del APK anterior.
+
+- **3** devuelve el Inicio de Android TV y deja Mi TV Kit inhabilitado con sus datos. Revisa el salvapantallas. Los ajustes y paquetes desactivados antes de crear la copia no se pueden reconstruir. **4** requiere el registro original del actualizador.
+- **8** devuelve el Inicio de CleanYourTV y conserva el salvapantallas actual. Revisa sus atajos en Accesibilidad porque se desconoce cuáles estaban activos antes de migrar.
+- Si Mi TV Kit está inhabilitado tras recuperar Android TV, para **reactivarlo** se sigue necesitando el registro de esa recuperación.
+
+**Con la copia original** se aplican las opciones siguientes.
 
 | Quiero… | Opción y resultado |
 | --- | --- |
@@ -195,7 +212,9 @@ Usa **el mismo computador y la misma cuenta de usuario**. Activa temporalmente l
 | Comprobar la instalación o reactivarla tras usar **3** | **6**. Con la misma versión activa verás el resumen. Para reactivar, revisa los permisos y confirma con `REACTIVAR`. |
 | Volver a CleanYourTV después de migrar con **7** | **8** y `REVERTIR`. Vuelven su Inicio, sus atajos y su salvapantallas. Mi TV Kit conserva sus preferencias. |
 
-Si pierdes la conexión, vuelve a la misma red y usa **3** para una instalación o **8** para una migración. Si Android muestra la pantalla de recuperación de Google, **mantén el Stick encendido y evita reiniciarlo** hasta recuperar el Inicio original.
+Si el resumen indica **Revisar**, conserva la copia y comprueba el elemento señalado. Para los atajos, abre **Ajustes → Accesibilidad → Atajos de Aplicaciones**. Para una app, revisa **Ajustes → Aplicaciones**. Vuelve a Inicio y elige **6** en el mismo asistente para repetir la comprobación. Con la misma versión activa puedes omitir los pasos opcionales pulsando Intro.
+
+Si pierdes la conexión, vuelve a la misma red y usa **3** para una instalación o **8** para una migración. Si Android muestra la pantalla de recuperación de Google, **mantén el Stick encendido y evita reiniciarlo**. Si instalaste desde Android TV, usa la opción **3** para recuperar el Inicio.
 
 ## Preguntas frecuentes
 
@@ -223,6 +242,10 @@ Algunas apps pueden ofrecer una tarjeta con título y descripción en lugar de s
 
 Mantén **OK** sobre el clima en Inicio. Pulsa **Elegir ciudad para esta red** para corregir la ubicación o **Desactivar clima** para apagarlo. Puedes volver a la ubicación automática con **Detectar por IP**.
 
+**¿Conviene optimizar Prime Video?**
+
+Es opcional. Precompilar la aplicación ocupa más espacio y la diferencia al abrirla puede ser pequeña. Si te queda poco espacio, omítelo. Desde la **1.1.3** el asistente también reconoce Prime Video 5.2.38 de fábrica. Si instalaste con **2** y Mi TV Kit ya está activo, la opción **6** te ofrece escribir `OPTIMIZAR` para las versiones compatibles. Pulsa Intro para omitirlo. Al volver a Android TV con **3**, el asistente intenta recuperar el modo anterior si Prime Video sigue en la misma versión. **Usa la opción 3 solo si quieres volver al Inicio de Android TV.**
+
 **¿Qué hago si el asistente no encuentra el Stick?**
 
 Comprueba que ambos equipos estén en la misma red privada, que la IP siga vigente y que hayas aceptado la solicitud de depuración en la TV. Vuelve a abrir el asistente y usa la opción **5** antes de intentar instalar.
@@ -230,6 +253,10 @@ Comprueba que ambos equipos estén en la misma red privada, que la IP siga vigen
 **¿Dónde está mi copia de recuperación?**
 
 El asistente muestra la ruta al guardarla. Busca la carpeta `MiTVKit` en `~/Library/Application Support` en macOS, `%APPDATA%` en Windows o `~/.config` en Linux si usas la ubicación predeterminada. Conserva la carpeta de tu Stick, incluso después de recuperar Android TV.
+
+**¿Qué hago si cambio de computador?**
+
+Antes del cambio, guarda en privado la carpeta completa de tu Stick dentro de `MiTVKit`. Usa la ruta que indicó el asistente al guardar la copia. Si hay varios Stick, conserva sus carpetas por separado. Si ya no tienes acceso y Mi TV Kit sigue siendo tu Inicio, usa **6** en el nuevo computador. Guarda la nueva copia y ten presentes sus [límites de recuperación](#recuperación).
 
 **¿Puedo comparar el consumo en mi Stick?**
 

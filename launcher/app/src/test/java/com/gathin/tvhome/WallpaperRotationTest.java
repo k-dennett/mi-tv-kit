@@ -130,6 +130,27 @@ public class WallpaperRotationTest {
         assertTrue(WallpaperRotation.due(20 * minute, 10 * minute, 5 * minute));   // clock went back
     }
 
+    @Test
+    public void clockSetIgnoresTheEpochBootClock() {
+        assertFalse(WallpaperRotation.clockSet(0));
+        assertFalse(WallpaperRotation.clockSet(5L * 60 * 60 * 1000));             // 1970-01-01 05:30 IST at boot
+        assertFalse(WallpaperRotation.clockSet(MainActivity.TIME_VALID_AFTER_MS - 1));
+        assertTrue(WallpaperRotation.clockSet(MainActivity.TIME_VALID_AFTER_MS));
+        assertTrue(WallpaperRotation.clockSet(1_797_465_600_000L));                // 2026-12-17
+    }
+
+    @Test public void lakeKeepsTheLastImageAtBootAndChangesGroupWhenTimeArrives() {
+        File day = new File("dia.jpg"), night = new File("noche.jpg");
+        long changed = MainActivity.TIME_VALID_AFTER_MS + 60_000L;
+        String order = WallpaperRotation.ORDER_SEQUENTIAL;
+        assertEquals(night, WallpaperRotation.select(List.of(day, night), night.getName(), changed,
+                0, 60_000L, order, null));
+        assertEquals(day, WallpaperRotation.select(List.of(day), night.getName(), changed,
+                changed + 1000, 60_000L, order, null));
+        assertEquals(day, WallpaperRotation.select(List.of(day, night), night.getName(), changed,
+                changed + 60_000L, 60_000L, order, null));
+    }
+
     private static List<String> names(List<File> files) {
         String[] out = new String[files.size()];
         for (int i = 0; i < out.length; i++) out[i] = files.get(i).getName();

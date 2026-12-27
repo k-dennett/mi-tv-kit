@@ -289,6 +289,9 @@ final class LauncherSettings {
         hint(findViewById(R.id.kitInfoControl), R.string.kit_guide_control);
         hint(findViewById(R.id.kitInfoEdit), R.string.kit_guide_edit);
         hint(findViewById(R.id.kitInfoBack), R.string.kit_guide_back);
+        hint(findViewById(R.id.kitInfoRestore), R.string.kit_guide_restore);
+        hint(findViewById(R.id.kitInfoUpdate), R.string.kit_guide_update);
+        hint(findViewById(R.id.kitInfoKeys), R.string.kit_guide_keys);
     }
 
     private static View selected(TextView[] choices) {

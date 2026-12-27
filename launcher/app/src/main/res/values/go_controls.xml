@@ -13,7 +13,8 @@
     <string name="go_wifi_limited" translatable="false">Sin Internet</string>
     <string name="go_wifi_choose" translatable="false">Elegir red</string>
     <string name="go_apps" translatable="false">Aplicaciones</string>
-    <string name="go_updates" translatable="false">Actualizaciones</string>
+    <string name="go_updates" translatable="false">Actualizar aplicaciones</string>
+    <string name="go_hint_updates" translatable="false">Google Play · Para Mi TV Kit usa el computador</string>
     <string name="go_settings" translatable="false">Ajustes del dispositivo</string>
     <string name="go_bt_hint" translatable="false">En Ajustes, abre Controles remotos y accesorios</string>
     <string name="go_play_hint" translatable="false">Google Play → Perfil → Administrar apps y juegos</string>

@@ -221,6 +221,7 @@ final class QuickSettingsPanel {
     }
 
     static int controlHint(int id) {
+        if (id == R.id.controlUpdates) return R.string.go_hint_updates;
         if (id == R.id.controlWifi) return R.string.go_hint_wifi;
         if (id == R.id.controlSettings) return R.string.go_hint_settings;
         if (id == R.id.controlCinema) return R.string.go_hint_cinema;

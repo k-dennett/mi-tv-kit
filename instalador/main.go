@@ -49,7 +49,7 @@ func display(o options, enabled string) {
 		fmt.Println("  · Clima. ipwho.is recibe la IP pública y Open-Meteo las coordenadas aproximadas.")
 	}
 	if o.Prime {
-		fmt.Println("  · Optimización de Prime Video si la versión instalada es compatible.")
+		fmt.Println("  · Precompilar Prime Video si es compatible. Ocupa más espacio y la mejora puede ser pequeña.")
 	}
 	if o.Xiaomi {
 		fmt.Println("  · Se suspenden las actualizaciones de firmware de Xiaomi hasta reactivarlas.")
@@ -99,7 +99,7 @@ func (c console) preferences() (options, error) {
 	o.Pairing = c.yes("¿Enfocar Aceptar al vincular? Usa un servicio de accesibilidad que puede leer ventanas de Ajustes. Tú confirmas.")
 	o.Wifi = c.yes("¿Mostrar el nombre del Wi-Fi? Requiere ubicación aproximada de Android.")
 	o.Weather = c.yes("¿Clima por IP? ipwho.is verá tu IP pública y Open-Meteo recibirá coordenadas aproximadas.")
-	o.Prime = c.yes("¿Optimizar Prime Video solo si la versión instalada es compatible? Ocupa algo más de almacenamiento.")
+	o.Prime = c.yes("¿Precompilar Prime Video si es compatible? Ocupa más espacio y la mejora puede ser pequeña.")
 	o.Clean = c.yes("¿Desactivar apps adicionales como PatchWall, recomendaciones y Play Juegos? Verás la lista antes de aplicar.")
 	if o.Clean {
 		o.MiCast = c.yes("¿Desactivar Mi Cast de Xiaomi? Google Cast se mantiene.")
@@ -251,16 +251,21 @@ func (c console) run() error {
 		if e != nil {
 			return e
 		}
-		if choice == "3" {
-			fmt.Println("Se recuperan los paquetes y ajustes registrados. Los datos borrados no vuelven y la app alternativa queda inhabilitada.")
+		fmt.Println("Equipo que vas a recuperar ·", stickLabel(d))
+		if choice == "3" && b.Update != nil {
+			fmt.Println(recoveryScope(false))
+			fmt.Println("Mi TV Kit quedará inhabilitado con sus datos. Revisa el salvapantallas después de volver.")
+		} else if choice == "4" && b.Update != nil {
+			return errors.New("la copia de actualización no indica quién desactivó el actualizador de Xiaomi. Se conserva su estado")
+		} else if choice == "3" {
+			fmt.Println("Se recuperan los paquetes y ajustes registrados. Los datos borrados no vuelven y Mi TV Kit queda inhabilitado.")
+		} else {
+			fmt.Println("Solo se reactivará el actualizador de Xiaomi si lo desactivó el asistente. Se conserva el Inicio actual.")
 		}
-		if c.read("Escribe RESTAURAR para aplicar la opción elegida en "+ip) != "RESTAURAR" {
+		if c.read("Escribe RESTAURAR para continuar en "+ip+" o pulsa Intro para salir") != "RESTAURAR" {
 			return nil
 		}
-		if s.identify() != id || s.err != nil {
-			return errors.New("cambió el dispositivo")
-		}
-		if err = s.restore(b, path, choice == "4"); err != nil {
+		if err = s.restoreConfirmed(b, path, choice == "4"); err != nil {
 			return err
 		}
 	}
@@ -281,7 +286,17 @@ func (c console) run() error {
 }
 func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
 	if undo {
-		fmt.Println("Se recuperará el Inicio personalizado anterior con sus atajos y salvapantallas. Mi TV Kit quedará instalado. Las demás apps se conservan.")
+		m, err := readKitMigration(migrationPath(path), id)
+		if err != nil {
+			return fmt.Errorf("revisa la copia de migración en este computador. %w", err)
+		}
+		if m.Update != nil {
+			fmt.Println(recoveryScope(true))
+			fmt.Println("Se quitarán los atajos de Mi TV Kit. Se conserva el salvapantallas actual.")
+		} else {
+			fmt.Println("Se recuperará el Inicio personalizado anterior con sus atajos y salvapantallas.")
+		}
+		fmt.Println("Mi TV Kit quedará instalado. Las demás apps se conservan.")
 		if c.read("Escribe REVERTIR para volver al Inicio anterior en "+ip) != "REVERTIR" {
 			return nil
 		}

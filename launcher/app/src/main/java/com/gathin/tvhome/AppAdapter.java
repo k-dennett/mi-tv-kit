@@ -14,8 +14,10 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -326,7 +328,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // uniform_tiles draws the icon, so an app's banner is never loaded. A module card keeps its banner.
             if (!(uniformTiles && card == null)) {
                 banner = bundledBanner(appBanners.get(pkg));
-                if (banner == null) banner = iconTiles.contains(pkg) ? iconBanner(ri.loadIcon(pm)) : loadBanner(pm, ri);
+                if (banner == null) banner = iconTiles.contains(pkg) ? iconBanner(ri.loadIcon(pm)) : fitted(loadBanner(pm, ri));
             }
             // The icon is only drawn (and sampled for the glow) when there is no banner, so a tile with a
             // banner skips loading and decoding it.
@@ -367,6 +369,62 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         items.clear();
         items.addAll(fresh);
         notifyDataSetChanged();
+    }
+
+    /** The largest a banner is ever drawn, against its tile: the focus zoom times the banner's own (see Holder). */
+    private static final float BANNER_ZOOM = 1.12f * 1.035f;
+
+    /**
+     * The size to keep a banner at, or null to keep it as it is: an app may ship one several times its tile's size
+     * (1280x720 is 3.6 MB, held once for the app and once more by the GPU, which then reads all of it every frame).
+     * Never smaller than the largest it is drawn, cropped to fill the tile.
+     */
+    static int[] bannerFit(int width, int height, float density) {
+        if (width <= 0 || height <= 0) return null;   // a colour or a shape
+        float needW = DESIGN_W_DP * density * BANNER_ZOOM, needH = DESIGN_H_DP * density * BANNER_ZOOM;
+        float scale = Math.max(needW / width, needH / height);
+        if (!(scale > 0 && scale <= 0.8f)) return null;
+        // No reservar texturas desproporcionadas si una app declara dimensiones anómalas.
+        if (width * scale > 2048 || height * scale > 2048) return null;
+        return new int[]{(int) Math.ceil(width * scale), (int) Math.ceil(height * scale)};
+    }
+
+    private Drawable fitted(Drawable banner) {
+        if (!kitShelf || banner == null || banner.isStateful()) return banner;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        // Adaptado de CleanYourTV #5158. No forzar GC ni reciclar imágenes de otras apps.
+        try {
+            Bitmap bitmap;
+            int[] size;
+            if (banner instanceof BitmapDrawable art) {
+                bitmap = art.getBitmap();
+                if (bitmap == null || bitmap.getConfig() == Bitmap.Config.HARDWARE) return banner;
+                size = bannerFit(bitmap.getWidth(), bitmap.getHeight(), density);
+                if (size == null) return banner;
+                // Acotar también la imagen intermedia de un banner 4K.
+                if (bitmap.getWidth() >= 2 * size[0] && bitmap.getHeight() >= 2 * size[1]) {
+                    bitmap = Bitmap.createScaledBitmap(bitmap, 2 * size[0], 2 * size[1], true);
+                }
+                bitmap = Bitmap.createScaledBitmap(bitmap, size[0], size[1], true);
+            } else if (banner instanceof LayerDrawable) {
+                size = bannerFit(banner.getIntrinsicWidth(), banner.getIntrinsicHeight(), density);
+                if (size == null) return banner;
+                bitmap = Bitmap.createBitmap(size[0], size[1], Bitmap.Config.ARGB_8888);
+                Rect bounds = banner.copyBounds();
+                try {
+                    banner.setBounds(0, 0, size[0], size[1]);
+                    banner.draw(new Canvas(bitmap));
+                } finally {
+                    banner.setBounds(bounds);
+                }
+            } else {
+                return banner;
+            }
+            return new BitmapDrawable(ctx.getResources(), bitmap);
+        } catch (RuntimeException | OutOfMemoryError unavailable) {
+            // Una capa de hardware no siempre se puede dibujar en un lienzo de software.
+            return banner;
+        }
     }
 
     /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */

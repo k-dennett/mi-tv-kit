@@ -2,6 +2,27 @@
 
 Cada lunes a las 13:23 UTC, [Revisar CleanYourTV](../.github/workflows/upstream.yml) compara la rama principal de [CleanYourTV](https://github.com/Gathin23/cleanyourtv) con la última revisión analizada por Mi TV Kit. El resultado es un aviso para quien mantiene el proyecto. Actualizar el código y publicar un instalador siguen siendo decisiones manuales. Los Stick no reciben cambios por esta vía.
 
+## Revisión para Mi TV Kit 1.1.3
+
+Se revisó el [intervalo entre 2dddc260 y b329a1d7](https://github.com/Gathin23/cleanyourtv/compare/2dddc26058c59f5b308a4064d20b17be1346b105...b329a1d756f80663e97d2de29ab593e5b81fff66) con el historial local completo. Son **244 commits** (143 ordinarios y 101 fusiones) y **390 archivos** con cambios. La comparación web solo enumera los primeros 300. La revisión incluye los temas de los commits y el análisis del código y las pruebas que afectan a Mi TV Kit.
+
+### Cambios incorporados
+
+| Aporte de CleanYourTV | Adaptación para el Stick |
+| --- | --- |
+| [Imágenes de aplicaciones grandes](https://github.com/Gathin23/cleanyourtv/commit/4c3ae27c77e7eb87719d57356fde82ecd97b194f) de Lance Kristian Apigo | Se limita el tamaño de las imágenes de las tarjetas del perfil Lago respetando el aumento del foco. Se reutilizan las tarjetas actuales. Se omite la recolección de memoria forzada en segundo plano. |
+| [Rotación del fondo al arrancar](https://github.com/Gathin23/cleanyourtv/commit/619b24d1fa1eae3e897db39f71a6401c889a4b51) de Aryan Tiwari | Mientras el reloj no sea válido, se busca la última imagen en las cuatro fases. Al sincronizar la hora, se elige la fase local. |
+| [Saludo en español](https://github.com/Gathin23/cleanyourtv/commit/5b4d52ce1533a7443601dc7a4e6bbacf687f413f) de Sergio Espada Rubio | Se completa la traducción de «Buenos días» para media mañana. El saludo sigue oculto en el perfil Lago. |
+
+### Qué se conserva y por qué
+
+- **Mando y voz.** El [cambio de redirección de Inicio](https://github.com/Gathin23/cleanyourtv/pull/5129) corrige una actividad de Google TV. El perfil compatible usa el Inicio de Android TV 9. Se conservan los gestos de Aplicaciones y la búsqueda por voz.
+- **Fondos.** La [orientación de fotos de teléfonos](https://github.com/Gathin23/cleanyourtv/commit/0b0a5661949819e92b995ae29345c664ff33f30c) sería útil si se admitiera importar fotos personales. Los cuatro fondos distribuidos ya están orientados. Se dejan fuera los efectos estacionales y los temas alternativos.
+- **Complementos.** Las filas de recomendaciones, los relojes adicionales y el monitor de procesos añadirían pantallas o permisos fuera del alcance de esta versión. Se conserva el reloj móvil y la consulta de memoria al abrir el panel.
+- **Instalación y compatibilidad.** Los scripts externos manejan direcciones, plataformas y perfiles distintos. El asistente de Mi TV Kit valida una IPv4 privada, conserva su recuperación y mantiene otros equipos en diagnóstico de solo lectura. Los ejemplos de otros modelos Xiaomi no validan nuevas compilaciones del MiTV-AESP0.
+
+Para comprobar la versión en un Stick de pruebas, revisa las cuatro fases y el regreso a Inicio, el foco de las tarjetas, ambos gestos de Aplicaciones y la búsqueda por voz. Compara memoria y tiempos de arranque en condiciones equivalentes antes de atribuir mejoras. Valida por separado la recuperación desde fábrica y la reversión de una migración.
+
 ## Activarlo en GitHub
 
 1. Sube el proyecto a tu propio repositorio de GitHub y comprueba que el flujo esté en la rama predeterminada.

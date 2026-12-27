@@ -58,7 +58,7 @@ func TestArchive(t *testing.T) {
 						t.Fatal("ejecutable alterado")
 					}
 				case 1:
-					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB", "ACTUALIZAR", "Reconectar audio"} {
+					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB", "ACTUALIZAR", "Reconectar audio", "OPTIMIZAR", "GUARDAR", "Actualizar aplicaciones", "Revisar", "MiTVKit"} {
 						if !strings.Contains(string(raw), required) {
 							t.Fatalf("%s: falta %q en la guía", name, required)
 						}
@@ -110,7 +110,10 @@ func TestDescargasDeLaGuia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base := "https://github.com/k-dennett/mi-tv-kit/releases/download/v" + version.Name + "/"
+	base := "https://github.com/k-dennett/mi-tv-kit/releases/latest/download/"
+	if !strings.Contains(string(raw), "**Código "+version.Name+"**") {
+		t.Errorf("la guía debe identificar la versión de las fuentes %s", version.Name)
+	}
 	names := []string{"SHA256SUMS.txt"}
 	for _, platform := range targets {
 		names = append(names, platform.filename(false))

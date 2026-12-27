@@ -23,6 +23,7 @@ type stickSim struct {
 	t                       *testing.T
 	path, id, fault         string
 	owner, front, primeMode string
+	primeVersion            string
 	mode, settings          map[string]string
 	files                   map[string][]byte
 	disabled, erased        []string
@@ -32,7 +33,7 @@ type stickSim struct {
 func newStick(t *testing.T) *stickSim {
 	d := &stickSim{
 		t: t, path: filepath.Join(t.TempDir(), "original.json"),
-		owner: stock, front: stock, primeMode: "speed-profile",
+		owner: stock, front: stock, primeMode: "speed-profile", primeVersion: "606024150",
 		files: map[string][]byte{},
 		settings: map[string]string{
 			"global device_name":             "TV d'été",
@@ -116,6 +117,9 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 	case "dumpsys input | grep -E '^    (IsExternal|KeyboardType):'":
 		return "    IsExternal: false\n    KeyboardType: 2\n    IsExternal: true\n    KeyboardType: 1", nil
 	case "dumpsys media_session | grep -Ei 'media sessions? service|sessions stack|sessions:|state=PlaybackState|timeout|denial'":
+		if d.fault == "reproducción" {
+			return "Media Session Service\nstate=PlaybackState {state=3}", nil
+		}
 		return "Media Session Service", nil
 	case "dumpsys audio | grep 'state:started' | grep 'USAGE_MEDIA' | head -1", wakeLocks:
 		return "", nil
@@ -166,9 +170,12 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 			}
 		}
 		return strings.Join(bindings, "\n"), nil
-	case "dumpsys package " + prime + " | grep -E 'versionCode=|status=' | head -12":
-		return "versionCode=606024150 minSdk=21\narm: [status=" + d.primeMode + "]", nil
-	case "cmd package compile -m speed -f " + prime, "cmd package compile -m speed-profile -f " + prime:
+	case primeQuery:
+		return "versionCode=" + d.primeVersion + " minSdk=21\narm: [status=" + d.primeMode + "]", nil
+	case "cmd package compile -m speed -f " + prime, "cmd package compile -m speed-profile -f " + prime, "cmd package compile -m quicken -f " + prime:
+		if d.fault == "prime sin cambios" {
+			return "Success", nil
+		}
 		d.primeMode = strings.Fields(cmd)[4]
 		return "Success", nil
 	case "cmd package compile -m speed -f " + app:
@@ -483,4 +490,40 @@ func TestFlujoPaquetesPrevios(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.checkRestored(modes, settings)
+}
+
+func TestRecuperacionConfirmada(t *testing.T) {
+	for _, partial := range []bool{false, true} {
+		for _, scenario := range []string{"Inicio", "app abierta", "reproducción", "recuperación", "otra actividad", "copia cambiada"} {
+			t.Run(fmt.Sprintf("%s/soloActualizador=%t", scenario, partial), func(t *testing.T) {
+				d := installedKit(t)
+				b := d.saved()
+				switch scenario {
+				case "app abierta":
+					d.front = "org.example/.Player"
+				case "otra actividad":
+					d.front = recoveryExample + "Fake"
+				case "reproducción":
+					d.fault = scenario
+				case "recuperación":
+					d.front = recoveryExample
+				case "copia cambiada":
+					b.Complete = false
+				}
+				modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+				before := d.front
+				err := (&run{tv: d}).restoreConfirmed(b, d.path, partial)
+				if scenario != "Inicio" && (partial || scenario != "recuperación") {
+					if err == nil || !maps.Equal(d.mode, modes) || !maps.Equal(d.settings, settings) || d.front != before {
+						t.Fatal("la opción debía detenerse sin cambios", err)
+					}
+					d.saved()
+					return
+				}
+				if err != nil || d.mode[updater] == "3" || partial && d.front != home || !partial && d.front != stock {
+					t.Fatal("recuperación incorrecta", err)
+				}
+			})
+		}
+	}
 }
