@@ -8,6 +8,7 @@
 
 ### Pruebas de la 1.1.5
 
+- **Actualización con la opción 6 en el TV Stick Go.** Se pasó de **1.1.4 a 1.1.5, revisión 27**, con el instalador oficial. La copia de recuperación siguió siendo idéntica. Se conservaron el tema Lago, el orden de las favoritas, la pantalla de Personalizar Inicio, los 16 ajustes y los 7 permisos comprobados. Android mantuvo el directorio de datos y la fecha original de instalación de Mi TV Kit. En las 90 aplicaciones del Stick se comprobó que siguieran instaladas y con el mismo estado de habilitación.
 - **Migración con la opción 7 en el TV Stick Mi.** Tras actualizar Mi TV Kit con **6** y volver a CleanYourTV 3.8, se inició un ciclo nuevo con el ZIP firmado de la revisión 27. La opción **7** creó la copia de migración, activó Mi TV Kit como Inicio y le concedió ubicación aproximada. CleanYourTV conservó su permiso de ubicación precisa.
 - **Vuelta con la opción 8 en el mismo Stick.** Se apartó temporalmente la copia después del resumen. El asistente se detuvo sin cambiar el Inicio, los ajustes ni los permisos. Con la copia repuesta, **8** devolvió CleanYourTV como Inicio con su reloj y el permiso preciso. Se conservaron las aplicaciones instaladas y los ajustes comprobados. El asistente retiró el permiso temporal de Mi TV Kit y conservó sus datos.
 - **Regresión de la opción 7.** La prueba automática cubre CleanYourTV 3.8 con el permiso concedido y con el permiso solo declarado.

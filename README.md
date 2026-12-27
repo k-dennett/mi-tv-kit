@@ -97,6 +97,8 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 
 En el **TV Stick Mi** se probó el ciclo completo **7 → 8** con la **1.1.5**. La opción **7** migró desde CleanYourTV 3.8. La opción **8** se detuvo al faltar la copia y, tras reponerla, devolvió CleanYourTV como Inicio con su reloj, sus ajustes y su permiso de ubicación. [Pruebas de la 1.1.5](documentacion/cambios.md#pruebas-de-la-115).
 
+En el **TV Stick Go** se actualizó de **1.1.4 a 1.1.5** con la opción **6**. La copia de recuperación quedó intacta. Se conservaron el tema Lago, el orden de las favoritas, los ajustes comprobados y el directorio de datos de Mi TV Kit. [Resultado de la actualización](documentacion/cambios.md#pruebas-de-la-115).
+
 ## Descargas
 
 La versión publicada es **1.1.5, revisión 27**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.5). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
