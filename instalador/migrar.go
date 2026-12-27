@@ -137,9 +137,17 @@ func (s *run) planMigration(id, originalPath string) (migrationPlan, error) {
 }
 
 func (s *run) migrationLocation(pkg string) bool {
-	dump := s.cmd("dumpsys package " + pkg + " | grep ACCESS_COARSE_LOCATION")
-	s.require(strings.Contains(dump, coarse) && !strings.Contains(dump, "TIMEOUT"), "no se pudo leer el permiso del nombre de red")
-	return strings.Contains(dump, coarse+": granted=true")
+	const fine = "android.permission.ACCESS_FINE_LOCATION"
+	filter := "grep ACCESS_COARSE_LOCATION"
+	if pkg == legacyApp {
+		// CleanYourTV 3.8 declara ubicación precisa para el nombre del Wi-Fi.
+		// Mi TV Kit sigue usando solo el permiso aproximado.
+		filter = "grep -E 'ACCESS_(COARSE|FINE)_LOCATION'"
+	}
+	dump := s.cmd("dumpsys package " + pkg + " | " + filter)
+	legacyFine := pkg == legacyApp && strings.Contains(dump, fine)
+	s.require((strings.Contains(dump, coarse) || legacyFine) && !strings.Contains(dump, "TIMEOUT"), "no se pudo leer el permiso del nombre de red")
+	return strings.Contains(dump, coarse+": granted=true") || (legacyFine && strings.Contains(dump, fine+": granted=true"))
 }
 
 func (s *run) migrationSnapshot(id string) kitMigration {

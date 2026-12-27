@@ -1,5 +1,17 @@
 # Cambios de Mi TV Kit
 
+## 1.1.5
+
+**Revisión 27** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.5)
+
+- **7 · Migrar desde CleanYourTV 3.8.** El asistente reconoce el permiso de ubicación precisa. Si ya está concedido, Mi TV Kit recibe solo ubicación aproximada para mostrar el nombre del Wi-Fi. Al volver con **8**, CleanYourTV conserva su permiso y Mi TV Kit pierde el que recibió durante la migración.
+
+### Pruebas de la 1.1.5
+
+- **Migración con la opción 7 en el TV Stick Mi.** Tras actualizar Mi TV Kit con **6** y volver a CleanYourTV 3.8, se inició un ciclo nuevo con el ZIP firmado de la revisión 27. La opción **7** creó la copia de migración, activó Mi TV Kit como Inicio y le concedió ubicación aproximada. CleanYourTV conservó su permiso de ubicación precisa.
+- **Vuelta con la opción 8 en el mismo Stick.** Se apartó temporalmente la copia después del resumen. El asistente se detuvo sin cambiar el Inicio, los ajustes ni los permisos. Con la copia repuesta, **8** devolvió CleanYourTV como Inicio con su reloj y el permiso preciso. Se conservaron las aplicaciones instaladas y los ajustes comprobados. El asistente retiró el permiso temporal de Mi TV Kit y conservó sus datos.
+- **Regresión de la opción 7.** La prueba automática cubre CleanYourTV 3.8 con el permiso concedido y con el permiso solo declarado.
+
 ## 1.1.4
 
 **Revisión 26** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.4)
@@ -10,7 +22,8 @@
 
 - **TV Stick Go.** Se actualizó de 1.1.3 a 1.1.4 con la opción **6**. Luego se recuperó el Inicio de Android TV con **3** y se reactivó Mi TV Kit con **6**. Se conservaron el tema Lago, las aplicaciones instaladas y los ajustes comprobados.
 - **Mando físico y voz.** Después de reactivar Mi TV Kit, la casita abrió Inicio. Un toque en **Aplicaciones** abrió la Biblioteca, una pulsación larga abrió el Centro de control y **Atrás** regresó a la pantalla anterior. También funcionó la búsqueda por voz.
-- **Simulación de la opción 8.** Se comprobó que la recuperación se detiene antes de modificar el Stick si la copia cambia o desaparece después del resumen. Queda pendiente la prueba física en un Stick migrado desde CleanYourTV.
+- **Simulación de la opción 8.** Se comprobó que la recuperación se detiene antes de modificar el Stick si la copia cambia o desaparece después del resumen.
+- **Opción 8 en el TV Stick Mi.** Se migró desde CleanYourTV 3.8 con un ajuste local de la opción **7**. La opción **8** oficial se detuvo al retirar temporalmente la copia después del resumen. Con la copia repuesta, devolvió CleanYourTV como Inicio y conservó su reloj, las aplicaciones, los ajustes comprobados y su permiso de ubicación. El asistente retiró el permiso que había concedido a Mi TV Kit.
 
 ## 1.1.3
 

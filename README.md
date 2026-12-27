@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**Código 1.1.4** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.1.5** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 **Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
@@ -95,11 +95,11 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 > [!IMPORTANT]
 > En versiones anteriores se comprobó en macOS la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Queda pendiente la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
 
-En el **TV Stick Go** se probó la actualización a **1.1.4**, la recuperación de Android TV con **3**, la reactivación con **6**, el mando físico y la búsqueda por voz. La comprobación de la copia en la opción **8** se verificó en simulación. [Pruebas de la 1.1.4](documentacion/cambios.md#pruebas-de-la-114).
+En el **TV Stick Mi** se probó el ciclo completo **7 → 8** con la **1.1.5**. La opción **7** migró desde CleanYourTV 3.8. La opción **8** se detuvo al faltar la copia y, tras reponerla, devolvió CleanYourTV como Inicio con su reloj, sus ajustes y su permiso de ubicación. [Pruebas de la 1.1.5](documentacion/cambios.md#pruebas-de-la-115).
 
 ## Descargas
 
-La versión publicada es **1.1.4, revisión 26**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.4). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
+La versión publicada es **1.1.5, revisión 27**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.5). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
 | Computador | Descargar Mi TV Kit | Abrir tras extraer |
 | --- | --- | --- |
@@ -211,6 +211,8 @@ Usa **el computador y la cuenta que guardan la copia**. Activa temporalmente la 
 | Recuperar solo el actualizador de Xiaomi | **4** y `RESTAURAR`. Mantienes Mi TV Kit como Inicio. |
 | Comprobar la instalación o reactivarla tras usar **3** | **6**. Con la misma versión activa verás el resumen. Para reactivar, revisa los permisos y confirma con `REACTIVAR`. |
 | Volver a CleanYourTV después de migrar con **7** | **8** y `REVERTIR`. Vuelven su Inicio, sus atajos y su salvapantallas. Mi TV Kit conserva sus preferencias. |
+
+Desde la **1.1.5**, la opción **7** reconoce el permiso de ubicación precisa de CleanYourTV 3.8. Si ya estaba concedido para mostrar el nombre del Wi-Fi, Mi TV Kit recibe solo ubicación aproximada. Al volver con **8**, CleanYourTV conserva su permiso y el asistente retira el que concedió durante la migración.
 
 Si el resumen indica **Revisar**, conserva la copia y comprueba el elemento señalado. Para los atajos, abre **Ajustes → Accesibilidad → Atajos de Aplicaciones**. Para una app, revisa **Ajustes → Aplicaciones**. Vuelve a Inicio y elige **6** en el mismo asistente para repetir la comprobación. Con la misma versión activa puedes omitir los pasos opcionales pulsando Intro.
 

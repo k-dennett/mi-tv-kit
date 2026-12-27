@@ -14,6 +14,7 @@ import (
 type migrationSim struct {
 	*stickSim
 	oldGrant    bool
+	oldFineOnly bool
 	installs    int
 	previewName bool
 }
@@ -67,7 +68,18 @@ func (d *migrationSim) Shell(cmd string) (string, error) {
 			status = strings.ReplaceAll(status, legacyHome, legacyApp+"/"+legacyApp+".MainActivity")
 		}
 		return status, err
-	case "dumpsys package " + legacyApp + " | grep ACCESS_COARSE_LOCATION":
+	case "dumpsys package " + legacyApp + " | grep ACCESS_COARSE_LOCATION",
+		"dumpsys package " + legacyApp + " | grep -E 'ACCESS_(COARSE|FINE)_LOCATION'":
+		if d.oldFineOnly {
+			if strings.HasSuffix(cmd, "grep ACCESS_COARSE_LOCATION") {
+				return "", errors.New("ADB devolvió el código 1")
+			}
+			const fine = "android.permission.ACCESS_FINE_LOCATION"
+			if d.oldGrant {
+				return fine + "\n" + fine + ": granted=true", nil
+			}
+			return fine, nil
+		}
 		return fmt.Sprint(coarse, ": granted=", d.oldGrant), nil
 	case "pm path --user 0 " + app:
 		return "package:" + apkPath, nil
@@ -216,6 +228,35 @@ func TestMigrarSinPermisosAdicionales(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.checkOld(want)
+}
+
+func TestMigrarDesdeCleanYourTV38(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		granted bool
+	}{{"permiso concedido", true}, {"permiso solo declarado", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := migrationStick(t)
+			d.oldFineOnly, d.oldGrant = true, tc.granted
+			d.settings[services] = legacyApp + "/.HomeKeyService"
+			before := maps.Clone(d.settings)
+			if err := d.migrate(false, false); err != nil {
+				t.Fatal(err)
+			}
+			m, err := readKitMigration(migrationPath(d.path), d.id)
+			if err != nil || m.Grant != tc.granted || d.location != tc.granted || d.oldGrant != tc.granted ||
+				d.front != home || d.settings[dreamSetting] != kitDream {
+				t.Fatal("no se conservó el estado de ubicación o Inicio durante la migración", err)
+			}
+			if err := d.undo(); err != nil {
+				t.Fatal(err)
+			}
+			d.checkOld(before)
+			if d.oldGrant != tc.granted {
+				t.Fatal("la recuperación cambió el permiso de CleanYourTV")
+			}
+		})
+	}
 }
 
 func TestMigrarRecuperarErrores(t *testing.T) {
