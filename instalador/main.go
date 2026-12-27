@@ -300,7 +300,7 @@ func (c console) changeHome(s *run, id, path, ip string, undo bool) error {
 		if c.read("Escribe REVERTIR para volver al Inicio anterior en "+ip) != "REVERTIR" {
 			return nil
 		}
-		if err := s.undoMigration(id, path); err != nil {
+		if err := s.undoMigration(id, path, &m); err != nil {
 			return err
 		}
 		fmt.Println("Inicio anterior recuperado. Comprueba la casita y Aplicaciones con el mando.")

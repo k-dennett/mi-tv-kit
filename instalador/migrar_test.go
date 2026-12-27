@@ -112,7 +112,7 @@ func (d *migrationSim) migrate(weather, reuse bool) error {
 	return (&run{tv: d}).migrate(d.id, d.path, weather, reuse)
 }
 func (d *migrationSim) undo() error {
-	return (&run{tv: d}).undoMigration(d.id, d.path)
+	return (&run{tv: d}).undoMigration(d.id, d.path, nil)
 }
 func (d *migrationSim) checkOld(want map[string]string) {
 	d.t.Helper()

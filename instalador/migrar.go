@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -434,28 +435,36 @@ func (s *run) migrate(id, originalPath string, weather, reuse bool) error {
 	// Instalar un segundo HOME puede borrar la preferencia anterior incluso
 	// antes de que am start haya llegado a ejecutar la nueva actividad.
 	back := run{tv: s.tv, wait: s.wait}
-	if err = back.undoMigration(id, originalPath); err != nil {
+	if err = back.undoMigration(id, originalPath, nil); err != nil {
 		return fmt.Errorf("%w. Reconecta este mismo Stick y elige volver al Inicio anterior. %v", s.err, err)
 	}
 	return fmt.Errorf("%w. Se recuperó el Inicio anterior", s.err)
 }
 
-func (s *run) undoMigration(id, originalPath string) error {
+// La opción 8 confirma la copia mostrada en el resumen. La reversión
+// automática de una migración interrumpida no tiene ese paso.
+func (s *run) undoMigration(id, originalPath string, confirmed *kitMigration) error {
 	if err := standaloneMigration(originalPath); err != nil {
 		return err
 	}
+	s.require(s.identify() == id, "la copia de migración pertenece a otro Stick")
+	s.idle()
+	s.require(s.listed(legacyApp, "-e"), "habilita el Inicio anterior antes de volver")
+	if s.err != nil {
+		return s.err
+	}
 	path := migrationPath(originalPath)
 	m, err := readKitMigration(path, id)
+	if confirmed != nil && (err != nil || !reflect.DeepEqual(*confirmed, m)) {
+		return errors.New("la copia de migración cambió o no se pudo verificar. Revisa la copia y vuelve a elegir la opción 8")
+	}
 	if err != nil {
 		return fmt.Errorf("no se pudo leer la copia de migración. %w", err)
 	}
 	if m.Phase == "revertida" {
 		return errors.New("se ha vuelto al Inicio anterior")
 	}
-	s.require(s.identify() == id, "la copia de migración pertenece a otro Stick")
-	s.idle()
-	s.require(s.listed(legacyApp, "-e"), "habilita el Inicio anterior antes de volver")
-	if s.err == nil && m.Phase == "activa" {
+	if m.Phase == "activa" {
 		m.Phase = "pendiente"
 		s.err = writeMigration(path, m, false)
 	}

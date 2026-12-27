@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**Código 1.1.3** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.1.4** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 **Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
@@ -95,11 +95,11 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 > [!IMPORTANT]
 > En versiones anteriores se comprobó en macOS la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Queda pendiente la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
 
-La actualización **1.1.2 → 1.1.3 (revisión 25)** se probó en el **TV Stick Go**, un Xiaomi Mi TV Stick de primera generación. La opción **6** creó y verificó una copia antes de instalar aunque faltaba la original. Se conservaron las favoritas y su orden, los ajustes comprobados y las aplicaciones instaladas. [Resultado de la prueba](documentacion/cambios.md#qué-se-ha-comprobado).
+En el **TV Stick Go** se probó la actualización a **1.1.4**, la recuperación de Android TV con **3**, la reactivación con **6**, el mando físico y la búsqueda por voz. La comprobación de la copia en la opción **8** se verificó en simulación. [Pruebas de la 1.1.4](documentacion/cambios.md#pruebas-de-la-114).
 
 ## Descargas
 
-La versión publicada es **1.1.3, revisión 25**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.3). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
+La versión publicada es **1.1.4, revisión 26**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.4). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
 | Computador | Descargar Mi TV Kit | Abrir tras extraer |
 | --- | --- | --- |

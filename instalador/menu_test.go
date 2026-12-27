@@ -50,3 +50,67 @@ func TestMenuCambioDeInicio(t *testing.T) {
 		t.Fatal("reutilizar preferencias no debe reescribir el tema ni activar el clima")
 	}
 }
+
+type migrationConfirmation func([]byte) (int, error)
+
+func (read migrationConfirmation) Read(dst []byte) (int, error) {
+	return read(dst)
+}
+
+func TestMenuReversionDetieneCopiaCambiada(t *testing.T) {
+	for _, change := range []string{"atajos", "datos de actualización", "copia ausente"} {
+		t.Run(change, func(t *testing.T) {
+			d := migrationStick(t)
+			if err := d.migrate(false, false); err != nil {
+				t.Fatal(err)
+			}
+			path := migrationPath(d.path)
+			if change == "datos de actualización" {
+				recreated := kitMigration{ID: d.id, Phase: "activa", ThemeReady: true, Update: &updatePoint{VersionCode: 25}}
+				if err := writeMigration(path, recreated, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			afterPreview, err := readKitMigration(path, d.id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
+			location := d.location
+			c := console{bufio.NewScanner(migrationConfirmation(func(dst []byte) (int, error) {
+				// El primer intento de leer la confirmación ocurre después de mostrar el resumen.
+				var err error
+				switch change {
+				case "atajos":
+					afterPreview.Key = ""
+					err = writeMigration(path, afterPreview, false)
+				case "datos de actualización":
+					afterPreview.Update.VersionCode++
+					err = writeMigration(path, afterPreview, false)
+				case "copia ausente":
+					err = os.Remove(path)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				return copy(dst, "REVERTIR\n"), nil
+			}))}
+			err = c.changeHome(&run{tv: d}, d.id, d.path, "simulador", true)
+			if err == nil || !strings.Contains(err.Error(), "la copia de migración cambió") {
+				t.Fatal("faltó detener la reversión y avisar del cambio", err)
+			}
+			if d.owner != home || d.front != home || d.location != location ||
+				!maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) {
+				t.Fatal("la opción 8 modificó el Stick después del cambio de copia")
+			}
+			m, err := readKitMigration(path, d.id)
+			if change == "copia ausente" {
+				if !os.IsNotExist(err) {
+					t.Fatal("la opción 8 volvió a crear la copia", err)
+				}
+			} else if err != nil || m.Phase != "activa" {
+				t.Fatal("la opción 8 modificó la copia de reemplazo", err)
+			}
+		})
+	}
+}

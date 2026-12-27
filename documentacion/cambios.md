@@ -1,5 +1,17 @@
 # Cambios de Mi TV Kit
 
+## 1.1.4
+
+**Revisión 26** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.4)
+
+- **8 · Volver a CleanYourTV.** El asistente se detiene si la copia de migración cambia o deja de estar disponible después del resumen. Puedes revisar la copia y volver a elegir **8**.
+
+### Pruebas de la 1.1.4
+
+- **TV Stick Go.** Se actualizó de 1.1.3 a 1.1.4 con la opción **6**. Luego se recuperó el Inicio de Android TV con **3** y se reactivó Mi TV Kit con **6**. Se conservaron el tema Lago, las aplicaciones instaladas y los ajustes comprobados.
+- **Mando físico y voz.** Después de reactivar Mi TV Kit, la casita abrió Inicio. Un toque en **Aplicaciones** abrió la Biblioteca, una pulsación larga abrió el Centro de control y **Atrás** regresó a la pantalla anterior. También funcionó la búsqueda por voz.
+- **Simulación de la opción 8.** Se comprobó que la recuperación se detiene antes de modificar el Stick si la copia cambia o desaparece después del resumen. Queda pendiente la prueba física en un Stick migrado desde CleanYourTV.
+
 ## 1.1.3
 
 **Revisión 25** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.3)
@@ -23,7 +35,7 @@
 
 En el **TV Stick Go**, un Mi TV Stick de primera generación con Android TV 9, se actualizó de **1.1.2 a 1.1.3 (revisión 25)** con la opción **6**. El asistente de macOS creó y verificó la copia antes de instalar porque faltaba la original. Se conservaron las favoritas y su orden, la pantalla de Personalizar Inicio, los 16 ajustes de Android consultados, los 7 permisos comprobados y las 90 aplicaciones instaladas. Android conservó el directorio de datos de Mi TV Kit. Los datos privados de cada aplicación quedaron fuera de la comprobación directa.
 
-Se simuló la vuelta a Android TV y CleanYourTV con la copia nueva. Queda pendiente probar esas recuperaciones en un Stick físico.
+Con la 1.1.3 se simuló la vuelta a Android TV y CleanYourTV con la copia nueva.
 
 En un Stick físico se comprobó la optimización de Prime Video con la opción **6** y por separado que Android admite volver al modo anterior. La diferencia de apertura fue pequeña. La recuperación conjunta con **3** se ha probado en simulación. Quedan pendientes las mediciones de memoria de la 1.1.3 y la prueba del borrado opcional.
 
