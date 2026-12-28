@@ -126,7 +126,15 @@ func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 	if b.CompiledPrime {
 		s.restorePrime(b)
 	}
-	if b.Installed && s.listed(app, "-e") {
+	if s.listed(app, "-e") {
+		if !b.Installed {
+			// Android pudo instalar el APK antes de que ADB devolviera
+			// el resultado. En ese caso solo se desactiva el APK del ZIP.
+			s.verifyKitAPK()
+			if s.err != nil {
+				return fmt.Errorf("se abrió el Inicio de fábrica, pero queda pendiente comprobar Mi TV Kit. Conserva la copia. %w", s.err)
+			}
+		}
 		if b.Location && strings.Contains(s.cmd("dumpsys package "+app+" | grep ACCESS_COARSE_LOCATION"), coarse+": granted=true") {
 			s.cmd("pm revoke --user 0 " + app + " " + coarse)
 		}
@@ -141,6 +149,6 @@ func (s *run) restore(b *backup, path string, onlyUpdates bool) error {
 	if err := os.Rename(path, path+time.Now().Format(".20060102-150405.000000000.restaurada")); err != nil {
 		return err
 	}
-	fmt.Println("Inicio de Android TV recuperado. La app alternativa queda instalada e inhabilitada. El borrado de datos y las actualizaciones de Play no se revierten.")
+	fmt.Println("Inicio de Android TV recuperado. La copia de recuperación quedó archivada.")
 	return nil
 }

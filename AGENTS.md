@@ -18,7 +18,7 @@ Mi TV Kit combina un Inicio ligero para Android TV y un asistente de escritorio.
 - Evita trabajo periódico y servicios residentes innecesarios. Al cerrar un panel, libera sus consultas y escuchas. Para afirmar una mejora de rendimiento, compara mediciones en las mismas condiciones.
 - Preserva Google Cast, la búsqueda por voz, el mando del móvil, el Wi-Fi y los accesorios. El teclado físico se prepara con la opción 9. Android recuerda la distribución elegida con Ctrl + Espacio por modelo.
 - El clima usa la IP para estimar la ciudad y permite corregirla manualmente. Evita guardar o compartir datos de la red.
-- Protege las cuentas, las apps, las preferencias y la recuperación. El Inicio personalizado anterior queda oculto en equipos migrados y permite volver atrás. La limpieza con borrado es opcional y requiere confirmación explícita.
+- Protege las cuentas, las apps, las preferencias y la recuperación. El Inicio personalizado anterior queda oculto en equipos migrados y permite volver atrás. La limpieza inhabilita los paquetes seleccionados y conserva sus datos y caché.
 
 ## Código y pruebas
 

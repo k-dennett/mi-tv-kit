@@ -10,7 +10,7 @@ from collections import Counter
 
 SOURCE = "Gathin23/cleanyourtv"
 # Cambiar únicamente después de revisar los cambios y decidir cuáles incorporar.
-REVIEWED = "b329a1d756f80663e97d2de29ab593e5b81fff66"
+REVIEWED = "eb7624ec0eaea2a2d255b114655594d25deb7d63"
 BOT = "github-actions[bot]"
 TITLE = "Revisar novedades de CleanYourTV"
 BEGIN = "<!-- mi-tv-kit-upstream -->"
@@ -143,7 +143,7 @@ def run(api, repo, base=REVIEWED, notify=""):
     source = f"/repos/{SOURCE}"
     head = revision(api(source + "/git/ref/heads/main")["object"]["sha"])
     if base == head:
-        return "CleanYourTV está al día. No se modificó ningún aviso."
+        return "Se han revisado todos los commits de CleanYourTV en main. Mi TV Kit incorpora cambios seleccionados."
     try:
         comparison = api(f"{source}/compare/{base}...{head}?page=1&per_page=1")
     except urllib.error.HTTPError as err:

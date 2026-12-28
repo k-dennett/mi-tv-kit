@@ -35,8 +35,7 @@ Los tres perfiles instalan Mi TV Kit y su fondo de lago. Configuran el salvapant
 - **Mi Cast** y **Google Cast** son servicios distintos. Google Cast, Google Play Store, la búsqueda por voz y el mando del móvil quedan fuera de la lista.
 - Si desactivas el **actualizador de Xiaomi**, se suspenden las comprobaciones de firmware. La opción **4** permite reactivarlo sin cambiar de Inicio. Google Play gestiona las actualizaciones de aplicaciones por separado.
 
-> [!WARNING]
-> **Pulsa Intro para conservar los datos.** Si has elegido la limpieza, escribir `BORRAR` antes de confirmar la instalación autoriza eliminar datos y caché de los paquetes seleccionados que se acaban de desactivar. Esto incluye la distribución de Inicio de Android TV. El borrado es irreversible.
+Desde la **1.2.0**, la limpieza conserva los datos, la caché y la distribución de Inicio de Android TV. Los paquetes seleccionados quedan inhabilitados y se pueden recuperar con la copia.
 
 Con la copia original, la [opción 3 de recuperación](../README.md#recuperación) reactiva el Inicio original y restaura los ajustes registrados. La copia guarda el estado de los paquetes y los ajustes que modifica el asistente. Los datos de las aplicaciones quedan fuera de esa copia. Si la opción **6** creó una copia nueva por falta de la original, **3** permite volver al Inicio de Android TV y conserva el estado de los demás paquetes. La opción **4** requiere la copia original.
 

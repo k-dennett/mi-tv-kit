@@ -162,8 +162,8 @@ func TestMigrarIdaVuelta(t *testing.T) {
 		bytes.Contains(data, []byte(old["global device_name"])) {
 		t.Fatal("datos privados en la copia")
 	}
-	d.settings[services] += ":org.other/.Added"
-	old[services] += ":org.other/.Added"
+	d.settings[services] += ":org.other/.HomeKeyService"
+	old[services] += ":org.other/.HomeKeyService"
 	if err := d.undo(); err != nil {
 		t.Fatal(err)
 	}

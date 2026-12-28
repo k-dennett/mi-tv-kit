@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**Código 1.1.5** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.2.0** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 **Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
@@ -93,15 +93,15 @@ La instalación requiere un **Xiaomi Mi TV Stick de primera generación**, model
 | Solo quieres configurar un teclado físico en el modelo compatible | **9 · Configurar un teclado físico**, incluso sin instalar Mi TV Kit |
 
 > [!IMPORTANT]
-> En versiones anteriores se comprobó en macOS la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Queda pendiente la prueba del borrado opcional. Conserva la copia del asistente en el mismo computador.
+> En versiones anteriores se comprobó en macOS la instalación desde el Inicio de fábrica con los perfiles Personalizar y Completo, conservando los datos. También se verificó el ciclo de recuperación con la opción **3** y reactivación con la **6**. Conserva la copia del asistente en el mismo computador.
 
-En el **TV Stick Mi** se probó el ciclo completo **7 → 8** con la **1.1.5**. La opción **7** migró desde CleanYourTV 3.8. La opción **8** se detuvo al faltar la copia y, tras reponerla, devolvió CleanYourTV como Inicio con su reloj, sus ajustes y su permiso de ubicación. [Pruebas de la 1.1.5](documentacion/cambios.md#pruebas-de-la-115).
+En el **TV Stick Mi** se completaron los ciclos **2 → 3 → 6** y **7 → 8** con la **1.2.0**. Se recuperaron Android TV y CleanYourTV 3.8 con sus respectivos ajustes. También se verificaron el mando físico, la salida del reposo, la voz, Google Cast, el audio Bluetooth y la configuración del teclado. [Pruebas de la revisión 28](documentacion/cambios.md#pruebas-de-la-revisión-28).
 
 En el **TV Stick Go** se actualizó de **1.1.4 a 1.1.5** con la opción **6**. La copia de recuperación quedó intacta. Se conservaron el tema Lago, el orden de las favoritas, los ajustes comprobados y el directorio de datos de Mi TV Kit. [Resultado de la actualización](documentacion/cambios.md#pruebas-de-la-115).
 
 ## Descargas
 
-La versión publicada es **1.1.5, revisión 27**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.5). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
+La versión publicada es **1.2.0, revisión 28**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.0). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
 | Computador | Descargar Mi TV Kit | Abrir tras extraer |
 | --- | --- | --- |
@@ -147,12 +147,9 @@ Ejemplo del menú de Mi TV Kit 1.1.3 en el computador. Escribe el número de la 
    | **2 · Personalizar** | Añade a tu elección atajos, ayuda para vincular accesorios, nombre del Wi-Fi, clima, optimización de Prime Video y limpieza. |
    | **3 · Completo** | Activa las funciones opcionales y puede desactivar [hasta 21 paquetes](documentacion/paquetes.md), incluidos TalkBack, Mi Cast y el actualizador de Xiaomi. |
 
-5. **Revisa la lista antes de confirmar.** Si aparece la pregunta de borrado, pulsa **Intro** para conservar los datos. Escribe `INSTALAR` para aplicar el plan. El asistente guarda una copia local y comprueba que Mi TV Kit abre antes de desactivar el Inicio original. Mantén el Stick encendido y espera al resumen.
+5. **Revisa la lista antes de confirmar.** En la 1.2.0 la limpieza conserva los datos y la caché. Escribe `INSTALAR` para aplicar el plan. El asistente guarda una copia local y comprueba que Mi TV Kit abre antes de desactivar el Inicio original. Mantén el Stick encendido y espera al resumen.
 6. **Comprueba el resultado.** Pulsa la casita. Si activaste los atajos, prueba un toque y una pulsación larga en **Aplicaciones**. Comprueba también la voz, Google Cast y el mando del móvil. Si aparece **Revisar**, conserva la copia y consulta [cómo repetir la comprobación](#recuperación).
 7. **Apaga la depuración USB.** Puedes hacerlo desde el asistente al terminar. Si cancelaste la operación, apágala en los ajustes de la TV.
-
-> [!WARNING]
-> **El borrado es opcional e irreversible.** Solo si eliges limpieza, escribes `BORRAR` y confirmas la instalación se eliminan datos y caché de los paquetes seleccionados que se acaban de desactivar. Esto incluye la distribución del Inicio original. La recuperación no reconstruye los datos borrados.
 
 ## Personalizar Inicio
 
@@ -180,6 +177,8 @@ El orden inicial es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube 
 Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favoritas y están llenas, libera un lugar o amplía las filas. Si ya usas filas adicionales y se llenan, tendrás que confirmar antes de desplazar otro acceso.
 
 ### Audio y batería Bluetooth
+
+Si tienes que mover las flechas antes de pulsar **OK** en **Sincronizar**, busca **Foco de vinculación Bluetooth** en **Ajustes → Preferencias del dispositivo → Accesibilidad**. Este servicio opcional puede leer las ventanas de Ajustes para enfocar el botón de vinculación. Tú confirmas con **OK**. Puedes desactivarlo desde el mismo menú.
 
 Abre **Centro de control → Bluetooth → Reconectar audio** y elige unos audífonos o un parlante ya vinculado. Si el sonido sale por otro accesorio, **Cancelar** mantiene la salida actual y **Cambiar audio** lo pasa al que elegiste. Puedes dejar ambos encendidos y vinculados.
 

@@ -19,6 +19,11 @@ func TestTemaValidaPerfil(t *testing.T) {
 		if err != nil || json.Unmarshal(out, &v) != nil || v["weather_by_ip"] != weather {
 			t.Fatal("no se respetó la preferencia del clima", err)
 		}
+		// Android 9 puede cerrar Inicio al interpretar un color vacío.
+		color, _ := v["background_color"].(string)
+		if strings.TrimSpace(color) == "" {
+			t.Fatal("el tema Lago necesita un color de fondo")
+		}
 	}
 	for _, pair := range [][2]string{{"com.disney.disneyplus", "com.disney..disneyplus"}, {"com.disney.disneyplus", "com.netflix.ninja"}, {"284:library", "284:otro"}, {"noche.jpg", "../noche.jpg"}, {"show_network_pill", "launch_actions"}} {
 		if _, err := theme(bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1), false); err == nil {
@@ -29,7 +34,7 @@ func TestTemaValidaPerfil(t *testing.T) {
 func TestEleccionDePerfil(t *testing.T) {
 	for _, mode := range []string{"1", "2", "3", ""} {
 		o, err := (console{bufio.NewScanner(strings.NewReader("TV del salón\n" + mode + "\n"))}).preferences()
-		if (err != nil) != (mode == "") || o.Erase || o.Clean != (mode == "3") || o.Weather != (mode == "3") {
+		if (err != nil) != (mode == "") || o.Clean != (mode == "3") || o.Weather != (mode == "3") {
 			t.Fatalf("opciones inesperadas para %s", mode)
 		}
 	}

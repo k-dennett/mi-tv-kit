@@ -54,7 +54,7 @@ func TestPrimePreinstalado(t *testing.T) {
 				}
 			}
 			b := d.saved()
-			if !b.CompiledPrime || b.PrimeVersion != "505002038" || d.primeMode != "speed" || len(d.erased) != 0 {
+			if !b.CompiledPrime || b.PrimeVersion != "505002038" || d.primeMode != "speed" {
 				t.Fatal("no se registró la optimización de la versión de fábrica")
 			}
 			d.restoreOriginal()

@@ -2,6 +2,14 @@
 
 Cada lunes a las 13:23 UTC, [Revisar CleanYourTV](../.github/workflows/upstream.yml) compara la rama principal de [CleanYourTV](https://github.com/Gathin23/cleanyourtv) con la última revisión analizada por Mi TV Kit. El resultado es un aviso para quien mantiene el proyecto. Actualizar el código y publicar un instalador siguen siendo decisiones manuales. Los Stick no reciben cambios por esta vía.
 
+## Revisión para Mi TV Kit 1.2.0
+
+Se revisaron [138 commits posteriores a b329a1d7](https://github.com/Gathin23/cleanyourtv/compare/b329a1d756f80663e97d2de29ab593e5b81fff66...eb7624ec0eaea2a2d255b114655594d25deb7d63), hasta **eb7624ec**. Son 76 cambios ordinarios y 62 fusiones en 151 archivos. Con los 244 anteriores suman 382 commits revisados desde la base común. Mi TV Kit incorpora cambios seleccionados y mantiene su propio Inicio, instalador y recuperación.
+
+- **Fondo del lago.** A partir de la [corrección de lvhaojie456](https://github.com/Gathin23/cleanyourtv/commit/7148cd9360fa36b9011b9e2ebff7532991414925), la prueba del tema comprueba que el color de fondo tenga contenido tanto con el clima automático activo como desactivado. En la revisión 28 los cuatro instaladores incluyen el color previsto. La protección cubre el tema distribuido. Un archivo editado a mano con el color en blanco todavía puede impedir que Inicio se abra.
+- **Inicio y recuperación.** La [corrección del diagnóstico](https://github.com/Gathin23/cleanyourtv/commit/1d89aa00) evita dar por recuperado un Inicio inhabilitado. La opción **6** ya distingue la reactivación de la actualización y comprueba qué Inicio se abre. La [redirección para Hisense](https://github.com/Gathin23/cleanyourtv/commit/dc1476e4) corresponde a otro sistema.
+- **Compatibilidad.** Los ejemplos nuevos de Xiaomi corresponden a otros modelos. El perfil de instalación sigue limitado al MiTV-AESP0 con Android TV 9 y PI.2055. Se conservan el lago, el mando y el asistente propio. Quedan fuera los temas adicionales, el complemento de tráfico aéreo y los scripts de instalación de CleanYourTV.
+
 ## Revisión para Mi TV Kit 1.1.3
 
 Se revisó el [intervalo entre 2dddc260 y b329a1d7](https://github.com/Gathin23/cleanyourtv/compare/2dddc26058c59f5b308a4064d20b17be1346b105...b329a1d756f80663e97d2de29ab593e5b81fff66) con el historial local completo. Son **244 commits** (143 ordinarios y 101 fusiones) y **390 archivos** con cambios. La comparación web solo enumera los primeros 300. La revisión incluye los temas de los commits y el análisis del código y las pruebas que afectan a Mi TV Kit.

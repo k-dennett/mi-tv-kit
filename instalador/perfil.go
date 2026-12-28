@@ -69,7 +69,7 @@ var preset = []entry{
 
 type options struct {
 	Name                                string
-	Clean, MiCast, Talk, Xiaomi, Erase  bool
+	Clean, MiCast, Talk, Xiaomi         bool
 	Keys, Pairing, Wifi, Weather, Prime bool
 }
 
@@ -221,7 +221,7 @@ type backup struct {
 	ChangedAccess, Location, CompiledPrime  bool
 	PrimeVersion                            string `json:",omitempty"`
 	Installed, Complete                     bool
-	Cleared                                 []string
+	Cleared                                 []string `json:",omitempty"` // Copias anteriores a la 1.2.0.
 }
 
 func backupPath(id string) (string, error) {

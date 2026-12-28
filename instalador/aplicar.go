@@ -265,27 +265,6 @@ func (s *run) clean(o options, b *backup, path string) {
 			s.optimizePrime(b, path, version)
 		}
 	}
-	if !o.Erase || !o.Clean {
-		return
-	}
-	s.idle()
-	for _, p := range packages {
-		if _, ok := b.Packages[p.ID]; !ok || s.err != nil {
-			continue
-		}
-		s.checkHome(home)
-		s.require(s.listed(p.ID, "-d"), "se detuvo el borrado porque cambió "+p.Label)
-		s.require(s.cmd("pm clear --user 0 "+p.ID) == "Success", "Android no confirmó la limpieza de "+p.Label)
-		if s.err != nil {
-			return
-		}
-		b.Cleared = append(b.Cleared, p.ID)
-		s.record(path, b)
-		if !s.listed(p.ID, "-d") {
-			s.cmd("pm disable-user --user 0 " + p.ID)
-		}
-		s.require(s.listed(p.ID, "-d"), "Android reactivó "+p.Label)
-	}
 }
 func (s *run) install(id, path string, o options, enabled string) error {
 	if s.err != nil {
@@ -365,8 +344,8 @@ func (s *run) install(id, path string, o options, enabled string) error {
 		if errors.Is(s.err, errRecovery) {
 			return errors.New("se detectó la pantalla de recuperación y se recuperó el Inicio original. Comprueba la TV antes de reiniciar")
 		}
-		return fmt.Errorf("%w. Se recuperó el Inicio original. Los datos eliminados no se pueden recuperar", s.err)
+		return fmt.Errorf("%w. Se recuperó el Inicio original", s.err)
 	}
-	fmt.Printf("Inicio verificado. %d paquetes inhabilitados y %d limpiezas de datos.\n", len(b.Packages), len(b.Cleared))
+	fmt.Printf("Inicio verificado. %d paquetes inhabilitados. Se conservaron los datos.\n", len(b.Packages))
 	return nil
 }

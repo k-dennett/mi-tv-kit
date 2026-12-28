@@ -458,6 +458,11 @@ func (s *run) undoMigration(id, originalPath string, confirmed *kitMigration) er
 	s.require(s.identify() == id, "la copia de migración pertenece a otro Stick")
 	s.idle()
 	s.require(s.listed(legacyApp, "-e"), "habilita el Inicio anterior antes de volver")
+	if confirmed != nil && confirmed.Phase == "activa" {
+		top := s.cmd(focus)
+		s.require(legacyFocused(top) || slices.Contains(strings.Fields(top), home),
+			"pulsa la casita, deja el Stick en Inicio y repite la opción 8")
+	}
 	if s.err != nil {
 		return s.err
 	}

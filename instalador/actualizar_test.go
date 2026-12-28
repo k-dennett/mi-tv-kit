@@ -140,7 +140,7 @@ func TestDesdeFabricaConAtajosSinLimpieza(t *testing.T) {
 		b := d.saved()
 		if !b.Complete || !b.Installed || d.front != home || d.owner != home || installedVersion(d) != version.Name ||
 			d.settings[services] != settings[services]+":"+homeKey || d.settings[dreamSetting] != component+"ClockDream" ||
-			d.location || len(d.erased) != 0 || d.updates != 0 || d.settings["secure screensaver_enabled"] != "1" {
+			d.location || d.updates != 0 || d.settings["secure screensaver_enabled"] != "1" {
 			t.Fatal("falló la comprobación de Inicio, permisos, versión o datos", cycle)
 		}
 		d.restoreOriginal()
@@ -206,7 +206,7 @@ func TestUpdateKitConservaPreferencias(t *testing.T) {
 	d.settings["global device_name"] = "Nombre nuevo"
 	b := d.saved()
 	settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
-	disabled, erased := len(d.disabled), len(d.erased)
+	disabled := len(d.disabled)
 	if err := d.update("\n"); err != nil || d.updates != 0 {
 		t.Fatal("se ignoró la cancelación", err)
 	}
@@ -216,7 +216,7 @@ func TestUpdateKitConservaPreferencias(t *testing.T) {
 		}
 		if d.code != version.Code || d.updates != 1 || !reflect.DeepEqual(d.saved(), b) ||
 			!maps.Equal(d.settings, settings) || !maps.Equal(d.mode, modes) || d.owner != home || d.front != home ||
-			!d.location || d.primeMode != "speed" || len(d.disabled) != disabled || len(d.erased) != erased {
+			!d.location || d.primeMode != "speed" || len(d.disabled) != disabled {
 			t.Fatal("cambió la copia, el perfil, las apps o la casita al actualizar")
 		}
 	}
@@ -255,7 +255,7 @@ func TestUpdateKitReactivar(t *testing.T) {
 			d.restoreOriginal()
 			d.settings["system screen_off_timeout"] = "720000"
 			modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
-			disabled, erased := len(d.disabled), len(d.erased)
+			disabled := len(d.disabled)
 			if err := d.update("s\ns\ns\nREACTIVAR"); err != nil {
 				t.Fatal(err)
 			}
@@ -263,7 +263,7 @@ func TestUpdateKitReactivar(t *testing.T) {
 			if !b.Installed || !b.Complete || b.Packages[original] == "" || len(b.Packages) != 1 ||
 				d.owner != home || d.front != home || d.code != version.Code || old != (d.updates == 1) ||
 				d.mode[original] == "3" || !d.location || d.settings[services] != settings[services]+":"+homeKey+":"+pairing ||
-				len(d.disabled) != disabled || len(d.erased) != erased || d.primeMode != "speed-profile" {
+				len(d.disabled) != disabled || d.primeMode != "speed-profile" {
 				t.Fatal("reactivación incompleta o se repitió la limpieza")
 			}
 			for i := 0; i < 2; i++ {
@@ -295,7 +295,7 @@ func TestUpdateKitReactivarConPrioridadDelInicioDeFabrica(t *testing.T) {
 	d.code = version.Code
 	d.restoreOriginal()
 	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
-	disabled, erased := len(d.disabled), len(d.erased)
+	disabled := len(d.disabled)
 	d.fault = "prioridad de fábrica"
 	if err := d.update("s\n\n\nREACTIVAR"); err != nil {
 		t.Fatal(err)
@@ -303,7 +303,7 @@ func TestUpdateKitReactivarConPrioridadDelInicioDeFabrica(t *testing.T) {
 	b := d.saved()
 	if !b.Complete || !b.Touched[original] || d.owner != home || d.front != home ||
 		d.mode[original] != "3" || len(d.disabled) != disabled+1 || d.disabled[disabled] != original ||
-		len(d.erased) != erased || d.updates != 0 {
+		d.updates != 0 {
 		t.Fatal("reactivación incompleta o cambios ajenos al Inicio")
 	}
 	d.restoreOriginal()
@@ -438,7 +438,7 @@ func TestActualizarSinCopiaDesdeFabrica(t *testing.T) {
 	d.path = d.path + ".nuevo/original.json"
 	d.settings["system screen_off_timeout"] = "730000"
 	settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
-	erased, disabled := len(d.erased), len(d.disabled)
+	disabled := len(d.disabled)
 	if err := d.update("\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -457,7 +457,7 @@ func TestActualizarSinCopiaDesdeFabrica(t *testing.T) {
 		t.Fatal(err)
 	}
 	if d.updates != 1 || d.code != version.Code || !maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) ||
-		len(d.erased) != erased || len(d.disabled) != disabled || !d.location || d.primeMode != "speed" {
+		len(d.disabled) != disabled || !d.location || d.primeMode != "speed" {
 		t.Fatal("se alteró la instalación")
 	}
 	b := d.saved()

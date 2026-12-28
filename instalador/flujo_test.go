@@ -26,7 +26,7 @@ type stickSim struct {
 	primeVersion            string
 	mode, settings          map[string]string
 	files                   map[string][]byte
-	disabled, erased        []string
+	disabled                []string
 	location, offline       bool
 }
 
@@ -242,20 +242,16 @@ func (d *stickSim) Shell(cmd string) (string, error) {
 			d.mode[p] = "1"
 		}
 		return "", nil
-	case strings.HasPrefix(cmd, "pm clear --user 0 "):
-		p := strings.TrimPrefix(cmd, "pm clear --user 0 ")
-		if d.mode[p] != "3" || !slices.Contains(d.disabled, p) || slices.Contains(d.erased, p) {
-			d.t.Fatalf("borrado de datos indebido en %s", p)
-		}
-		d.erased = append(d.erased, p)
-		return "Success", nil
+	case strings.HasPrefix(cmd, "pm clear "), strings.HasPrefix(cmd, "pm uninstall "):
+		d.t.Fatalf("la limpieza debe conservar la aplicación y sus datos: %q", cmd)
+		return "", nil
 	}
 	d.t.Fatalf("orden no reconocida por el simulador %q", cmd)
 	return "", nil
 }
 
 func fullProfile() options {
-	return options{Name: "TV del salón", Clean: true, MiCast: true, Talk: true, Xiaomi: true, Erase: true,
+	return options{Name: "TV del salón", Clean: true, MiCast: true, Talk: true, Xiaomi: true,
 		Keys: true, Pairing: true, Wifi: true, Weather: true, Prime: true}
 }
 
@@ -300,8 +296,7 @@ func TestFlujoCompleto(t *testing.T) {
 	}
 	b := d.saved()
 	if !b.Complete || !b.Installed || !b.ChangedAccess || !b.CompiledPrime || !b.Location ||
-		len(b.Touched) != 21 || len(d.erased) != 21 || !slices.Equal(d.erased, b.Cleared) ||
-		!slices.Equal(d.disabled, d.erased) {
+		len(b.Touched) != 21 || len(d.disabled) != 21 || len(b.Cleared) != 0 {
 		t.Fatal("registro de limpieza incompleto")
 	}
 	for _, p := range packages {
@@ -355,17 +350,33 @@ func TestFlujoConPrioridadDelInicioDeFabrica(t *testing.T) {
 	d := newStick(t)
 	d.fault = "prioridad de fábrica"
 	o := fullProfile()
-	o.Erase = false
 	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
 	if err := d.install(o); err != nil {
 		t.Fatal(err)
 	}
 	b := d.saved()
 	if !b.Complete || d.owner != home || d.front != home ||
-		len(d.disabled) != len(packages) || d.disabled[0] != original || len(d.erased) != 0 {
+		len(d.disabled) != len(packages) || d.disabled[0] != original {
 		t.Fatal("no se completó el cambio de Inicio con la prioridad de fábrica")
 	}
 	if err := (&run{tv: d}).restore(b, d.path, false); err != nil {
+		t.Fatal(err)
+	}
+	d.checkRestored(modes, settings)
+}
+
+func TestRecuperarCopiaAnteriorConBorrado(t *testing.T) {
+	d := newStick(t)
+	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
+	if err := d.install(fullProfile()); err != nil {
+		t.Fatal(err)
+	}
+	b := d.saved()
+	b.Cleared = []string{original}
+	if err := save(d.path, b); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&run{tv: d}).restoreConfirmed(b, d.path, false); err != nil {
 		t.Fatal(err)
 	}
 	d.checkRestored(modes, settings)
@@ -380,10 +391,63 @@ func TestFlujoFalloAntesDelCambio(t *testing.T) {
 			if err := d.install(fullProfile()); err == nil {
 				t.Fatal("se ignoró el fallo")
 			}
-			if len(d.erased) != 0 || !slices.Equal(d.disabled, []string{app}) {
+			if !slices.Equal(d.disabled, []string{app}) {
 				t.Fatal("se cambió un paquete del sistema")
 			}
 			d.checkRestored(modes, settings)
+		})
+	}
+}
+
+type installedWithoutConfirmation struct {
+	*stickSim
+	sameAPK bool
+}
+
+func (d installedWithoutConfirmation) Install(path string) error {
+	if err := d.stickSim.Install(path); err != nil {
+		return err
+	}
+	return errors.New("se perdió la confirmación de la instalación")
+}
+
+func (d installedWithoutConfirmation) Shell(cmd string) (string, error) {
+	const installedPath = "/data/app/" + app + "-abc123==/base.apk"
+	switch cmd {
+	case "pm path --user 0 " + app:
+		return "package:" + installedPath, nil
+	case "sha256sum '" + installedPath + "'":
+		if !d.sameAPK {
+			return "0000  " + installedPath, nil
+		}
+		return fmt.Sprintf("%x  %s", sha256.Sum256(apk), installedPath), nil
+	default:
+		return d.stickSim.Shell(cmd)
+	}
+}
+
+func TestRecuperarInstalacionSinConfirmacion(t *testing.T) {
+	for _, sameAPK := range []bool{true, false} {
+		t.Run(fmt.Sprintf("APK del ZIP=%t", sameAPK), func(t *testing.T) {
+			d := newStick(t)
+			s := run{tv: installedWithoutConfirmation{d, sameAPK}}
+			d.id = s.identify()
+			beforeModes, beforeSettings := maps.Clone(d.mode), maps.Clone(d.settings)
+			if err := s.install(d.id, d.path, options{}, s.preflight()); err == nil {
+				t.Fatal("se ignoró la respuesta perdida")
+			}
+			if len(d.files) != 0 {
+				t.Fatal("se escribieron archivos antes de validar el APK")
+			}
+			if sameAPK {
+				d.checkRestored(beforeModes, beforeSettings)
+				return
+			}
+			beforeModes[app] = "0"
+			if !maps.Equal(d.mode, beforeModes) || !maps.Equal(d.settings, beforeSettings) || d.front != stock {
+				t.Fatal("la recuperación alteró un APK sin verificar o los ajustes")
+			}
+			d.saved()
 		})
 	}
 }
@@ -396,7 +460,7 @@ func TestFlujoCorteYRecuperacion(t *testing.T) {
 		t.Fatal("no detectó el corte de conexión")
 	}
 	b := d.saved()
-	if b.Complete || len(d.erased) > 0 || len(b.Touched) != 3 || !b.Touched[d.disabled[2]] {
+	if b.Complete || len(b.Touched) != 3 || !b.Touched[d.disabled[2]] {
 		t.Fatal("faltó conservar los cambios pendientes al perder conexión")
 	}
 	// Un paquete aún no procesado fue desactivado por otro medio.
@@ -446,7 +510,7 @@ func TestFlujoRecoveryActivity(t *testing.T) {
 	if err := d.install(fullProfile()); err == nil || !strings.Contains(err.Error(), "recuperación") {
 		t.Fatalf("faltó comunicar el desvío a la pantalla de recuperación, error %v", err)
 	}
-	if len(d.erased) > 0 || !slices.Equal(d.disabled, []string{original, app}) {
+	if !slices.Equal(d.disabled, []string{original, app}) {
 		t.Fatal("se continuó limpiando tras la pantalla de recuperación")
 	}
 	d.checkRestored(modes, settings)
@@ -477,12 +541,12 @@ func TestFlujoPaquetesPrevios(t *testing.T) {
 	d.settings[accessibility] = "0"
 	modes, settings := maps.Clone(d.mode), maps.Clone(d.settings)
 	o := fullProfile()
-	o.Erase, o.Wifi, o.Weather = false, false, false
+	o.Wifi, o.Weather = false, false
 	if err := d.install(o); err != nil {
 		t.Fatal(err)
 	}
 	b := d.saved()
-	if len(b.Touched) != 19 || b.Touched[cast] || b.Touched[talk] || len(d.erased) > 0 || d.location ||
+	if len(b.Touched) != 19 || b.Touched[cast] || b.Touched[talk] || d.location ||
 		!bytes.Contains(d.files[remoteDir+"config.json"], []byte("\"weather_by_ip\":false")) {
 		t.Fatal("no se respetaron los permisos, las exclusiones o los paquetes previos")
 	}

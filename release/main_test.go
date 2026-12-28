@@ -58,14 +58,15 @@ func TestArchive(t *testing.T) {
 						t.Fatal("ejecutable alterado")
 					}
 				case 1:
-					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "BORRAR", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB", "ACTUALIZAR", "Reconectar audio", "OPTIMIZAR", "GUARDAR", "Actualizar aplicaciones", "Revisar", "MiTVKit"} {
+					for _, required := range []string{"MiTV-AESP0", "PI.2055 release-keys", "limpieza reversible", "RESTAURAR", "REVERTIR", "CleanYourTV", "Depuración USB", "ACTUALIZAR", "Reconectar audio", "OPTIMIZAR", "GUARDAR", "Actualizar aplicaciones", "Revisar", "MiTVKit"} {
 						if !strings.Contains(string(raw), required) {
 							t.Fatalf("%s: falta %q en la guía", name, required)
 						}
 					}
 					if !strings.HasPrefix(string(raw), "Mi TV Kit "+version.Name+"\n") ||
 						strings.Contains(string(raw), "COMPILACIÓN LOCAL") != local || !strings.Contains(string(raw), platform.executable) ||
-						!strings.Contains(string(raw), "INSTALAR") || (!local && strings.Contains(string(raw), "firma de desarrollo")) {
+						!strings.Contains(string(raw), "INSTALAR") || strings.Contains(string(raw), "BORRAR") ||
+						(!local && strings.Contains(string(raw), "firma de desarrollo")) {
 						t.Fatal(name, "guía incorrecta")
 					}
 				default:

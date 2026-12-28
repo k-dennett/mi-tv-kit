@@ -64,8 +64,7 @@ Antes de instalar
   usa la opción 5, que solo consulta información.
 · En versiones anteriores se comprobó la instalación de fábrica con los perfiles
   Personalizar y Completo, conservando los datos. También se probaron la
-  recuperación con 3 y la reactivación con 6. Queda por validar el borrado
-  opcional en un Stick físico.
+  recuperación con 3 y la reactivación con 6.
 · Los ejecutables de escritorio carecen de firma de editor. Verifica el origen
   del ZIP y mantén activas las protecciones de tu equipo.
 
@@ -96,11 +95,10 @@ Instalación desde Android TV
 5. Elige Solo Inicio para empezar o Personalizar para activar los atajos
    sin limpieza. El perfil completo puede desactivar hasta 21 paquetes,
    incluidos TalkBack, Mi Cast y el actualizador de Xiaomi.
-6. Revisa el nombre del Stick y los cambios. Si se ofrece borrar, pulsa
-   Intro para conservar los datos. BORRAR elimina de forma irreversible
-   datos y caché de los paquetes seleccionados, incluido el diseño original.
-   Escribe INSTALAR para aplicar el plan. Conserva la copia de recuperación
-   en el mismo computador. Deja encendido el Stick y espera al resumen.
+6. Revisa el nombre del Stick y los cambios. La limpieza reversible conserva
+   los datos y la caché. Escribe INSTALAR para aplicar el plan. Conserva la
+   copia de recuperación en el mismo computador. Deja el Stick encendido
+   y espera al resumen.
 7. Comprueba la casita, los atajos, Google Cast, la voz y el mando del móvil.
    Apaga la depuración USB al terminar, también si cancelas la operación.
 

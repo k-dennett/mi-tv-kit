@@ -1,5 +1,26 @@
 # Cambios de Mi TV Kit
 
+## 1.2.0
+
+**Revisión 28** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.0)
+
+- **Limpieza reversible.** Se retiró la opción `BORRAR`. El asistente inhabilita los paquetes seleccionados y conserva sus datos y caché. Se mantienen las copias de recuperación de versiones anteriores.
+- **3 · Recuperar Android TV.** Si se perdió la respuesta de ADB al instalar, el asistente verifica el APK antes de inhabilitar Mi TV Kit. Si el APK difiere, conserva la copia para revisar el caso.
+- **8 · Volver a CleanYourTV.** El asistente comprueba que el Stick esté en Inicio antes de revertir una migración activa. En una migración interrumpida, sigue disponible la recuperación.
+
+### Pruebas de la revisión 28
+
+- En el **TV Stick Mi** se actualizó desde la 1.1.5 con **6** y se completó **7 → 8** con CleanYourTV 3.8. La opción **8** se detuvo tanto con Ajustes en primer plano como al apartar la copia después del resumen. Tras reponer la copia y volver a Inicio, CleanYourTV recuperó su reloj, sus ajustes y su permiso de ubicación. El asistente retiró el permiso temporal de Mi TV Kit.
+- En el mismo Stick restablecido se completó **2 → 3 → 6**. La opción **2** inhabilitó 18 paquetes con el perfil Personalizar y conservó las aplicaciones instaladas. Se verificó que escribir la palabra retirada en la confirmación cancela la instalación. La opción **3** recuperó el Inicio de Android TV y sus ajustes y archivó la copia. La opción **6** reactivó Mi TV Kit con su tema, sus datos y una copia nueva. También se comprobó el diagnóstico **5** como consulta sin cambios.
+- La opción **2** precompiló Prime Video 5.2.38 y la **3** devolvió esa misma versión a su modo de compilación anterior. Google Cast, la búsqueda por voz y el mando del móvil quedaron habilitados.
+- Con el mando físico del **TV Stick Mi** se comprobó la salida del reposo, la casita, un toque en **Aplicaciones** para abrir la biblioteca, una pulsación larga para abrir el Centro de control y el retorno con **Atrás** desde ambos paneles. También funcionó una búsqueda con el micrófono.
+- **Google Cast** reprodujo un video local enviado desde el Mac sin añadir una cuenta al Stick. Se cerró la transmisión y se comprobaron Inicio y la copia de recuperación.
+- Se comprobó la salida de audio por Bluetooth durante la reproducción. Si **Sincronizar** necesita una flecha antes de pulsar **OK**, revisa el [foco de vinculación Bluetooth](../README.md#audio-y-batería-bluetooth).
+- La opción **9** configuró y verificó las tres distribuciones del teclado físico y conservó la copia de recuperación.
+- El servicio del mando móvil se mantuvo habilitado. La navegación desde un teléfono quedó fuera de la prueba física de esta revisión.
+
+[Resultados de la validación](validacion-12.md) · [Revisión de los 138 commits nuevos de CleanYourTV](actualizaciones.md#revisión-para-mi-tv-kit-120)
+
 ## 1.1.5
 
 **Revisión 27** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.1.5)

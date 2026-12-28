@@ -68,10 +68,7 @@ func display(o options, enabled string) {
 			n++
 		}
 	}
-	fmt.Printf("Total previsto · %d paquetes. Las cuentas y los datos de streaming se conservan.\n", n)
-	if o.Erase {
-		fmt.Println("Se borrarán datos y caché de estos paquetes, incluida la disposición del Inicio original. Es irreversible.")
-	}
+	fmt.Printf("Total previsto · %d paquetes. Se conservan los datos, la caché y las cuentas.\n", n)
 }
 func fullOptions(name string) options {
 	return options{Name: name, Keys: true, Pairing: true, Wifi: true, Weather: true, Prime: true, Clean: true, MiCast: true, Talk: true, Xiaomi: true}
@@ -128,7 +125,7 @@ func (c console) run() error {
 		fmt.Println("Al instalar o migrar puedes configurar el teclado. La opción 9 también funciona por separado.")
 		fmt.Println("Elige la distribución inicial. Las tres quedan disponibles con Ctrl + Espacio.")
 		showKeyboardLayouts(ctrlSpaceLayouts)
-		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. El borrado de datos tiene una confirmación independiente.")
+		fmt.Println("Puedes elegir el clima por IP, el nombre del Wi-Fi, los atajos y el enfoque de vinculación. La limpieza conserva los datos y la caché.")
 		return nil
 	case "2", "3", "4", "5", "6", "7", "8", "9":
 	case "", "0":
@@ -196,15 +193,6 @@ func (c console) run() error {
 		capture := c.yes("¿Guardar antes y después una captura y 1 min de mediciones privadas en tu equipo? Pueden verse red, ciudad y cuentas.")
 		store := containsPkg(enabled, remote) && containsPkg(enabled, "com.android.vending") && c.yes("¿Abrir al final la ficha de Android TV Remote Service para que puedas actualizarlo en Google Play?")
 		display(o, enabled)
-		if o.Clean {
-			fmt.Println("\nOpcional e irreversible. Borrar quita preferencias y distribución del Inicio original, incluso si lo restauras.")
-			o.Erase = c.read("Escribe BORRAR para eliminar datos y caché de los paquetes de la lista. Intro los conserva") == "BORRAR"
-		}
-		if o.Erase {
-			fmt.Println("Borrado de datos y caché ACTIVADO.")
-		} else {
-			fmt.Println("Se conservarán datos y caché.")
-		}
 		if c.read("Escribe INSTALAR para aplicar en "+ip+" o pulsa Intro para salir") != "INSTALAR" {
 			return nil
 		}
@@ -258,7 +246,10 @@ func (c console) run() error {
 		} else if choice == "4" && b.Update != nil {
 			return errors.New("la copia de actualización no indica quién desactivó el actualizador de Xiaomi. Se conserva su estado")
 		} else if choice == "3" {
-			fmt.Println("Se recuperan los paquetes y ajustes registrados. Los datos borrados no vuelven y Mi TV Kit queda inhabilitado.")
+			fmt.Println("Se recuperan los paquetes y ajustes registrados. Mi TV Kit queda inhabilitado con sus datos.")
+			if len(b.Cleared) > 0 {
+				fmt.Println("Una versión anterior registró borrados. La copia solo permite recuperar ajustes y estados de paquetes.")
+			}
 		} else {
 			fmt.Println("Solo se reactivará el actualizador de Xiaomi si lo desactivó el asistente. Se conserva el Inicio actual.")
 		}

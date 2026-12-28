@@ -151,7 +151,7 @@ func TestPerfilSeleccion(t *testing.T) {
 		count int
 	}{
 		{options{}, 1},
-		{options{Erase: true, Talk: true, MiCast: true, Xiaomi: true}, 1},
+		{options{Talk: true, MiCast: true, Xiaomi: true}, 1},
 		{options{Clean: true}, 18},
 		{options{Clean: true, Talk: true}, 19},
 		{options{Clean: true, Xiaomi: true}, 19},

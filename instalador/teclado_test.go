@@ -162,7 +162,7 @@ func (d *keyboardSim) choose(input string) error {
 	settings, modes := maps.Clone(d.settings), maps.Clone(d.mode)
 	c := console{bufio.NewScanner(strings.NewReader(input))}
 	err := c.keyboard(&run{tv: d}, d.id)
-	if !maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) || len(d.erased) > 0 || d.location || d.front != stock || d.owner != stock {
+	if !maps.Equal(settings, d.settings) || !maps.Equal(modes, d.mode) || d.location || d.front != stock || d.owner != stock {
 		d.t.Fatal("la opción de teclado modificó otros ajustes o aplicaciones")
 	}
 	if len(d.files) > 0 {

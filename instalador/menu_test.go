@@ -114,3 +114,27 @@ func TestMenuReversionDetieneCopiaCambiada(t *testing.T) {
 		})
 	}
 }
+
+func TestMenuReversionRespetaLaAplicacionAbierta(t *testing.T) {
+	d := migrationStick(t)
+	if err := d.migrate(false, false); err != nil {
+		t.Fatal(err)
+	}
+	d.front = "org.example/.Settings"
+	before := maps.Clone(d.settings)
+	path := migrationPath(d.path)
+	copyBefore, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := console{bufio.NewScanner(strings.NewReader("REVERTIR\n"))}
+	err = c.changeHome(&run{tv: d}, d.id, d.path, "simulador", true)
+	if err == nil || !strings.Contains(err.Error(), "pulsa la casita") ||
+		d.front != "org.example/.Settings" || d.owner != home || !maps.Equal(before, d.settings) {
+		t.Fatal("la opción 8 debía conservar la aplicación abierta", err)
+	}
+	copyAfter, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(copyBefore, copyAfter) {
+		t.Fatal("se modificó la copia antes de comprobar el Inicio", err)
+	}
+}
