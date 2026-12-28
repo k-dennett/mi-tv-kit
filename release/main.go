@@ -95,6 +95,9 @@ Instalación desde Android TV
 5. Elige Solo Inicio para empezar o Personalizar para activar los atajos
    sin limpieza. El perfil completo puede desactivar hasta 21 paquetes,
    incluidos TalkBack, Mi Cast y el actualizador de Xiaomi.
+   Al personalizar o reactivar, Intro activa el foco de vinculación Bluetooth.
+   Puede leer ventanas de Ajustes para enfocar Sincronizar. Tú confirmas
+   con OK. Escribe n para omitirlo o desactívalo en Accesibilidad.
 6. Revisa el nombre del Stick y los cambios. La limpieza reversible conserva
    los datos y la caché. Escribe INSTALAR para aplicar el plan. Conserva la
    copia de recuperación en el mismo computador. Deja el Stick encendido

@@ -144,7 +144,7 @@ Ejemplo del menú de Mi TV Kit 1.1.3 en el computador. Escribe el número de la 
    | Perfil | Qué incluye |
    | --- | --- |
    | **1 · Solo Inicio** | Lago, favoritas, reloj, salvapantallas a los 5 minutos, reposo a los 15 y animaciones a 0,5×. |
-   | **2 · Personalizar** | Añade a tu elección atajos, ayuda para vincular accesorios, nombre del Wi-Fi, clima, optimización de Prime Video y limpieza. |
+   | **2 · Personalizar** | El foco de vinculación Bluetooth está seleccionado por defecto. Puedes omitirlo y elegir atajos, nombre del Wi-Fi, clima, optimización de Prime Video y limpieza. |
    | **3 · Completo** | Activa las funciones opcionales y puede desactivar [hasta 21 paquetes](documentacion/paquetes.md), incluidos TalkBack, Mi Cast y el actualizador de Xiaomi. |
 
 5. **Revisa la lista antes de confirmar.** En la 1.2.0 la limpieza conserva los datos y la caché. Escribe `INSTALAR` para aplicar el plan. El asistente guarda una copia local y comprueba que Mi TV Kit abre antes de desactivar el Inicio original. Mantén el Stick encendido y espera al resumen.
@@ -177,6 +177,8 @@ El orden inicial es **YouTube, Disney+, HBO Max, Netflix, Prime Video y YouTube 
 Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favoritas y están llenas, libera un lugar o amplía las filas. Si ya usas filas adicionales y se llenan, tendrás que confirmar antes de desplazar otro acceso.
 
 ### Audio y batería Bluetooth
+
+Al instalar con **Personalizar** o al reactivar con **6**, pulsa **Intro** para enfocar **Sincronizar** o escribe **n** para omitirlo. **Completo** lo activa y **Solo Inicio** lo deja desactivado. Las actualizaciones conservan tu elección.
 
 Si tienes que mover las flechas antes de pulsar **OK** en **Sincronizar**, busca **Foco de vinculación Bluetooth** en **Ajustes → Preferencias del dispositivo → Accesibilidad**. Este servicio opcional puede leer las ventanas de Ajustes para enfocar el botón de vinculación. Tú confirmas con **OK**. Puedes desactivarlo desde el mismo menú.
 

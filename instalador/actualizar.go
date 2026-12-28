@@ -282,7 +282,7 @@ func (c console) updateKit(s *run, id, path, ip string) error {
 		fmt.Println("Mi TV Kit volverá a ser tu Inicio. Se guardará una copia nueva y se aplicarán las animaciones a 0,5×, el salvapantallas a 5 min y el reposo a 15 min.")
 		fmt.Println("Se conservará la preferencia de clima. Si está activo, ipwho.is recibe la IP pública y Open-Meteo las coordenadas aproximadas.")
 		o.Keys = c.yes("¿Activar los atajos del mando? Accesibilidad permite filtrar teclas.")
-		o.Pairing = c.yes("¿Enfocar Aceptar al vincular? Accesibilidad puede leer ventanas de Ajustes. Tú confirmas.")
+		o.Pairing = c.pairingFocus()
 		o.Wifi = c.yes("¿Mostrar el nombre del Wi-Fi con permiso de ubicación aproximada?")
 	}
 	if c.read("Escribe "+word+" para continuar en "+ip+" o pulsa Intro para salir") != word {

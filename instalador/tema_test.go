@@ -39,6 +39,17 @@ func TestEleccionDePerfil(t *testing.T) {
 		}
 	}
 }
+
+func TestFocoDeVinculacionPersonalizado(t *testing.T) {
+	for input, enabled := range map[string]bool{"\n": true, "Sí\n": true, "n\n": false, "otro\n": false, "": false} {
+		c := console{bufio.NewScanner(strings.NewReader("\n2\n\n" + input))}
+		got, err := c.preferences()
+		if err != nil || got != (options{Pairing: enabled}) {
+			t.Fatalf("respuesta %q, preferencias inesperadas %+v, error %v", input, got, err)
+		}
+	}
+}
+
 func TestBoxSoloLectura(t *testing.T) {
 	data := map[string]string{}
 	for _, q := range checks {

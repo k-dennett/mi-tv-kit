@@ -118,7 +118,7 @@ func (d *updateSim) restoreOriginal() {
 
 func TestDesdeFabricaConAtajosSinLimpieza(t *testing.T) {
 	// Instalación con atajos y sin permisos adicionales.
-	c := console{bufio.NewScanner(strings.NewReader("TV del salón\n2\ns\n\n\n\n\n\n"))}
+	c := console{bufio.NewScanner(strings.NewReader("TV del salón\n2\ns\nn\n\n\n\n\n"))}
 	o, err := c.preferences()
 	if err != nil || o != (options{Name: "TV del salón", Keys: true}) {
 		t.Fatal("perfil personalizado incorrecto", o, err)
@@ -303,7 +303,7 @@ func TestUpdateKitReactivarConPrioridadDelInicioDeFabrica(t *testing.T) {
 	b := d.saved()
 	if !b.Complete || !b.Touched[original] || d.owner != home || d.front != home ||
 		d.mode[original] != "3" || len(d.disabled) != disabled+1 || d.disabled[disabled] != original ||
-		d.updates != 0 {
+		d.updates != 0 || d.settings[services] != settings[services]+":"+homeKey+":"+pairing {
 		t.Fatal("reactivación incompleta o cambios ajenos al Inicio")
 	}
 	d.restoreOriginal()
@@ -325,7 +325,7 @@ func TestUpdateKitFalloReactivacion(t *testing.T) {
 	}
 	d.checkRestored(modes, settings)
 	d.fault = ""
-	if err := d.update("\n\n\nREACTIVAR"); err != nil || d.owner != home || d.location || d.settings[services] != settings[services] {
+	if err := d.update("\nn\n\nREACTIVAR"); err != nil || d.owner != home || d.location || d.settings[services] != settings[services] {
 		t.Fatal("no se pudo reintentar sin permisos opcionales", err)
 	}
 }

@@ -28,6 +28,17 @@ func (c console) yes(label string) bool {
 	v := strings.ToLower(c.read(label + " [s/N]"))
 	return v == "s" || v == "sí" || v == "si"
 }
+
+func (c console) pairingFocus() bool {
+	fmt.Println("El foco de vinculación Bluetooth puede leer ventanas de Ajustes. Tú confirmas con OK.")
+	fmt.Print("¿Enfocar Sincronizar al vincular? Intro activa el foco [S/n]  ›  ")
+	if !c.input.Scan() {
+		return false
+	}
+	v := strings.ToLower(strings.TrimSpace(c.input.Text()))
+	return v == "" || v == "s" || v == "sí" || v == "si"
+}
+
 func display(o options, enabled string) {
 	fmt.Println("\n  Lago en cuatro fases · reloj con segundos · salvapantallas 5 min · reposo 15 min")
 	fmt.Println("  YouTube · Disney+ · HBO Max · Netflix · Prime Video · YouTube Music")
@@ -91,9 +102,9 @@ func (c console) preferences() (options, error) {
 	default:
 		return o, errors.New("instalación cancelada antes de hacer cambios")
 	}
-	fmt.Println("\nLas opciones siguientes son independientes. Pulsa Intro para omitir cada cambio opcional.")
+	fmt.Println("\nPulsa Intro para elegir la respuesta en mayúscula. Escribe n para omitir una opción.")
 	o.Keys = c.yes("¿Activar los atajos del mando por accesibilidad? Permite filtrar teclas para abrir Biblioteca y Centro de control.")
-	o.Pairing = c.yes("¿Enfocar Aceptar al vincular? Usa un servicio de accesibilidad que puede leer ventanas de Ajustes. Tú confirmas.")
+	o.Pairing = c.pairingFocus()
 	o.Wifi = c.yes("¿Mostrar el nombre del Wi-Fi? Requiere ubicación aproximada de Android.")
 	o.Weather = c.yes("¿Clima por IP? ipwho.is verá tu IP pública y Open-Meteo recibirá coordenadas aproximadas.")
 	o.Prime = c.yes("¿Precompilar Prime Video si es compatible? Ocupa más espacio y la mejora puede ser pequeña.")
