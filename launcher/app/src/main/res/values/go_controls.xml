@@ -39,7 +39,10 @@
     <string name="go_audio_cancel" translatable="false">Cancelar</string>
     <string name="go_audio_current_accessory" translatable="false">el accesorio actual</string>
     <string name="go_audio_changed" translatable="false">La salida de audio cambió. Vuelve a elegir el accesorio.</string>
-    <string name="go_audio_failed" translatable="false">No se pudo conectar el audio. Pausa el otro equipo e inténtalo de nuevo.</string>
+    <string name="go_audio_headphones_failed" translatable="false">No se conectaron los auriculares.\nAbre el estuche o revisa si otro equipo los usa.</string>
+    <string name="go_audio_failed" translatable="false">No se pudo conectar el audio.\nRevisa si el accesorio está encendido o en uso.</string>
+    <string name="go_audio_route_failed" translatable="false">No se pudo cambiar la salida de audio.\nVuelve a elegir el accesorio.</string>
+    <string name="go_audio_unavailable" translatable="false">Audio Bluetooth no disponible. Inténtalo de nuevo.</string>
     <string name="go_audio_no_sinks" translatable="false">No hay accesorios de audio vinculados</string>
     <string name="go_audio_choose" translatable="false">Elige un accesorio de audio</string>
     <string name="go_focus_title" translatable="false">Foco de vinculación Bluetooth</string>

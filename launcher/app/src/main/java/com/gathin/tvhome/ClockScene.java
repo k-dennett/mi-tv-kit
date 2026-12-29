@@ -24,8 +24,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.io.File;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +52,8 @@ final class ClockScene {
     private final boolean kitOnPie;
     private final TextView weather;
     private final ClockRefresh clockRefresh;
+    private boolean clockReady;
+    private boolean reposition;
     private final ImageView ambient;
     private final GradientDrawable glow;
     private int colorIndex;
@@ -82,7 +83,7 @@ final class ClockScene {
         public void run() {
             if (!started) return;
             // Recheck freshness before fading, using the existing once-per-minute tick.
-            GoWeather.updateClock(weather);
+            if (clockReady) GoWeather.updateClock(weather);
             moveClock();
             shiftGlow();
             advanceWallpaper();
@@ -111,13 +112,20 @@ final class ClockScene {
         ClockFormat.apply(root, cfg.clockFormat);
         content = root.findViewById(R.id.dreamContent);
         weather = content.findViewById(R.id.dreamWeather);
-        clockRefresh = new ClockRefresh(content);
+        clockRefresh = new ClockRefresh(content, this::onClockChanged);
+        content.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (reposition) {
+                reposition = false;
+                placeClock();
+            }
+        });
         ambient = root.findViewById(R.id.dreamAmbient);
         if (KitOptions.on(ctx, KitOptions.DIM_CLOCK)) {
             // Dim only the glyphs. Keep the black surface opaque through each fade.
             ((TextView) root.findViewById(R.id.dreamTime)).setTextColor(0xFF999999);
             ((TextView) root.findViewById(R.id.dreamPeriod)).setTextColor(0xFF747474);
             ((TextView) root.findViewById(R.id.dreamDate)).setTextColor(0xFF696969);
+            ((TextView) root.findViewById(R.id.dreamWaiting)).setTextColor(0xFF696969);
             weather.setAlpha(0.47f);
         }
         // The lake is for Home only. Do not allocate a gradient or decode a wallpaper here.
@@ -150,6 +158,17 @@ final class ClockScene {
         if (cfg.clockWallpaper) useHomeWallpaper(ctx, cfg);
     }
 
+    private void onClockChanged(boolean valid) {
+        // Reposition after measuring the new group. The full clock is wider than the waiting text.
+        if (clockReady != valid && content.isLaidOut()) reposition = true;
+        clockReady = valid;
+        content.findViewById(R.id.dreamTimeRow).setVisibility(valid ? View.VISIBLE : View.GONE);
+        content.findViewById(R.id.dreamDate).setVisibility(valid ? View.VISIBLE : View.GONE);
+        content.findViewById(R.id.dreamWaiting).setVisibility(valid ? View.GONE : View.VISIBLE);
+        if (valid) GoWeather.updateClock(weather);
+        else weather.setVisibility(View.GONE);
+    }
+
     private void revealClock() {
         if (!started) return;
         placeClock();
@@ -162,12 +181,11 @@ final class ClockScene {
         if (started) return;
         started = true;
         NightMode.clockStarted();
-        GoWeather.updateClock(weather);
         content.setAlpha(0f);
+        clockRefresh.start();
         content.post(reveal);
         handler.removeCallbacks(tick);
         scheduleMove();
-        clockRefresh.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
 
@@ -290,9 +308,9 @@ final class ClockScene {
     /** WallpaperPlayer's filter: the pictures wallpaper_moods allows at this hour, or all of them. */
     private List<File> playable() {
         if (moods.isEmpty()) return rotation;
-        LocalDateTime now = LocalDateTime.now();
-        int[] sun = WallpaperMood.sun(now.toLocalDate(), latitude, longitude, ZoneId.systemDefault());
-        return WallpaperMood.select(rotation, moods, now.getHour() * 60 + now.getMinute(), sun);
+        ZonedDateTime now = ZonedDateTime.now();
+        int[] sun = WallpaperMood.sun(now.toLocalDate(), latitude, longitude, now.getZone());
+        return WallpaperMood.select(rotation, moods, now, sun);
     }
 
     private ViewPropertyAnimator fade(boolean visible) {

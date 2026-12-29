@@ -114,11 +114,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean rtlAppGrid;
     private static final long MINUTE_MS = 60_000L;
     private static final long STATS_MS = 10_000L;
-    /**
-     * 2025-01-01. TVs without a clock battery boot at the epoch (08:00 in China) and keep it until network
-     * time arrives; the clock, date and greeting stay hidden before then.
-     */
-    static final long TIME_VALID_AFTER_MS = 1_735_689_600_000L;
     private String liveTvPkg;
     private boolean homeIgnoreChannelKeys;
     /** Launcher settings' change count this Home was built with (see onResume). */
@@ -146,6 +141,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private RecyclerView grid;
     private FrameLayout root;
     private WallpaperPlayer wallpaperPlayer;
+    private boolean waitingForWallpaper;
+    private final Runnable wallpaperCheck = this::loadMountedWallpaper;
+    private final BroadcastReceiver wallpaperReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            loadMountedWallpaper();
+        }
+    };
     private GlassView glass;
     private View ambient;
     private TextView heroName;
@@ -399,6 +402,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private RecyclerView.OnScrollListener pendingFocusScroll;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final StickBluetoothName stickName = new StickBluetoothName(this, handler);
     /** Refreshes the network pill when the connection changes: at boot Wi-Fi often connects after Home is shown. */
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
         @Override
@@ -463,16 +467,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!tileRefresh.onPackagesChanged()) return;
             reloadApps(false);
             if (appLibrary != null) appLibrary.refresh();
-        }
-    };
-    // Right after boot the clock is often wrong until network time arrives; don't wait a minute to catch up.
-    private final IntentFilter timeFilter = new IntentFilter(Intent.ACTION_TIME_CHANGED);
-    private final BroadcastReceiver timeReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            updateClockVisibility();
-            NightMode.refresh();
-            clockRefresh.start();   // the wall clock was set: line the redraw up with the new minute
         }
     };
     /** Keeps the Home clocks moving on Android before 12 when the firmware stops ACTION_TIME_TICK (see ClockRefresh). */
@@ -555,6 +549,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        waitingForWallpaper = cfg.wallpaperPending;
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -588,7 +583,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
-        clockRefresh = new ClockRefresh(clockBlock);
+        clockRefresh = new ClockRefresh(clockBlock, this::onClockChanged);
         greetingColor = greeting.getCurrentTextColor();
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
         // Keep the other header layouts as designed: their extra lines change the block's centre.
@@ -998,7 +993,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             if (v.getId() == firstButton &&
                     keyCode == (rtlMenuBar ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT)) {
-                weather.button.requestFocus();
+                if (weather.button.isShown()) weather.button.requestFocus();
                 return true;
             }
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
@@ -1034,7 +1029,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         packageFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         packageFilter.addDataScheme("package");
-        timeFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         // Registered for the activity's whole life, not only while it is started: an app installed or updated while
         // another app is in front must still mark the tiles stale, or Home would have to rebuild on every return.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1175,6 +1169,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onStart();
         stopped = false;
         started = true;
+        if (waitingForWallpaper) {
+            IntentFilter mounted = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+            mounted.addDataScheme("file");
+            registerReceiver(wallpaperReceiver, mounted);
+            // Un único respaldo si Android omite el aviso. Comprobar también el montaje durante onCreate.
+            handler.postDelayed(wallpaperCheck, 10_000);
+            loadMountedWallpaper();
+        }
         // From the application, not this activity: on Android 12 a ConnectivityManager keeps the context it was
         // made with (its static sInstance, and the callback Messenger the system holds), so every recreate() left
         // the previous Home and its bitmaps behind.
@@ -1188,13 +1190,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build(), vpnCallback, handler);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(timeReceiver, timeFilter);
-        }
-        updateClockVisibility();
-        clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
+        clockRefresh.start();
+        if (adaptiveRows) stickName.start();
         tileRefresh.onStart();
     }
 
@@ -1489,6 +1486,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onStop() {
         super.onStop();
         started = false;
+        if (waitingForWallpaper) stopWatchingWallpaper();
         handler.removeCallbacks(connectionUpdate);
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -1497,9 +1495,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             cm.unregisterNetworkCallback(networkCallback);
             cm.unregisterNetworkCallback(vpnCallback);
         }
-        unregisterReceiver(timeReceiver);
         clockRefresh.stop();
-        handler.removeCallbacks(clockCheck);
+        stickName.stop();
         stopped = true;
         tileRefresh.onStop();
         // With a key helper on, the process stays in the foreground: Android sends RUNNING_LOW once, often while
@@ -1550,6 +1547,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         boolean onTile = newF != null && newF.getId() == R.id.card;
         if (!onTile) hideGlass();
     };
+
+    /** Al arrancar con la copia privada, recuperar solo el fondo sin reiniciar Inicio ni mover el foco. */
+    private void loadMountedWallpaper() {
+        if (!started || !waitingForWallpaper
+                || !Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) return;
+        File dir = Config.dir(this);
+        if (dir == null || !new File(dir, Config.FILE_NAME).isFile()) return;
+        Config cfg = Config.load(this);
+        if (!cfg.overlayApplied || cfg.wallpapers.isEmpty()) return;
+        stopWatchingWallpaper();
+        waitingForWallpaper = false;
+        wallpaperPlayer.close();
+        // Home is already on screen. Let start() decode the late image off the UI thread.
+        wallpaperPlayer = new WallpaperPlayer(this, root, cfg, false);
+        if (resumed) wallpaperPlayer.start();
+    }
+
+    private void stopWatchingWallpaper() {
+        handler.removeCallbacks(wallpaperCheck);
+        unregisterReceiver(wallpaperReceiver);
+    }
 
     private void onStorageMounted() {
         if (!waitingForStorage) return;
@@ -1616,6 +1634,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        // Until the popup owns focus, a rapid OK or arrow would act on the tile behind it.
+        if (appLibrary != null && LibraryLoads.blocksHomeKey(event.getKeyCode())) return true;
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window, so their
         // "hold:" entries run here too or nowhere. Only while resumed: onPause releases Home's holds, and a DOWN
@@ -1996,7 +2016,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void showControls() {
         root.removeCallbacks(showIdleClock);
-        controls = QuickSettingsPanel.show(this, settingsOpened -> {
+        controls = QuickSettingsPanel.show(this, Motion.panelFade(animations, reducedMotion), settingsOpened -> {
             controls = null;
             restartIdleClock();
             if (settingsOpened && resumed && !isFinishing() && !isDestroyed()) applyOptions();
@@ -2967,18 +2987,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // ---- top bar ---------------------------------------------------------------------------------
 
-    /** Some TVs (Coocaa OS) set the network time without ACTION_TIME_CHANGED, so keep checking until it is valid. */
-    private final Runnable clockCheck = this::updateClockVisibility;
-
-    private void updateClockVisibility() {
-        boolean valid = System.currentTimeMillis() >= TIME_VALID_AFTER_MS;
-        clockBlock.setVisibility(valid ? View.VISIBLE : View.INVISIBLE);
-        handler.removeCallbacks(clockCheck);
-        if (valid) {
-            updateGreeting();
-        } else {
-            handler.postDelayed(clockCheck, 1_000L);
+    private void onClockChanged(boolean valid) {
+        if (!valid && weather != null) {
+            if (weather.button.hasFocus()) firstTopButton().requestFocus();
+            weather.hideForecast();
         }
+        clockBlock.setVisibility(valid ? View.VISIBLE : View.INVISIBLE);
+        View waiting = findViewById(R.id.kitClockWaiting);
+        if (waiting != null) waiting.setVisibility(adaptiveRows && !valid ? View.VISIBLE : View.GONE);
+        if (valid) updateGreeting();
+        NightMode.refresh();
+        wallpaperPlayer.update();
+        if (weather != null) weather.refresh();
     }
 
     private void updateGreeting() {

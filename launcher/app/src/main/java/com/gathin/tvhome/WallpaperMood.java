@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,10 @@ final class WallpaperMood {
     }
 
     /** Four-part themes split the existing daylight hours, keeping the same sunrise and dusk. */
-    static List<File> select(List<File> all, Map<String, Set<String>> groups, int minute, int[] sun) {
+    static List<File> select(List<File> all, Map<String, Set<String>> groups, ZonedDateTime now, int[] sun) {
+        // A saved night picture does not tell us what time it is after a cold boot.
+        if (!ClockRefresh.valid(now.toInstant().toEpochMilli())) return select(all, groups, DAYLIGHT);
+        int minute = now.getHour() * 60 + now.getMinute();
         String mood = timeOfDay(minute, sun[0], sun[1]);
         if (minute >= 10 * 60 && minute < 17 * 60 && !NIGHT.equals(mood) && groups.containsKey(DAYLIGHT)) {
             mood = DAYLIGHT;

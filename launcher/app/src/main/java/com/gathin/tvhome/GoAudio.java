@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
@@ -45,7 +46,7 @@ final class GoAudio implements BluetoothProfile.ServiceListener {
                 int state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1);
                 if (phase == Phase.CONNECTING && device.equals(changed)) {
                     if (state == BluetoothProfile.STATE_CONNECTED) selectRoute();
-                    else if (state == BluetoothProfile.STATE_DISCONNECTED) finish(R.string.go_audio_failed);
+                    else if (state == BluetoothProfile.STATE_DISCONNECTED) fail();
                 }
             }
         }
@@ -91,7 +92,7 @@ final class GoAudio implements BluetoothProfile.ServiceListener {
                 return;
             }
         } catch (RuntimeException unavailable) { }
-        finish(R.string.go_audio_failed);
+        fail();
     }
 
     @Override public void onServiceConnected(int type, BluetoothProfile proxy) {
@@ -136,11 +137,11 @@ final class GoAudio implements BluetoothProfile.ServiceListener {
                     && Boolean.TRUE.equals(BluetoothA2dp.class.getMethod("connect", BluetoothDevice.class)
                             .invoke(proxy, device))) return;
         } catch (ReflectiveOperationException | RuntimeException unavailable) { }
-        finish(R.string.go_audio_failed);
+        fail();
     }
 
     @Override public void onServiceDisconnected(int type) {
-        if (type == BluetoothProfile.A2DP && !finished) finish(R.string.go_audio_failed);
+        if (type == BluetoothProfile.A2DP && !finished) finish(R.string.go_audio_unavailable);
     }
 
     private BluetoothDevice activeDevice() throws ReflectiveOperationException {
@@ -170,7 +171,7 @@ final class GoAudio implements BluetoothProfile.ServiceListener {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException unavailable) { }
-        finish(R.string.go_audio_failed);
+        fail();
     }
 
     private boolean verifyRoute() {
@@ -187,8 +188,32 @@ final class GoAudio implements BluetoothProfile.ServiceListener {
         if (phase == Phase.CONNECTING && profile != null) {
             selectRoute();
         } else if (!verifyRoute()) {
-            finish(R.string.go_audio_failed);
+            fail();
         }
+    }
+
+    private void fail() {
+        if (phase != Phase.CONNECTING) {
+            finish(phase == Phase.ROUTING ? R.string.go_audio_route_failed : R.string.go_audio_unavailable);
+            return;
+        }
+        String name = null;
+        int type = -1;
+        try {
+            name = device.getName();
+            BluetoothClass info = device.getBluetoothClass();
+            if (info != null) type = info.getDeviceClass();
+        } catch (RuntimeException ignored) { /* Bluetooth may have just turned off. */ }
+        finish(connectionFailure(type, name));
+    }
+
+    static int connectionFailure(int type, String name) {
+        // Recognize the FreeClip 2 even if Android reports only a generic audio class.
+        if (type == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
+                || type == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET
+                || "HUAWEI FreeClip 2".equalsIgnoreCase(name) || "FreeClip 2".equalsIgnoreCase(name))
+            return R.string.go_audio_headphones_failed;
+        return R.string.go_audio_failed;
     }
 
     private void waitFor(Phase next, int delay) {

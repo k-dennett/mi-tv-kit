@@ -60,6 +60,7 @@ final class QuickSettingsPanel {
     private TextView btLabel;
     private InputManager inputs;
     private boolean linkEvents;
+    private final BroadcastReceiver clockEvents;
     private final Runnable refresh = this::readDevices;
     private final BroadcastReceiver links = new BroadcastReceiver() {
         @SuppressWarnings("deprecation")
@@ -96,7 +97,7 @@ final class QuickSettingsPanel {
     }
 
     /** A single-use dialog. Close the listeners synchronously, even when Home itself is pausing. */
-    static Dialog show(Activity host, Consumer<Boolean> dismissed) {
+    static Dialog show(Activity host, int animationStyle, Consumer<Boolean> dismissed) {
         class HomeDialog extends Dialog {
             final QuickSettingsPanel panel;
 
@@ -105,6 +106,7 @@ final class QuickSettingsPanel {
                 setCanceledOnTouchOutside(true);
                 Window window = getWindow();
                 window.getAttributes().setTitle(host.getString(R.string.go_controls));
+                window.setWindowAnimations(animationStyle);
                 panel = new QuickSettingsPanel(host, window, true, this::dismiss);
             }
 
@@ -186,6 +188,10 @@ final class QuickSettingsPanel {
             else if (!NightMode.activeNow(host)) text += " de noche";
             NightMode.toast(host, text, Toast.LENGTH_SHORT).show();
             return true;
+        });
+        clockEvents = ClockRefresh.listen(host, () -> {
+            NightMode.refresh();
+            updateModes();
         });
         updateModes();
         sleep.setNextFocusRightId(cinema.getId());
@@ -591,6 +597,7 @@ final class QuickSettingsPanel {
     void close() {
         if (closed) return;
         closed = true;
+        host.unregisterReceiver(clockEvents);
         stopAudio();
         tasks.close();
         invalidateDevices();

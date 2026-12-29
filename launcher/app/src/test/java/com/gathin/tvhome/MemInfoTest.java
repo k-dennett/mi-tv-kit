@@ -27,9 +27,23 @@ public class MemInfoTest {
         assertArrayEquals(new long[]{1024, 2048},
                 MemInfo.usedOfTotalMb(Arrays.asList("MemTotal: 2097152 kB", "MemFree: 1048576 kB")));
     }
-    @Test public void neverReportsMoreAvailableThanTotal() {
+    @Test public void rejectsImpossibleReadingsEvenWithFreeMemoryPresent() {
+        assertNull(MemInfo.usedOfTotalMb(Arrays.asList(
+                "MemTotal: 1724336 kB", "MemAvailable: 4494683996 kB", "MemFree: 1024 kB")));
+        assertNull(MemInfo.usedOfTotalMb(Arrays.asList("MemTotal: 1048576 kB", "MemAvailable: 1048577 kB")));
+    }
+    @Test public void validatesAndroidMemoryInBytesBeforeRounding() {
+        long total = 1L << 32;
+        assertTrue(MemInfo.validReading(total, 0));
+        assertTrue(MemInfo.validReading(total, total));
+        assertFalse(MemInfo.validReading(total, total + 1));
+        assertFalse(MemInfo.validReading(0, 0));
+        assertFalse(MemInfo.validReading(total, -1));
+    }
+    @Test public void limitsOnlyTheEstimateOnOlderKernels() {
         assertArrayEquals(new long[]{0, 1024},
-                MemInfo.usedOfTotalMb(Arrays.asList("MemTotal: 1048576 kB", "MemAvailable: 2097152 kB")));
+                MemInfo.usedOfTotalMb(Arrays.asList("MemTotal: 1048576 kB", "MemFree: 1048576 kB",
+                        "Cached: 1048576 kB")));
     }
     @Test public void nullWithoutTotalOrAnyAvailableFigure() {
         assertNull(MemInfo.usedOfTotalMb(Collections.emptyList()));

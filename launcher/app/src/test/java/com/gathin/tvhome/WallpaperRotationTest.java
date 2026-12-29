@@ -132,16 +132,16 @@ public class WallpaperRotationTest {
 
     @Test
     public void clockSetIgnoresTheEpochBootClock() {
-        assertFalse(WallpaperRotation.clockSet(0));
-        assertFalse(WallpaperRotation.clockSet(5L * 60 * 60 * 1000));             // 1970-01-01 05:30 IST at boot
-        assertFalse(WallpaperRotation.clockSet(MainActivity.TIME_VALID_AFTER_MS - 1));
-        assertTrue(WallpaperRotation.clockSet(MainActivity.TIME_VALID_AFTER_MS));
-        assertTrue(WallpaperRotation.clockSet(1_797_465_600_000L));                // 2026-12-17
+        assertFalse(ClockRefresh.valid(0));
+        assertFalse(ClockRefresh.valid(5L * 60 * 60 * 1000));             // 1970-01-01 05:30 IST at boot
+        assertFalse(ClockRefresh.valid(ClockRefresh.TIME_VALID_AFTER_MS - 1));
+        assertTrue(ClockRefresh.valid(ClockRefresh.TIME_VALID_AFTER_MS));
+        assertTrue(ClockRefresh.valid(1_797_465_600_000L));                // 2026-12-17
     }
 
-    @Test public void lakeKeepsTheLastImageAtBootAndChangesGroupWhenTimeArrives() {
+    @Test public void ungroupedCollectionsKeepSavedPictureUntilClockIsValid() {
         File day = new File("dia.jpg"), night = new File("noche.jpg");
-        long changed = MainActivity.TIME_VALID_AFTER_MS + 60_000L;
+        long changed = ClockRefresh.TIME_VALID_AFTER_MS + 60_000L;
         String order = WallpaperRotation.ORDER_SEQUENTIAL;
         assertEquals(night, WallpaperRotation.select(List.of(day, night), night.getName(), changed,
                 0, 60_000L, order, null));

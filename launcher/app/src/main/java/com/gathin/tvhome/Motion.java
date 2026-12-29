@@ -16,6 +16,12 @@ final class Motion {
     private Motion() {
     }
 
+    /** Window fades run in the compositor, so a closing panel can drop its listeners at once. */
+    static int panelFade(boolean enabled, boolean reduced) {
+        if (!enabled) return 0;
+        return reduced ? R.style.LibraryFadeReduced : R.style.LibraryFade;
+    }
+
     static void reduce(SpringAnimation spring) {
         spring.setSpring(new SpringForce().setStiffness(REDUCED_STIFFNESS).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
         spring.setMinimumVisibleChange(REDUCED_MIN_CHANGE);

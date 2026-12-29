@@ -169,12 +169,23 @@ final class KitAlerts extends BroadcastReceiver {
         s.schedule();
     }
 
-    static Boolean accessoryLink(String action, boolean audioSink, int profileState) {
-        if (BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED.equals(action)) {
-            if (profileState == BluetoothProfile.STATE_CONNECTED) return true;
-            if (profileState == BluetoothProfile.STATE_DISCONNECTED) return false;
+    static Boolean audioLink(NoticeBatch batch, Object key, int previous, int state) {
+        if (state == BluetoothProfile.STATE_CONNECTED) return true;
+        if (state != BluetoothProfile.STATE_DISCONNECTING && state != BluetoothProfile.STATE_DISCONNECTED)
+            return null;
+        // A headset may have stayed connected through standby. Android can confirm
+        // the old state even when we missed the connection, directly or via DISCONNECTING.
+        if (previous == BluetoothProfile.STATE_CONNECTED) batch.confirmPreviousConnection(key);
+        if (state == BluetoothProfile.STATE_DISCONNECTING) return null;
+        if (previous == BluetoothProfile.STATE_CONNECTING || previous == BluetoothProfile.STATE_DISCONNECTED) {
+            // The automatic connection attempt never established an audio link.
+            batch.seed(key, false);
             return null;
         }
+        return false;
+    }
+
+    static Boolean accessoryLink(String action, boolean audioSink) {
         // Audio sinks can have a separate connection for battery data. An ACL
         // event on that link says nothing about the audio profile.
         if (audioSink) return null;
@@ -189,7 +200,9 @@ final class KitAlerts extends BroadcastReceiver {
         String action = event.getAction();
         if (Intent.ACTION_SCREEN_OFF.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
             handler.removeCallbacks(flush);
-            batch.cancel();
+            if (current != null) current.cancel();
+            batch.resetLinks();
+            batch.seed("wifi", !networks.isEmpty());
             quietUntil = SystemClock.elapsedRealtime() + 2500;
             return;
         }
@@ -214,7 +227,10 @@ final class KitAlerts extends BroadcastReceiver {
             boolean audioEvent = BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED.equals(action);
             if (audioEvent) audioDevices.add(device);
             boolean audioSink = GoAudio.supported() && (audioDevices.contains(device) || GoAudio.isSink(device));
-            Boolean up = accessoryLink(action, audioSink, event.getIntExtra(BluetoothProfile.EXTRA_STATE, -1));
+            Boolean up = audioEvent
+                    ? audioLink(batch, device, event.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, -1),
+                            event.getIntExtra(BluetoothProfile.EXTRA_STATE, -1))
+                    : accessoryLink(action, audioSink);
             if (up == null) return;
             if (KitOptions.on(app,KitOptions.BT)) link(device, name, up);
             if (up && KitOptions.on(app,KitOptions.BATTERY)) battery(name, GoBluetooth.cachedLevel(device));

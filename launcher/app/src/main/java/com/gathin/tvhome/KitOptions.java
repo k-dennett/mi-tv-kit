@@ -36,7 +36,7 @@ final class KitOptions {
                 new Option(SSID, "Nombre del Wi-Fi", "Muestra la red conectada en Inicio. Requiere el permiso de ubicación aproximada.")
         };
         static final Option[] DISPLAY = {
-                new Option(CINEMA, "Modo nocturno", "En Auto, Mi TV Kit se atenúa de 19:00 a 07:00. El vídeo conserva su brillo."),
+                new Option(CINEMA, "Modo nocturno", "Auto atenúa los menús de 19:00 a 07:00 si el reloj está en hora. El vídeo conserva su brillo."),
                 new Option(DEPTH, "Atenuación de la interfaz", "Pulsa OK para cambiar la intensidad. El 0 % apaga el modo nocturno."),
                 new Option(DIM_CLOCK, "Salvapantallas tenue", "Atenúa el reloj del salvapantallas incluso con el modo nocturno apagado.")
         };
@@ -144,6 +144,11 @@ final class KitOptions {
         cell.setContentDescription(option.label + ", " + state);
     }
 
+    private static void refreshNight(Activity a, Option[] group, View[] cells) {
+        for (int i = 0; i < cells.length; ++i)
+            if (group[i].night()) paintNight(a, cells[i], group[i]);
+    }
+
     private static View optionCell(Activity a, LinearLayout row, Option[] group, int index, View[] cells) {
         Option option = group[index];
         if (!option.night()) {
@@ -164,8 +169,7 @@ final class KitOptions {
             if (option.key.equals(CINEMA)) NightMode.cycle(a);
             else NightMode.cycleStrength(a);
             // Changing either setting can also change the other one's value.
-            for (int i = 0; i < cells.length; ++i)
-                if (group[i].night()) paintNight(a, cells[i], group[i]);
+            refreshNight(a, group, cells);
         });
         return cell;
     }
@@ -199,6 +203,24 @@ final class KitOptions {
                 if (focused) help.setText(option.help);
             });
             GoFeedback.bind(cell, 14f);
+        }
+        if (group == Grid.DISPLAY) {
+            // Settings can be a separate activity or a dialog above another app.
+            View.OnAttachStateChangeListener watch = new View.OnAttachStateChangeListener() {
+                private android.content.BroadcastReceiver clock;
+                @Override public void onViewAttachedToWindow(View view) {
+                    clock = ClockRefresh.listen(a, () -> {
+                        NightMode.refresh();
+                        refreshNight(a, group, cells);
+                    });
+                }
+                @Override public void onViewDetachedFromWindow(View view) {
+                    a.unregisterReceiver(clock);
+                    clock = null;
+                }
+            };
+            list.addOnAttachStateChangeListener(watch);
+            if (list.isAttachedToWindow()) watch.onViewAttachedToWindow(list);
         }
         return cells[0];
     }

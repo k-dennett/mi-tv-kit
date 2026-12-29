@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp" android:layout_height="57dp" android:layout_weight="1"
     android:layout_margin="3dp" android:orientation="horizontal" android:gravity="center_vertical"
-    android:paddingStart="14dp" android:paddingEnd="5dp"
+    android:paddingStart="14dp" android:paddingEnd="5dp" android:baselineAligned="false"
     android:focusable="true" android:clickable="true" android:background="@drawable/go_control_focus">
     <ImageView android:id="@+id/icon" android:layout_width="22dp" android:layout_height="22dp"
         android:tint="#91A4BD" android:contentDescription="@null"/>

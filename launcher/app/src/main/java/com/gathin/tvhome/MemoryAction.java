@@ -122,7 +122,7 @@ final class MemoryAction {
         try {
             ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
             manager.getMemoryInfo(info);
-            return info;
+            return MemInfo.validReading(info.totalMem, info.availMem) ? info : null;
         } catch (RuntimeException unavailable) { return null; }
     }
 

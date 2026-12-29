@@ -19,14 +19,14 @@ final class GoHuaweiBattery {
 
     private GoHuaweiBattery() {}
 
-    @SuppressLint("MissingPermission")
+    @SuppressLint("MissingPermission") // GoBluetooth.connected restricts both socket operations to Android 9.
     static BluetoothSocket open(BluetoothDevice device) throws IOException {
         String name = device.getName();
         if (!"HUAWEI FreeClip 2".equalsIgnoreCase(name) && !"FreeClip 2".equalsIgnoreCase(name)) return null;
         return device.createRfcommSocketToServiceRecord(SERIAL_PORT);
     }
 
-    static int read(BluetoothSocket channel) throws IOException {
+    @SuppressLint("MissingPermission") static int read(BluetoothSocket channel) throws IOException {
         channel.connect();
         channel.getOutputStream().write(request());
         DataInputStream input = new DataInputStream(channel.getInputStream());

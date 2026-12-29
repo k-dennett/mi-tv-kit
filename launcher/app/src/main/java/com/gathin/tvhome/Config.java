@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * The launcher's settings: the values in res/values/config.xml, with an optional overlay read from
@@ -218,6 +219,8 @@ final class Config {
     final File wallpaper;
     /** Rotating theme images, or the single wallpaper when no collection is configured. */
     final List<File> wallpapers;
+    /** El tema se leyó desde su copia privada antes de que Android montara las imágenes. */
+    final boolean wallpaperPending;
     final int wallpaperRotationMinutes;
     final int wallpaperDim;
     /** The dock band's opacity in percent (config.json dock_opacity, 30-100): below 100 the wallpaper shows through. */
@@ -301,7 +304,7 @@ final class Config {
                    boolean shamsiDate, String greetingName, boolean moduleCards, boolean reducedMotion, boolean bootToLiveTv, boolean openOnStartChoice, boolean dockTitle, boolean dockRow, boolean topMenu, boolean launcherSettingsButton, boolean reorderButton, boolean showNetworkPill, boolean showInputsPill, boolean iconOnlyButtons, boolean iconOnlyInputs, boolean libraryButton, boolean showLibraryPill, int wifiLabelWidth, boolean alwaysShowNames, boolean wallpaperTrueColor, boolean focusOvershoot, String vpnApp,
                    boolean showHomeSettingsShortcut, boolean showStats, String gameDay, boolean appLibrary, boolean appLibrarySelection, boolean libraryOkOpens, boolean uniformTiles, int backgroundColor, int skyIntensity,
                    int[] settingsKeycodes, boolean settingsKeyPanel, boolean restoreKeyServices, boolean wallpaperEnabled, File wallpaper, List<File> wallpapers,
-                   int wallpaperRotationMinutes, int wallpaperDim, int dockOpacity, String wallpaperOrder, boolean overlayApplied,
+                   int wallpaperRotationMinutes, int wallpaperDim, int dockOpacity, String wallpaperOrder, boolean overlayApplied, boolean mounted,
                    Festival festival, int[] inputKeycodes, List<String> appKeys, String stockHomeRedirect,
                    List<RaceWeekend.Race> raceCalendar, boolean cinematicHome, boolean ambientGlow, boolean appGlow, boolean fadeRows, int homeIdleClockMinutes,
                    boolean keyFilter, boolean dockGlass, String glowStyle, boolean wallpaperCaptions,
@@ -386,6 +389,7 @@ final class Config {
         this.wallpaperEnabled = wallpaperEnabled;
         this.wallpaper = wallpaper;
         this.wallpapers = Collections.unmodifiableList(wallpapers);
+        this.wallpaperPending = waitForWallpaper(mounted, overlayApplied, wallpaperEnabled, wallpapers);
         this.wallpaperRotationMinutes = wallpaperRotationMinutes;
         this.wallpaperDim = wallpaperDim;
         this.dockOpacity = dockOpacity;
@@ -460,6 +464,10 @@ final class Config {
      */
     static File dir(File primary, Supplier<File> fallback) {
         return primary.isDirectory() ? primary : fallback.get();
+    }
+
+    static boolean waitForWallpaper(boolean mounted, boolean hasTheme, boolean enabled, List<File> images) {
+        return !mounted && hasTheme && enabled && images.isEmpty();
     }
 
     // Keep one snapshot. Neither the key nor the values hold a Context.
@@ -792,7 +800,7 @@ final class Config {
                 iconOnlyButtons, iconOnlyInputs, libraryButton, showLibraryPill, wifiLabelWidth, alwaysShowNames, wallpaperTrueColor, focusOvershoot,
                 vpn, homeSettings, showStats, gameDay, library, librarySelection, libraryOkOpens, uniformTiles, background,
                 Math.max(0, Math.min(100, skyIntensity)), settingsKeycodes, settingsKeyPanel, restoreKeyServices, wallpaperEnabled, wallpaper,
-                wallpapers, rotationMinutes, wallpaperDim, dockOpacity, wallpaperOrder, applied, festival, inputKeycodes, appKeys, stockHomeRedirect,
+                wallpapers, rotationMinutes, wallpaperDim, dockOpacity, wallpaperOrder, applied, mounted, festival, inputKeycodes, appKeys, stockHomeRedirect,
                 json == null ? Collections.emptyList() : raceCalendar(json), cinematic, ambientGlow, appGlow, fadeRows,
                 Math.max(0, idleClockMinutes), keyFilter, dockGlass, glowStyle, wallpaperCaptions, handleViewInputs, tileMenu, dockEvenPadding,
                 dockBand, cinematicDots, cinematicWhiteFocus, wifiStatusColor, cinematicScrim, cinematicArt, wallpaperMoods, gamepadPassthrough,
@@ -972,8 +980,19 @@ final class Config {
     private static int color(JSONObject o, String key, int fallback) {
         Object v = o.opt(key);
         if (!(v instanceof String)) return fallback;
+        return parseColor((String) v, fallback, Color::parseColor);
+    }
+
+    /**
+     * Parse an opaque colour from {@code raw}, returning {@code fallback} on blank or invalid input.
+     * Android's {@link Color#parseColor} reads {@code charAt(0)} without checking for an empty string,
+     * throwing {@link StringIndexOutOfBoundsException} instead of {@link IllegalArgumentException}.
+     */
+    static int parseColor(String raw, int fallback, ToIntFunction<String> parser) {
+        String s = raw == null ? "" : raw.trim();
+        if (s.isEmpty()) return fallback;
         try {
-            int c = Color.parseColor(((String) v).trim());
+            int c = parser.applyAsInt(s);
             return c | 0xFF000000;   // always opaque: the window behind is black anyway
         } catch (IllegalArgumentException e) {
             return fallback;

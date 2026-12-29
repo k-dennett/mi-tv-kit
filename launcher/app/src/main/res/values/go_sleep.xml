@@ -3,6 +3,8 @@
     <string name="go_sleep_title" translatable="false">Temporizador de reposo</string>
     <string name="go_sleep_off" translatable="false">Desactivado</string>
     <string name="go_sleep_at" translatable="false">A las %1$s</string>
+    <string name="go_sleep_in" translatable="false">En %1$d min</string>
+    <string name="go_sleep_confirm_in" translatable="false">Reposo en %1$d min</string>
     <string name="go_sleep_info" translatable="false">El Stick entrará en reposo aunque estés viendo un vídeo.</string>
     <string name="go_sleep_minutes" translatable="false">%1$d minutos</string>
     <string name="go_sleep_cancel" translatable="false">Cancelar temporizador</string>

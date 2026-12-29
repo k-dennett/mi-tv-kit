@@ -1,9 +1,30 @@
 package com.gathin.tvhome;
 
+import android.view.KeyEvent;
+
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LibraryLoadsTest {
+    @Test public void thumbnailsAreLimitedToTheFirstRowAndTheStickPixelBudget() {
+        assertTrue(LibraryCatalog.previewSlot(0, 60));
+        assertTrue(LibraryCatalog.previewSlot(5, 120));
+        assertFalse(LibraryCatalog.previewSlot(-1, 120));
+        assertFalse(LibraryCatalog.previewSlot(6, 120));
+        assertFalse(LibraryCatalog.previewSlot(0, 121));
+        assertFalse(LibraryCatalog.previewSlot(0, 0));
+    }
+
+    @Test public void openingGuardsOnlyNavigationAndActivationOnTheUnderlyingHome() {
+        for (int code : new int[]{KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER})
+            assertTrue(LibraryLoads.blocksHomeKey(code));
+        for (int code : new int[]{KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_ALL_APPS})
+            assertFalse(LibraryLoads.blocksHomeKey(code));
+    }
+
     @Test public void catalogueRespectsPackageChangesLanguageAndExclusions() {
         java.util.Set<String> excluded = new java.util.HashSet<>();
         LibraryCatalog catalog = new LibraryCatalog(17, "es", excluded);

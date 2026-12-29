@@ -16,6 +16,7 @@ SAMPLES = {"IDLE": "inicio", "BEFORE": "previo", "LIB": "biblioteca", "CTRL": "c
            "CLOCK": "salvapantallas"}
 # La versión pasa al intérprete del Stick. Admitir solo tres grupos de cifras.
 VERSION = re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,6}){2}")
+EQUIPMENT = ("go", "home", "pruebas")
 
 
 def version_number(value):
@@ -231,7 +232,7 @@ def analyse(raw, version, plan=FULL, device=None, boot=None):
         if len(headers) != 1:
             raise ValueError("Hay más de una pasada")
         equipment, mode, start = headers[0].split()
-        if equipment not in ("go", "pruebas") or (device and equipment != device) or mode != plan.mode:
+        if equipment not in EQUIPMENT or (device and equipment != device) or mode != plan.mode:
             raise ValueError("El equipo o el tipo de prueba no coincide")
         if not re.fullmatch(r"\d+\.\d+", start) or (boot is not None and abs(float(start) - boot) > 30):
             raise ValueError("Tiempo desde el arranque fuera del margen de 30 s")
@@ -263,7 +264,7 @@ def save(data, out, version, n):
 
 def device_script(version, device, plan, boot):
     # Solo se envían constantes conocidas y valores numéricos. El destino va en adb -s.
-    if (not VERSION.fullmatch(version) or device not in ("go", "pruebas") or plan not in (FULL, QUICK)
+    if (not VERSION.fullmatch(version) or device not in EQUIPMENT or plan not in (FULL, QUICK)
             or (boot is not None and (type(boot) is not int or boot < 0))):
         raise ValueError("Configuración de medición no válida")
     settings = dict(expected=version, equipment=device, mode=plan.mode,
@@ -321,7 +322,7 @@ def interrupted(code, raw):
                25: "El proceso de Inicio se interrumpió.",
                41: "Comprueba el salvapantallas de Mi TV Kit."}
     detail = reasons.get(code, "Comprueba el Stick, la conexión y la pantalla activa.")
-    start = re.search(r"^RUN (?:go|pruebas) (?:completa|rapida) (\d+)\.\d+$", raw, re.M)
+    start = re.search(r"^RUN (?:" + "|".join(EQUIPMENT) + r") (?:completa|rapida) (\d+)\.\d+$", raw, re.M)
     if code == 24 and start:
         detail += f" Han pasado {start[1]} s desde el arranque."
     status = f" ({code})" if code else ""
@@ -332,8 +333,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group(required=True)
     # Los destinos con nombre reservado se mantienen fuera de la ayuda pública.
-    source.add_argument("--go", help=argparse.SUPPRESS)
-    source.add_argument("--pruebas", help=argparse.SUPPRESS)
+    for name in EQUIPMENT:
+        source.add_argument("--" + name, help=argparse.SUPPRESS)
     source.add_argument("--lectura", type=Path, help="Analizar una salida local de medir-go.sh")
     parser.add_argument("--version", required=True, type=version_number, metavar="X.Y.Z")
     parser.add_argument("--salida", required=True, type=Path, help="Directorio nuevo para los CSV")
@@ -352,8 +353,8 @@ def main():
         if args.lectura:
             raw = args.lectura.read_text(encoding="utf-8")
         else:
-            device = "go" if args.go is not None else "pruebas"
-            target = args.go if args.go is not None else args.pruebas
+            device = next(name for name in EQUIPMENT if getattr(args, name) is not None)
+            target = getattr(args, device)
             if not target.strip() or target.startswith("-") or any(c.isspace() for c in target):
                 parser.error("Indica un único destino ADB explícito")
             script = device_script(args.version, device, plan, args.arranque)

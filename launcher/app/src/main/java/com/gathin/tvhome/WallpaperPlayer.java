@@ -17,9 +17,10 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -62,9 +63,14 @@ final class WallpaperPlayer {
     /** config.xml latitude and longitude for the sun's times, and today's {sunrise, sunset} once worked out. */
     private final String latitude, longitude;
     private LocalDate sunDay;
+    private ZoneId sunZone;
     private int[] sun;
 
     WallpaperPlayer(Context context, FrameLayout root, Config config) {
+        this(context, root, config, true);
+    }
+
+    WallpaperPlayer(Context context, FrameLayout root, Config config, boolean beforeFirstFrame) {
         this.root = root;
         backgroundColor = config.backgroundColor;
         files = new ArrayList<>(config.wallpapers);
@@ -80,7 +86,7 @@ final class WallpaperPlayer {
         // Playback state belongs to one collection. Changing the collection starts from its first
         // picture instead of resuming a filename that belonged to the previous one.
         String collection = collectionKey(files);
-        if (!collection.equals(preferences.getString("collection", ""))) {
+        if (!config.wallpaperPending && !collection.equals(preferences.getString("collection", ""))) {
             preferences.edit().putString("collection", collection)
                     .remove("image").remove("changed").apply();
         }
@@ -96,7 +102,7 @@ final class WallpaperPlayer {
         if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            showFirst();
+            if (beforeFirstFrame) showFirst();
         }
     }
 
@@ -107,7 +113,8 @@ final class WallpaperPlayer {
      */
     private void showFirst() {
         String previous = preferences.getString("image", "");
-        List<File> playable = playable();
+        long now = System.currentTimeMillis();
+        List<File> playable = playable(now);
         File first = WallpaperRotation.find(playable, previous);
         if (first == null) first = WallpaperRotation.pick(playable, previous, order, random);
         while (first != null) {
@@ -116,19 +123,18 @@ final class WallpaperPlayer {
                 show(bitmap);
                 displayed = first.getName();
                 showCaption(false);
-                remember(previous);
+                remember(previous, now);
                 return;
             }
             files.remove(first);   // unreadable or over 4K: try another, or keep the plain colour
-            playable = playable();
+            playable = playable(now);
             first = WallpaperRotation.pick(playable, previous, order, random);
         }
     }
 
-    private void remember(String previous) {
-        long now = System.currentTimeMillis();
-        if (WallpaperRotation.clockSet(now) && (!displayed.equals(previous)
-                || !WallpaperRotation.clockSet(preferences.getLong("changed", 0)))) {
+    private void remember(String previous, long now) {
+        if (ClockRefresh.valid(now) && (!displayed.equals(previous)
+                || !ClockRefresh.valid(preferences.getLong("changed", 0)))) {
             preferences.edit().putString("image", displayed).putLong("changed", now).apply();
         }
     }
@@ -154,15 +160,15 @@ final class WallpaperPlayer {
     }
 
     /** The pictures the rotation picks from now: wallpaper_moods' group for the time of day, or the whole collection. */
-    private List<File> playable() {
-        // Antes de sincronizar la hora, recuperar la última fase de toda la colección.
-        if (moods.isEmpty() || !WallpaperRotation.clockSet(System.currentTimeMillis())) return files;
-        LocalDateTime now = LocalDateTime.now();
-        if (!now.toLocalDate().equals(sunDay)) {
+    private List<File> playable(long millis) {
+        if (moods.isEmpty()) return files;
+        ZonedDateTime now = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault());
+        if (!now.toLocalDate().equals(sunDay) || !now.getZone().equals(sunZone)) {
             sunDay = now.toLocalDate();
-            sun = WallpaperMood.sun(sunDay, latitude, longitude, ZoneId.systemDefault());
+            sunZone = now.getZone();
+            sun = WallpaperMood.sun(sunDay, latitude, longitude, sunZone);
         }
-        return WallpaperMood.select(files, moods, now.getHour() * 60 + now.getMinute(), sun);
+        return WallpaperMood.select(files, moods, now, sun);
     }
 
     void close() {
@@ -176,12 +182,13 @@ final class WallpaperPlayer {
         String previous = preferences.getString("image", "");
         // A picture outside the time of day's group (the group changed) is replaced at once, not after the interval.
         long now = System.currentTimeMillis();
-        if (!WallpaperRotation.clockSet(now) && !displayed.isEmpty()) return;
+        List<File> playable = playable(now);
+        if (!ClockRefresh.valid(now) && WallpaperRotation.find(playable, displayed) != null) return;
         long changed = preferences.getLong("changed", 0);
-        File selected = WallpaperRotation.select(playable(), previous, changed, now, interval, order, random);
+        File selected = WallpaperRotation.select(playable, previous, changed, now, interval, order, random);
         if (selected == null) return;
         if (selected.getName().equals(displayed)) {
-            if (!displayed.equals(previous) || !WallpaperRotation.clockSet(changed)) remember(previous);
+            if (!displayed.equals(previous) || !ClockRefresh.valid(changed)) remember(previous, now);
             return;
         }
         File next = selected;
@@ -200,10 +207,17 @@ final class WallpaperPlayer {
                     update();
                     return;
                 }
+                // The time may have synchronized while the decoder was loading the day picture.
+                long ready = System.currentTimeMillis();
+                if (!playable(ready).contains(next)) {
+                    bitmap.recycle();
+                    update();
+                    return;
+                }
                 show(bitmap);
                 displayed = next.getName();
                 showCaption(true);
-                remember(previous);
+                remember(previous, ready);
             });
         });
     }

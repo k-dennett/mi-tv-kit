@@ -165,6 +165,15 @@ final class GoWeather {
         }
         probes = 0;
         probeAt = 0;
+        if (!ClockRefresh.valid(System.currentTimeMillis())) {
+            // The network can validate before Android sets the time. Wait for ClockRefresh
+            // instead of spending retries on requests that require a valid clock.
+            cancel();
+            stableAt = 0;
+            // The entire clock block (including this button) stays hidden until sync.
+            placeholder("Clima", host.getString(R.string.kit_clock_waiting));
+            return;
+        }
         if (networkId != id) {
             cancel();
             networkId = id;
@@ -222,7 +231,7 @@ final class GoWeather {
         if (!active || generation != token) return;
         job = null;
         forecastRequest = null;
-        if (connection() != networkId) { refresh(); return; }
+        if (connection() != networkId || !ClockRefresh.valid(System.currentTimeMillis())) { refresh(); return; }
         sample = data;
         long delay;
         if (data != null) {
@@ -251,8 +260,7 @@ final class GoWeather {
         return i > 0 ? c.name.substring(0, i) : c.name;
     }
     private void placeholder(String name, String info) {
-        rendered = null;
-        if (tomorrow != null) tomorrow.setVisibility(View.GONE);
+        hideForecast();
         temp.setVisibility(View.GONE);
         title.setText(name);
         detail.setText(info);
@@ -361,9 +369,17 @@ final class GoWeather {
         return hasForecast() && networkId == connection();
     }
 
+    void hideForecast() {
+        // The forecast lives outside the clock block. A dialog can cover Home when the
+        // clock changes, so force a fresh render once Home gets focus again.
+        rendered = null;
+        if (tomorrow != null) tomorrow.setVisibility(View.GONE);
+    }
+
     private boolean hasForecast() {
+        long now = System.currentTimeMillis();
         return sample != null && city != null && sample.days != null && next > SystemClock.elapsedRealtime()
-                && sample.midnight > System.currentTimeMillis();
+                && ClockRefresh.valid(now) && sample.midnight > now;
     }
 
     private void forecast() {
@@ -517,6 +533,7 @@ final class GoWeather {
             if (term.length() < 2) { note.setText("Escribe al menos dos letras."); return; }
             final long id = connection();
             if (id == -1) { note.setText("Comprueba tu conexión a Internet."); return; }
+            if (!ClockRefresh.valid(System.currentTimeMillis())) { note.setText(R.string.kit_clock_waiting); return; }
             InputMethodManager im = host.getSystemService(InputMethodManager.class);
             if (im != null) im.hideSoftInputFromWindow(field.getWindowToken(),0);
             note.setText("Buscando…");

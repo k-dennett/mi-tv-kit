@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,19 +25,23 @@ final class NoticeBatch {
         Change(boolean up, String label) { connected = up; text = label; }
     }
     private final Map<Object,Change> pending = new LinkedHashMap<>();
-    private final Set<Object> up = new HashSet<>();
-    private final Set<Object> down = new HashSet<>();
+    private final Map<Object,Boolean> links = new HashMap<>();
     private final Set<String> low = new HashSet<>();
     private String battery;
 
     void seed(Object key, boolean connected) {
-        (connected ? up : down).add(key);
-        (connected ? down : up).remove(key);
+        Boolean previous = links.put(key, connected);
+        if (previous != null && previous != connected) pending.remove(key);
+    }
+
+    void confirmPreviousConnection(Object key) {
+        links.putIfAbsent(key, true);
     }
 
     void link(Object key, String name, boolean connected) {
-        if ((connected ? up : down).contains(key)) return;
-        seed(key, connected);
+        // The first "down" is a baseline, not a loss. The first "up" is still useful.
+        boolean wasConnected = Boolean.TRUE.equals(links.put(key, connected));
+        if (connected == wasConnected) return;
         if (!connected && name.equals(batteryName)) battery = null;
         if (pending.remove(key) == null)
             pending.put(key, new Change(connected, name));
@@ -56,11 +61,15 @@ final class NoticeBatch {
 
     void forget(Object key) {
         pending.remove(key);
-        up.remove(key);
-        down.remove(key);
+        links.remove(key);
     }
 
     void cancel() { pending.clear(); battery = null; }
+
+    void resetLinks() {
+        cancel();
+        links.clear();
+    }
 
     boolean hasChanges() { return !pending.isEmpty() || battery != null; }
 

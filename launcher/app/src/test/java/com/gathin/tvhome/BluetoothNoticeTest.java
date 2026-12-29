@@ -1,33 +1,98 @@
 package com.gathin.tvhome;
 
-import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothProfile;
 
 import org.junit.Test;
 
+import static android.bluetooth.BluetoothProfile.STATE_CONNECTED;
+import static android.bluetooth.BluetoothProfile.STATE_CONNECTING;
+import static android.bluetooth.BluetoothProfile.STATE_DISCONNECTED;
+import static android.bluetooth.BluetoothProfile.STATE_DISCONNECTING;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public class BluetoothNoticeTest {
+    private static final String HEADSET = "FreeClip 2";
+    private final NoticeBatch batch = new NoticeBatch();
+
+    private void audio(int previous, int state) {
+        Boolean up = KitAlerts.audioLink(batch, 1, previous, state);
+        if (up != null) batch.link(1, HEADSET, up);
+    }
+
+    private void remote(String action) {
+        Boolean up = KitAlerts.accessoryLink(action, false);
+        if (up != null) batch.link(2, "Mando", up);
+    }
+
+    @Test public void failedAutomaticConnectionAtBootDoesNotHideTheRemote() {
+        audio(STATE_DISCONNECTED, STATE_CONNECTING);
+        remote(BluetoothDevice.ACTION_ACL_CONNECTED);
+        audio(STATE_CONNECTING, STATE_DISCONNECTED);
+        assertEquals("Mando conectado", batch.drain(true));
+        remote(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        assertEquals("Mando desconectado", batch.drain(true));
+    }
+
+    @Test public void firstOfflineReportIsSilentEvenIfRepeated() {
+        audio(-1, STATE_DISCONNECTED);
+        audio(-1, STATE_DISCONNECTED);
+        remote(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        assertNull(batch.drain(true));
+        audio(STATE_CONNECTING, STATE_CONNECTED);
+        assertEquals("FreeClip 2 conectado", batch.drain(true));
+        audio(-1, STATE_DISCONNECTED);
+        assertEquals("FreeClip 2 desconectado", batch.drain(true));
+    }
+
+    @Test public void standbyDropsPendingAndStaleLinksButKeepsNewConnections() {
+        batch.seed(1, true);
+        remote(BluetoothDevice.ACTION_ACL_CONNECTED);
+        batch.resetLinks();
+        audio(-1, STATE_DISCONNECTED);
+        assertNull(batch.drain(true));
+        remote(BluetoothDevice.ACTION_ACL_CONNECTED);
+        assertEquals("Mando conectado", batch.drain(true));
+    }
+
+    @Test public void aFailedRetryDoesNotCountAsLossEvenWithStaleState() {
+        batch.seed(1, true);
+        audio(STATE_CONNECTING, STATE_DISCONNECTED);
+        assertNull(batch.drain(true));
+        audio(STATE_CONNECTING, STATE_CONNECTED);
+        assertEquals("FreeClip 2 conectado", batch.drain(true));
+    }
+
+    @Test public void aHeadsetThatStayedConnectedThroughStandbyCanStillReportLoss() {
+        batch.resetLinks();
+        audio(STATE_CONNECTED, STATE_DISCONNECTING);
+        assertNull(batch.drain(true));
+        audio(STATE_DISCONNECTING, STATE_DISCONNECTED);
+        assertEquals("FreeClip 2 desconectado", batch.drain(true));
+        batch.resetLinks();
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        assertEquals("FreeClip 2 desconectado", batch.drain(true));
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        assertNull(batch.drain(true));
+    }
+
+    @Test public void aFailedRetryPreservesTheRealLossAndTheUsersChoice() {
+        batch.seed(1, true);
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        audio(STATE_CONNECTING, STATE_DISCONNECTED);
+        assertEquals("FreeClip 2 desconectado", batch.drain(true));
+        batch.seed(1, true);
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        assertNull(batch.drain(false));
+    }
+
     @Test public void audioNoticesIgnoreTemporaryLinksForBatteryData() {
-        assertEquals(Boolean.TRUE, KitAlerts.accessoryLink(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
-                true, BluetoothProfile.STATE_CONNECTED));
-        assertNull(KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_CONNECTED, true, -1));
-        assertNull(KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_DISCONNECTED, true, -1));
-        assertEquals(Boolean.FALSE, KitAlerts.accessoryLink(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
-                true, BluetoothProfile.STATE_DISCONNECTED));
-    }
-
-    @Test public void profileTransitionsDoNotTriggerNoticesWhileConnectingOrDisconnecting() {
-        assertNull(KitAlerts.accessoryLink(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
-                true, BluetoothProfile.STATE_CONNECTING));
-        assertNull(KitAlerts.accessoryLink(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
-                true, BluetoothProfile.STATE_DISCONNECTING));
-    }
-
-    @Test public void otherAccessoriesStillUseTheirBluetoothLink() {
-        assertEquals(Boolean.TRUE, KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_CONNECTED, false, -1));
-        assertEquals(Boolean.FALSE, KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_DISCONNECTED, false, -1));
+        audio(STATE_CONNECTING, STATE_CONNECTED);
+        assertEquals("FreeClip 2 conectado", batch.drain(true));
+        assertNull(KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_CONNECTED, true));
+        assertNull(KitAlerts.accessoryLink(BluetoothDevice.ACTION_ACL_DISCONNECTED, true));
+        audio(STATE_CONNECTED, STATE_DISCONNECTED);
+        assertEquals("FreeClip 2 desconectado", batch.drain(true));
     }
 }

@@ -5,10 +5,18 @@ import androidx.dynamicanimation.animation.SpringFrames;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /** Reduced motion's spring: no bounce, and settled within 5 frames at 60 Hz for any move on a 1080p screen. */
 public class MotionTest {
+
+    @Test public void panelsRespectReducedAndDisabledAnimationSettings() {
+        assertEquals(0, Motion.panelFade(false, false));
+        assertEquals(0, Motion.panelFade(false, true));
+        assertEquals(R.style.LibraryFadeReduced, Motion.panelFade(true, true));
+        assertEquals(R.style.LibraryFade, Motion.panelFade(true, false));
+    }
 
     @Test
     public void reducedSpringSettlesWithinFiveFrames() {

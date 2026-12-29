@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**Código 1.2.0** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.2.2** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 **Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
@@ -20,6 +20,8 @@
 | Por la noche | Puedes atenuar los menús sin cambiar el brillo del vídeo. El reloj del salvapantallas tiene su propio ajuste. |
 
 Los atajos físicos de **Aplicaciones** son opcionales. El fondo del lago cambia con la hora local.
+
+Desde la **1.2.1**, si Android todavía no sabe la hora, Inicio muestra el lago de día y el modo nocturno en **Auto** espera sin atenuar la pantalla. Al sincronizarse el reloj, ambos se ajustan solos. Si se corta Internet y el reloj sigue en hora, se mantiene el horario habitual. Se respetan el fondo fijo y el modo nocturno manual.
 
 <table>
   <thead>
@@ -178,11 +180,19 @@ Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favori
 
 ### Audio y batería Bluetooth
 
+Desde la **1.2.1**, los intentos fallidos de reconexión de audio al encender el Stick ya no generan avisos de desconexión. Puedes mantener activos los avisos del mando y de pérdida de conexión en **Personalizar Inicio → Avisos**.
+
+Si el mando tarda en responder tras el reposo, pulsa una vez el botón de encendido y espera unos segundos. Si ves el reloj del salvapantallas, basta con una flecha para volver. Comprueba el mando en **Centro de control → Bluetooth**. Si sigue vinculado y responde, puedes usarlo sin emparejarlo otra vez.
+
+En el Stick compatible, la **1.2.2, revisión 31**, recupera el nombre de Android TV cuando Bluetooth vuelve a llamarse «MiTVStick». Funciona con el Inicio de Mi TV Kit activo y el perfil Lago. Si Bluetooth tiene otro nombre personalizado, se conserva. También puedes sincronizarlo manualmente en **Ajustes → Preferencias del dispositivo → Información → Nombre del dispositivo → Cambiar** eligiendo de nuevo el nombre actual.
+
 Al instalar con **Personalizar** o al reactivar con **6**, pulsa **Intro** para enfocar **Sincronizar** o escribe **n** para omitirlo. **Completo** lo activa y **Solo Inicio** lo deja desactivado. Las actualizaciones conservan tu elección.
 
 Si tienes que mover las flechas antes de pulsar **OK** en **Sincronizar**, busca **Foco de vinculación Bluetooth** en **Ajustes → Preferencias del dispositivo → Accesibilidad**. Este servicio opcional puede leer las ventanas de Ajustes para enfocar el botón de vinculación. Tú confirmas con **OK**. Puedes desactivarlo desde el mismo menú.
 
 Abre **Centro de control → Bluetooth → Reconectar audio** y elige unos audífonos o un parlante ya vinculado. Si el sonido sale por otro accesorio, **Cancelar** mantiene la salida actual y **Cambiar audio** lo pasa al que elegiste. Puedes dejar ambos encendidos y vinculados.
+
+Desde la **1.2.2**, si falla la reconexión de los FreeClip 2, el aviso recuerda abrir el estuche o revisar si otro equipo los está usando. Si el accesorio ya está conectado y falla el cambio de salida, vuelve a elegirlo.
 
 Al abrir Bluetooth verás primero los nombres. Espera unos segundos para que aparezcan los porcentajes disponibles. En las pruebas, los HUAWEI FreeClip 2 informaron su batería. El Bose SoundLink Micro aparece solo con su nombre cuando hay varios accesorios conectados porque el Stick no obtiene un nivel fiable.
 

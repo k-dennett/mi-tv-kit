@@ -207,7 +207,9 @@ class ProtocolTest(unittest.TestCase):
 
     def test_never_mix_equipment_boot_windows_or_incomplete_runs(self):
         quick = recording(bench.QUICK)
-        for raw in (quick.replace("pruebas", "go"), quick.replace("rapida", "completa"),
+        home = quick.replace("pruebas", "home")
+        self.assertEqual(bench.analyse(home, "1.0.0", bench.QUICK, "home")["memoria"][0]["equipo"], "home")
+        for raw in (quick.replace("pruebas", "go"), home, quick.replace("rapida", "completa"),
                     quick.replace("FIN", "corte"), quick.replace("CLOCK 4", "CLOCK 3"),
                     quick.replace("RUN pruebas rapida 5.00\n", ""), quick + quick):
             with self.assertRaises(ValueError):
@@ -336,6 +338,11 @@ class ProtocolTest(unittest.TestCase):
         }
         input() { exit 99; }
         """
+        for name, code in (("Home", 99), ("Pruebas", 11), ("Go", 11)):
+            script = bench.device_script("1.0.0", "home", bench.QUICK, 600)
+            result = subprocess.run(["bash", "-c", prelude.replace("Pruebas", name) + script],
+                                    capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, code, (name, result.stderr))
         for before, after, code in (("Pruebas", "Home", 11), ("Pruebas", "Go", 11), ("28", "29", 11),
                                     ("Audio service", "Permission Denial", 12),
                                     ("Audio service", "DUMP TIMEOUT", 12), ("Audio service", "", 12),

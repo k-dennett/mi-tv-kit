@@ -3,6 +3,7 @@
 set -o pipefail
 case "$equipment" in
   go) name="TV Stick Go" ;;
+  home) name="TV Stick Home" ;;
   pruebas) name="TV Stick Pruebas" ;;
   *) exit 11 ;;
 esac

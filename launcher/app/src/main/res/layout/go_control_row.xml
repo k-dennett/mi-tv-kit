@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="44dp"
     android:layout_margin="3dp" android:gravity="center_vertical" android:orientation="horizontal"
-    android:paddingStart="16dp" android:paddingEnd="13dp" android:focusable="true"
+    android:paddingStart="16dp" android:paddingEnd="13dp" android:focusable="true" android:baselineAligned="false"
     android:clickable="true" android:background="@drawable/go_control_focus">
     <ImageView android:id="@+id/icon" android:layout_width="21dp" android:layout_height="21dp"
         android:tint="@drawable/pill_text" android:duplicateParentState="true" android:contentDescription="@null"/>

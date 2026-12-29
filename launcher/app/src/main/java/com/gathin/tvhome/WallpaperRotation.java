@@ -82,20 +82,11 @@ final class WallpaperRotation {
         return ORDER_SEQUENTIAL.equals(order) ? next(images, previous) : pick(images, previous, random);
     }
 
-    /**
-     * Whether the wall clock holds a real time yet (MainActivity.TIME_VALID_AFTER_MS). A TV without a clock battery
-     * boots at the epoch: a rotation must neither change the picture then (the clock looks like it went back) nor
-     * save that 1970 time, or the picture changes again as soon as network time arrives.
-     */
-    static boolean clockSet(long now) {
-        return now >= MainActivity.TIME_VALID_AFTER_MS;
-    }
-
-    /** La fase guardada vale durante el arranque, incluso al volver a cargar la textura. */
+    /** La imagen guardada solo se reutiliza cuando pertenece al grupo disponible. */
     static File select(List<File> playable, String previous, long changed, long now,
                        long interval, String order, Random random) {
         File saved = find(playable, previous);
-        if (saved != null && (!clockSet(now) || !due(changed, now, interval))) return saved;
+        if (saved != null && (!ClockRefresh.valid(now) || !due(changed, now, interval))) return saved;
         return pick(playable, previous, order, random);
     }
 

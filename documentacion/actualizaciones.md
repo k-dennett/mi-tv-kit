@@ -2,6 +2,17 @@
 
 Cada lunes a las 13:23 UTC, [Revisar CleanYourTV](../.github/workflows/upstream.yml) compara la rama principal de [CleanYourTV](https://github.com/Gathin23/cleanyourtv) con la última revisión analizada por Mi TV Kit. El resultado es un aviso para quien mantiene el proyecto. Actualizar el código y publicar un instalador siguen siendo decisiones manuales. Los Stick no reciben cambios por esta vía.
 
+## Revisión para Mi TV Kit 1.2.1
+
+Para la revisión 29 se analizaron [121 commits desde eb7624ec hasta bd19f087](https://github.com/Gathin23/cleanyourtv/compare/eb7624ec0eaea2a2d255b114655594d25deb7d63...bd19f087e7cad689bceea9c2f1d95c7c92c11d82). Son 67 cambios ordinarios y 54 fusiones en 161 archivos. Se adaptaron dos correcciones.
+
+- **Fondo al arrancar.** Si Android tarda en dar acceso a las imágenes, Inicio recupera el lago cuando estén disponibles y conserva el foco. La adaptación del [aporte de Bardesss](https://github.com/Gathin23/cleanyourtv/commit/a8b9e07ad7accb4e2ba18a93e499a4087325443e) escucha el aviso de Android mientras Inicio está visible y evita consultas cada dos segundos. La elección de la fase de día cuando falta la hora es propia de Mi TV Kit.
+- **Memoria RAM.** Si Android indica que hay más memoria disponible que la instalada, el Centro de control evita mostrar esa cifra. Se adaptó la [corrección de MASHHOOD ALI](https://github.com/Gathin23/cleanyourtv/commit/58d96806273ef0c217b69465b85da8ad1eca8506) para cubrir tanto el panel como las estadísticas opcionales.
+
+También se completó la [corrección del color de fondo de lvhaojie456](https://github.com/Gathin23/cleanyourtv/commit/7148cd9360fa36b9011b9e2ebff7532991414925), revisada en la 1.2.0. Si alguien deja el color en blanco al editar el tema, Inicio usa el color predeterminado y puede abrirse.
+
+Las mejoras de nombres de entradas HDMI se dirigen a televisores Sony y Philips. El [ejemplo de Xiaomi](https://github.com/Gathin23/cleanyourtv/commit/2031fb60) corresponde al TV A Pro 2026 con Google TV 14. Se mantienen el perfil del MiTV-AESP0 y las protecciones del Wi-Fi y Google Cast. Quedan fuera los complementos de reproducción y prueba de sonido, los saludos en otros idiomas y las herramientas de instalación externas. Este intervalo no incluye correcciones para los avisos Bluetooth del Stick.
+
 ## Revisión para Mi TV Kit 1.2.0
 
 Se revisaron [138 commits posteriores a b329a1d7](https://github.com/Gathin23/cleanyourtv/compare/b329a1d756f80663e97d2de29ab593e5b81fff66...eb7624ec0eaea2a2d255b114655594d25deb7d63), hasta **eb7624ec**. Son 76 cambios ordinarios y 62 fusiones en 151 archivos. Con los 244 anteriores suman 382 commits revisados desde la base común. Mi TV Kit incorpora cambios seleccionados y mantiene su propio Inicio, instalador y recuperación.

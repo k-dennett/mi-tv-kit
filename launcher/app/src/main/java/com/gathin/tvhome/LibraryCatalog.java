@@ -5,15 +5,65 @@ import android.content.Intent;
 import android.content.pm.ChangedPackages;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** Retain only launch targets and text between openings, never resources, views or package trees. */
+/** Keep launch targets, text and at most one row of small thumbnails. Never retain views or drawables. */
 final class LibraryCatalog {
+    // Six 120px squares use at most 338 KiB on the Stick. The whole set expires with this catalogue.
+    private static final int PREVIEWS = 6;
+    private final Map<String, Bitmap> previews = new LinkedHashMap<>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Bitmap> eldest) {
+            return size() > PREVIEWS;
+        }
+    };
+
+    static boolean previewSlot(int position, int side) {
+        return position >= 0 && position < PREVIEWS && side > 0 && side <= 120;
+    }
+
+    // UI thread only, after the worker has finished drawing the icon.
+    Bitmap preview(String pkg, int side) {
+        Bitmap bitmap = previews.get(pkg);
+        return bitmap != null && bitmap.getWidth() == side ? bitmap : null;
+    }
+
+    void remember(String pkg, Bitmap bitmap) {
+        previews.put(pkg, bitmap);
+    }
+
+    /** Match FIT_CENTER, keeping a hardware-only or stateful drawable on its normal path. */
+    static Bitmap thumbnail(Drawable icon, int side) {
+        if (icon == null || icon.isStateful()) return null;
+        try {
+            int w = icon.getIntrinsicWidth(), h = icon.getIntrinsicHeight();
+            if (w <= 0 || h <= 0) return null;
+            float scale = (float) side / Math.max(w, h);
+            int width = Math.round(w * scale), height = Math.round(h * scale);
+            int left = (side - width) / 2, top = (side - height) / 2;
+            Bitmap bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            Rect bounds = icon.copyBounds();
+            try {
+                icon.setBounds(left, top, left + width, top + height);
+                icon.draw(new Canvas(bitmap));
+            } finally {
+                icon.setBounds(bounds);
+            }
+            return bitmap;
+        } catch (RuntimeException | OutOfMemoryError unavailable) {
+            return null;
+        }
+    }
+
     static final class Entry {
         final ComponentName component;
         final String pkg, label;

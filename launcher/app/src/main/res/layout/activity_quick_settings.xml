@@ -12,7 +12,7 @@
             android:text="@string/go_controls" android:textColor="#FFFFFF" android:textSize="21sp"
             android:fontFamily="@string/font_medium" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal" android:baselineAligned="false">
             <include android:id="@+id/controlWifi" layout="@layout/go_control_tile"/>
             <include android:id="@+id/controlBluetooth" layout="@layout/go_control_tile"/>
         </LinearLayout>
@@ -22,7 +22,7 @@
         <include android:id="@+id/controlUpdates" layout="@layout/go_control_row"/>
         <include android:id="@+id/controlSettings" layout="@layout/go_control_row"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal" android:baselineAligned="false">
             <include android:id="@+id/controlSleep" layout="@layout/go_control_mini"/>
             <include android:id="@+id/controlCinema" layout="@layout/go_control_mini"/>
         </LinearLayout>

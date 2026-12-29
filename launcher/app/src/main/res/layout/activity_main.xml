@@ -324,6 +324,19 @@
 
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/kitClockWaiting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignStart="@id/leftBlock"
+                android:layout_alignBottom="@id/leftBlock"
+                android:layout_marginBottom="15dp"
+                android:text="@string/kit_clock_waiting"
+                android:textSize="18sp"
+                android:textColor="#E6FFFFFF"
+                android:fontFamily="@string/font_regular"
+                android:visibility="gone" />
+
             <!-- Shown only when show_stats is on. Outside leftBlock, so the top buttons stay level with the clock
                  row; gone, it takes no space. -->
             <TextView

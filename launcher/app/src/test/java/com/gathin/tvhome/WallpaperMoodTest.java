@@ -6,6 +6,7 @@ import static org.junit.Assert.assertEquals;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -35,6 +36,34 @@ public class WallpaperMoodTest {
         assertEquals(WallpaperMood.EVENING, at(18, 49));   // half an hour after sunset is still evening
         assertEquals(WallpaperMood.NIGHT, at(18, 50));
         assertEquals(WallpaperMood.NIGHT, at(23, 59));
+    }
+
+    @Test
+    public void lakeStartsWithDaylightThenUsesAllFourPhasesWithoutWaitingForRotation() {
+        List<File> all = files("amanecer.jpg", "dia.jpg", "atardecer.jpg", "noche.jpg");
+        Map<String, Set<String>> groups = Map.of(
+                WallpaperMood.MORNING, Set.of("amanecer.jpg"),
+                WallpaperMood.DAYLIGHT, Set.of("dia.jpg"),
+                WallpaperMood.EVENING, Set.of("atardecer.jpg"),
+                WallpaperMood.NIGHT, Set.of("noche.jpg"));
+        int[] sun = {WallpaperMood.DEFAULT_SUNRISE, WallpaperMood.DEFAULT_SUNSET};
+        ZonedDateTime boot = ZonedDateTime.parse("1970-01-01T22:00:00-03:00");
+        List<File> available = WallpaperMood.select(all, groups, boot, sun);
+        assertEquals(List.of("dia.jpg"), names(available));
+        long changed = ZonedDateTime.parse("2026-12-18T23:00:00-03:00").toInstant().toEpochMilli();
+        for (String previous : new String[]{"noche.jpg", "amanecer.jpg", "", "dia.jpg"}) {
+            assertEquals("dia.jpg", WallpaperRotation.select(available, previous, changed,
+                    boot.toInstant().toEpochMilli(), 86_400_000L, WallpaperRotation.ORDER_SEQUENTIAL, null).getName());
+        }
+        // A fixed user choice must not be replaced by another picture at boot.
+        assertEquals(List.of(all.get(3)), WallpaperMood.select(List.of(all.get(3)), groups, boot, sun));
+        int[] hours = {7, 10, 17, 19};
+        for (int i = 0; i < hours.length; i++) {
+            ZonedDateTime now = ZonedDateTime.parse("2026-12-19T00:00:00-03:00").withHour(hours[i]);
+            List<File> current = WallpaperMood.select(all, groups, now, sun);
+            assertEquals(all.get(i), WallpaperRotation.select(current, "dia.jpg", changed,
+                    now.toInstant().toEpochMilli(), 86_400_000L, WallpaperRotation.ORDER_SEQUENTIAL, null));
+        }
     }
 
     @Test

@@ -12,7 +12,7 @@ import android.view.View;
 import android.widget.Toast;
 
 import java.util.WeakHashMap;
-import java.time.LocalTime;
+import java.time.ZonedDateTime;
 
 /** Bind one content root per Kit window. Never bind a clock or a transparent activity host. */
 final class NightMode {
@@ -39,17 +39,18 @@ final class NightMode {
     }
     private static int mode(Context c) { return prefs(c).getInt("shade", AUTO); }
 
-    static boolean active(int mode, int hour) {
-        return mode == ON || (mode == AUTO && (hour >= 19 || hour < 7));
+    static boolean active(int mode, ZonedDateTime now) {
+        return mode == ON || (mode == AUTO && ClockRefresh.valid(now.toInstant().toEpochMilli())
+                && (now.getHour() >= 19 || now.getHour() < 7));
     }
     static boolean activeNow(Context c) {
-        return active(mode(c), LocalTime.now().getHour());
+        return active(mode(c), ZonedDateTime.now());
     }
     static String status(Context c) {
         switch (mode(c)) {
             case ON: return "Activado";
             case OFF: return "Desactivado";
-            default: return "Auto · 19–7 h";
+            default: return ClockRefresh.valid(System.currentTimeMillis()) ? "Auto · 19–7 h" : "Auto · Sin hora";
         }
     }
     static void cycle(Context c) {
@@ -101,12 +102,13 @@ final class NightMode {
         static final Handler handler = new Handler(Looper.getMainLooper());
         static final Runnable boundary = NightMode::refresh;
     }
-    static long nextBoundary(java.time.ZonedDateTime now) {
+    static long nextBoundary(ZonedDateTime now) {
+        if (!ClockRefresh.valid(now.toInstant().toEpochMilli())) return 0;
         int hour = now.getHour();
         java.time.LocalDate day = now.toLocalDate();
         if (hour >= 19) day = day.plusDays(1);
-        return java.time.Duration.between(now,
-                day.atTime(hour >= 7 && hour < 19 ? 19 : 7, 0).atZone(now.getZone())).toMillis();
+        return Math.max(1, java.time.Duration.between(now,
+                day.atTime(hour >= 7 && hour < 19 ? 19 : 7, 0).atZone(now.getZone())).toMillis());
     }
 
     static void refresh() {
@@ -119,10 +121,12 @@ final class NightMode {
             if (first) {
                 first = false;
                 Context c = view.getContext();
-                shade = alpha(activeNow(c), visibleClocks > 0, strength(c)) << 24;
-                if (visibleClocks == 0 && mode(c) == AUTO) {
-                    Schedule.handler.postDelayed(Schedule.boundary,
-                            Math.max(1, nextBoundary(java.time.ZonedDateTime.now())));
+                ZonedDateTime now = ZonedDateTime.now();
+                int mode = mode(c);
+                shade = alpha(active(mode, now), visibleClocks > 0, strength(c)) << 24;
+                if (visibleClocks == 0 && mode == AUTO) {
+                    long delay = nextBoundary(now);
+                    if (delay > 0) Schedule.handler.postDelayed(Schedule.boundary, delay);
                 }
             }
             Shade layer = entry.getValue();

@@ -1,5 +1,43 @@
 # Cambios de Mi TV Kit
 
+## 1.2.2
+
+**Revisión 31** · En pruebas locales. La última versión publicada es la 1.2.0.
+
+- **Biblioteca y Centro de control.** Los paneles de Inicio se abren y cierran con un fundido breve. La biblioteca muestra el marco de selección desde el primer dibujo y reutiliza las primeras miniaturas al volver a abrirla. Una flecha o un toque rápido en OK durante la carga ya no actúa sobre las tarjetas de detrás. Atrás sigue disponible para cancelar.
+- **Avisos de audio.** Si falla la conexión de los FreeClip 2, el aviso sugiere abrir el estuche o revisar si otro equipo los está usando. Los mensajes distinguen un accesorio apagado o en uso, el servicio Bluetooth no disponible y un fallo al cambiar la salida.
+- **Nombre Bluetooth.** En el MiTV-AESP0 con PI.2055, si Bluetooth recupera el nombre de fábrica «MiTVStick», el Inicio predeterminado con el perfil Lago vuelve a aplicar el nombre de Android TV. Se respetan los demás nombres y las vinculaciones. No se activa Bluetooth si estaba apagado.
+
+Usa la opción **6** para actualizar conservando tus preferencias. Para volver al Inicio anterior, consulta la [guía de recuperación](../README.md#recuperación).
+
+### Pruebas de la revisión 31
+
+- **Nombre del Stick.** En el MiTV-AESP0 con Android TV 9 y PI.2055, el primer reinicio con la revisión 30 volvió a dejar Bluetooth con el nombre de fábrica. Al actualizar a la 31, Inicio recuperó el nombre de Android TV sin pasar por Ajustes. Tras el segundo reinicio, Android TV, Bluetooth y Google Cast mostraron el mismo nombre. El mando, el teclado y los auriculares conservaron sus vinculaciones.
+- **FreeClip 2.** Con los auriculares en el estuche cerrado, un intento manual mostró un único aviso con la sugerencia de abrir el estuche o comprobar si otro equipo los estaba usando. El mando siguió conectado.
+- **Simulaciones en el Stick.** Se comprobaron los 1.440 minutos del día con y sin hora válida, los modos manuales, 100 secuencias Bluetooth, la protección de los nombres personalizados, el límite de memoria de las miniaturas y las teclas de navegación durante la carga.
+- **Pruebas locales.** Pasaron 456 pruebas de Android, 28 de Python y las pruebas de Go, también con detección de condiciones de carrera. Se verificaron la firma del APK y los cuatro ZIP. Se probó la simulación del asistente en un Mac con Apple Silicon y con el ejecutable Intel bajo Rosetta.
+
+## 1.2.1
+
+**Revisión 29** · En pruebas locales. La última versión publicada es la 1.2.0.
+
+- **Encendido sin hora.** El lago automático muestra la imagen de día y el modo nocturno en Auto queda sin atenuación hasta que Android ajuste la hora. Se respetan las opciones manuales. Con la hora válida, el fondo y el modo nocturno funcionan incluso sin Internet.
+- **Reloj y clima.** Si falta la hora, Inicio y el salvapantallas muestran «Esperando la hora…» y el temporizador de reposo indica los minutos restantes. Al sincronizarse el reloj, Inicio recupera el horario y retoma la consulta del clima si está activado.
+- **Avisos Bluetooth.** Se descartan los intentos fallidos de conectar el audio y los avisos pendientes al entrar en reposo. Se conservan las conexiones del mando y las desconexiones confirmadas.
+- **Fondo y memoria.** Inicio recupera las imágenes si Android tarda en montar el almacenamiento y tolera un color de fondo vacío. Se descartan las lecturas de RAM superiores al total instalado. [Revisión de CleanYourTV](actualizaciones.md#revisión-para-mi-tv-kit-121).
+
+Para actualizar desde una instalación activa, elige **6** y confirma con `ACTUALIZAR`. Se conservan el tema, las aplicaciones y las preferencias. Para volver al Inicio anterior, sigue la [guía de recuperación](../README.md#recuperación).
+
+### Pruebas de la revisión 29
+
+- **Actualización y reinicio.** En un MiTV-AESP0 con Android TV 9 y PI.2055 se actualizó de 1.2.0 a 1.2.1 con la opción **6**. Se conservaron las 90 aplicaciones y su estado, los 19 ajustes y los 7 permisos revisados, los archivos del tema Lago y la copia de recuperación. Tras reiniciar, Inicio conservó las nueve tarjetas en el mismo orden. La primera lectura ya tenía hora válida. El clima estaba desactivado.
+- **Nombre del Stick.** Android TV y Google Cast conservaron el nombre. Bluetooth recuperó el nombre de fábrica tras el reinicio. Volver a elegir el nombre actual en los ajustes de Android TV lo sincronizó con Bluetooth. La [revisión 31](#pruebas-de-la-revisión-31) corrige la pérdida de ese nombre al reiniciar.
+- **Audio y mando.** Con los FreeClip 2 en su estuche cerrado, un intento manual de reconexión mostró un único aviso de que el audio no se pudo conectar. El mando siguió conectado y los auriculares conservaron la vinculación. Quedaron activos los avisos de conexión, desconexión y batería baja.
+- **Inicio y reproducción.** Con un mando virtual se completaron diez ciclos de biblioteca y Centro de control. Desde Ajustes, un toque y una pulsación larga abrieron los paneles correspondientes y Atrás devolvió a la misma pantalla. Se recorrieron las cinco pestañas de personalización y se comprobó el movimiento del reloj. Google Cast reprodujo un vídeo local sin audio y al terminar volvió a Inicio.
+- **Modo nocturno.** Se recorrieron los tres modos y se recuperó Auto al 45 %. Las capturas digitales confirmaron la atenuación de los menús. El brillo físico del televisor queda fuera de esta medición.
+- **Simulaciones en el Stick.** Con la hora y los eventos Bluetooth simulados se reprodujeron en la 1.2.0 el fondo de noche, la atenuación y el falso aviso de desconexión. En la 1.2.1 se comprobaron los 1.440 minutos del día con y sin hora válida, las cuatro fases del lago, los modos manuales y 100 secuencias de conexión y desconexión. Se mantuvieron intactos la red y el reloj del sistema.
+- **Pruebas locales.** Pasaron 447 pruebas de Android, 28 de Python y las pruebas de Go, también con detección de condiciones de carrera. Se verificaron la firma del APK y la integridad de los cuatro ZIP. Se ejecutó la simulación del asistente en macOS con Apple Silicon y con el ejecutable Intel bajo Rosetta.
+
 ## 1.2.0
 
 **Revisión 28** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.0)

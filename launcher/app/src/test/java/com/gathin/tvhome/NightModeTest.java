@@ -2,9 +2,25 @@ package com.gathin.tvhome;
 
 import org.junit.Test;
 
+import java.time.ZonedDateTime;
+
 import static org.junit.Assert.*;
 
 public class NightModeTest {
+    private static final ZonedDateTime DAY = ZonedDateTime.parse("2026-12-19T12:00:00-03:00");
+
+    @Test public void untrustedClockSkipsOnlyAutoAndStartsNoSchedule() {
+        for (int hour = 0; hour < 24; hour++) {
+            ZonedDateTime boot = DAY.withYear(1970).withHour(hour);
+            assertFalse(NightMode.active(0, boot));
+            assertTrue(NightMode.active(1, boot));
+            assertFalse(NightMode.active(2, boot));
+            assertEquals(0, NightMode.nextBoundary(boot));
+        }
+        assertTrue(NightMode.active(0, DAY.withHour(19)));
+        assertFalse(NightMode.active(0, DAY.withHour(7)));
+    }
+
     @Test public void scheduleChangesAtLocalSevenAndNineteen() {
         java.time.ZonedDateTime t = java.time.ZonedDateTime.parse("2026-12-19T06:59:59.900-03:00");
         assertEquals(100, NightMode.nextBoundary(t));
@@ -20,16 +36,16 @@ public class NightModeTest {
 
     @Test public void automaticHoursAndStoredModesStillMatch() {
         for (int hour = 0; hour < 24; hour++) {
-            assertEquals(hour < 7 || hour >= 19, NightMode.active(0, hour));
-            assertTrue(NightMode.active(1, hour));
-            assertFalse(NightMode.active(2, hour));
+            assertEquals(hour < 7 || hour >= 19, NightMode.active(0, DAY.withHour(hour)));
+            assertTrue(NightMode.active(1, DAY.withHour(hour)));
+            assertFalse(NightMode.active(2, DAY.withHour(hour)));
         }
     }
 
     @Test public void screenSaverAlwaysSuppressesTheHomeShade() {
         for (int mode = 0; mode < 3; mode++) {
             for (int hour = 0; hour < 24; hour++) {
-                boolean on = NightMode.active(mode, hour);
+                boolean on = NightMode.active(mode, DAY.withHour(hour));
                 for (int level : new int[]{26, 45, 60}) {
                     assertEquals(0, NightMode.alpha(on, true, level));
                     assertEquals(on, NightMode.alpha(on, false, level) > 0);

@@ -19,7 +19,18 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/dreamWaiting"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/kit_clock_waiting"
+            android:textSize="24sp"
+            android:textColor="#8CFFFFFF"
+            android:fontFamily="@string/font_regular"
+            android:visibility="gone" />
+
         <LinearLayout
+            android:id="@+id/dreamTimeRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"

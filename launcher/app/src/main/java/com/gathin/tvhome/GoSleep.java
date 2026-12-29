@@ -107,15 +107,25 @@ final class GoSleep {
         return when;
     }
 
-    private static String clock(Context context, long when) {
-        long wall = System.currentTimeMillis() + when - SystemClock.elapsedRealtime();
-        return DateFormat.getTimeFormat(context).format(new Date(wall));
+    static long remainingMinutes(long remaining) {
+        return Math.max(1L, (remaining + 59_999L) / 60_000L);
+    }
+
+    private static String scheduled(Context context, long when, boolean confirm) {
+        long now = System.currentTimeMillis();
+        long remaining = when - SystemClock.elapsedRealtime();
+        if (!ClockRefresh.valid(now)) {
+            return context.getString(confirm ? R.string.go_sleep_confirm_in : R.string.go_sleep_in,
+                    remainingMinutes(remaining));
+        }
+        String time = DateFormat.getTimeFormat(context).format(new Date(now + remaining));
+        return context.getString(confirm ? R.string.go_sleep_confirm : R.string.go_sleep_at, time);
     }
 
     static String status(Context context) {
         long when = due(context);
         return when == 0 ? context.getString(R.string.go_sleep_off)
-                : context.getString(R.string.go_sleep_at, clock(context, when));
+                : scheduled(context, when, false);
     }
 
     private static PendingIntent operation(Context context, long when, int flags) {
@@ -194,7 +204,7 @@ final class GoSleep {
         TextView info = dialog.findViewById(R.id.goSleepState);
         long existing = due(activity);
         if (existing == 0) info.setVisibility(View.GONE);
-        else info.setText(activity.getString(R.string.go_sleep_confirm, clock(activity, existing)));
+        else info.setText(scheduled(activity, existing, true));
         int[] ids = {R.id.goSleep15, R.id.goSleep30, R.id.goSleep60, R.id.goSleep90};
         for (int i = 0; i < ids.length; ++i) {
             int minutes = MINUTES[i];
@@ -205,7 +215,7 @@ final class GoSleep {
                 dialog.dismiss();
                 onChanged.run();
                 String message = when == 0 ? activity.getString(R.string.go_sleep_error)
-                        : activity.getString(R.string.go_sleep_confirm, clock(activity, when));
+                        : scheduled(activity, when, true);
                 NightMode.toast(activity, message, Toast.LENGTH_SHORT).show();
             });
             GoFeedback.bind(option);
