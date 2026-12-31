@@ -5,17 +5,51 @@ on:
     - cron: "23 13 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 concurrency:
   group: seguimiento-cleanyourtv
   cancel-in-progress: false
 
 jobs:
+  renovar:
+    name: Renovar la programación
+    if: github.repository == 'k-dennett/mi-tv-kit' && !github.event.repository.private && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirmar que el seguimiento sigue activo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ruta="repos/$GITHUB_REPOSITORY/actions/workflows/upstream.yml"
+          estado=$(gh api "$ruta" --jq '.state')
+          if [[ "$estado" == disabled_manually ]]; then
+            echo "Se respetó la pausa manual del seguimiento." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$estado" != active ]]; then
+            echo "::error::La programación no está activa. Comprueba el estado en Actions."
+            exit 1
+          fi
+          codigo=$(curl --silent --show-error --fail --max-time 30 --request PUT \
+            --header "Authorization: Bearer $GH_TOKEN" --output /dev/null \
+            --write-out '%{http_code}' "$GITHUB_API_URL/$ruta/enable")
+          if [[ "$codigo" != 204 || "$(gh api "$ruta" --jq '.state')" != active ]]; then
+            echo "::error::No se pudo confirmar la renovación del seguimiento."
+            exit 1
+          fi
+          echo "GitHub aceptó la renovación (HTTP 204). El seguimiento está activo." | tee -a "$GITHUB_STEP_SUMMARY"
+
   revisar:
     if: github.repository != 'Gathin23/cleanyourtv' && (github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    permissions:
+      contents: read
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
