@@ -1,16 +1,12 @@
 # Seguimiento de CleanYourTV
 
-[Revisar CleanYourTV](../.github/workflows/upstream.yml) está programado para los lunes a las 13:23 UTC. Se ejecuta en GitHub aunque el Mac esté apagado. Usa el entorno estándar de GitHub Actions del repositorio público, sin servicios de IA ni claves de pago. El seguimiento no instala nada en los Stick ni incorpora cambios al proyecto.
+El seguimiento semanal de [CleanYourTV](https://github.com/Gathin23/cleanyourtv) se gestiona en privado. Los avisos ayudan a elegir cambios para el MiTV-AESP0 con Android TV 9 y 1 GB de RAM. La revisión no modifica el código, instala aplicaciones ni publica versiones.
 
-El aviso destaca posibles mejoras de [CleanYourTV](https://github.com/Gathin23/cleanyourtv) para el MiTV-AESP0 con Android TV 9 y 1 GB de RAM. Incluye un enlace a los cambios y pruebas sugeridas para cada área. El filtro busca señales en los nombres de archivos y en las líneas modificadas de Inicio, memoria, reloj, mando, Bluetooth, red, Cast, instalación y recuperación. También incluye el perfil del MiTV-AESP0. Una actualización exclusiva de traducciones, documentación, temas o perfiles de otros equipos no genera avisos.
+## Cómo revisar cambios
 
-La selección puede pasar por alto mejoras o incluir cambios que luego descartes. Conviene revisar el código antes de decidir qué adaptar.
-
-## Renovación automática
-
-En el repositorio público de Mi TV Kit, cada ejecución semanal o manual en la rama predeterminada solicita a GitHub que mantenga activo el seguimiento. **Renovar la programación** aparece en el resumen de Actions junto a la revisión. Son tareas independientes. Si falla una, la otra puede completarse.
-
-GitHub [confirma que el flujo está activo](https://docs.github.com/en/rest/actions/workflows#enable-a-workflow), aunque no garantiza que la solicitud reinicie el plazo de [60 días sin actividad](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Si la programación ya está detenida, abre **Actions → Revisar CleanYourTV → Enable workflow** y pulsa **Run workflow** para comprobarla. Para pausarla, usa **Disable workflow**.
+1. Compara la rama principal de CleanYourTV con la última revisión documentada abajo. Si tienes configurado el remoto de consulta, ejecuta `git fetch upstream main` y revisa el historial con `git log --oneline bd19f087..FETCH_HEAD`. Sustituye la referencia inicial al completar una nueva revisión.
+2. Comprueba qué cambios ya existen en Mi TV Kit. Prioriza el arranque, la memoria, el reloj, el mando, los accesorios, la red, la instalación y la recuperación. Revisa la compatibilidad antes de adaptar una solución diseñada para otro dispositivo.
+3. Prueba las adaptaciones por separado. Documenta las decisiones, los enlaces a las contribuciones originales y el intervalo revisado. Conserva los datos de prueba de los dispositivos fuera del repositorio.
 
 ## Revisión para Mi TV Kit 1.2.1
 
@@ -51,30 +47,3 @@ Se revisó el [intervalo entre 2dddc260 y b329a1d7](https://github.com/Gathin23/
 - **Instalación y compatibilidad.** Los scripts externos manejan direcciones, plataformas y perfiles distintos. El asistente de Mi TV Kit valida una IPv4 privada, conserva su recuperación y mantiene otros equipos en diagnóstico de solo lectura. Los ejemplos de otros modelos Xiaomi no validan nuevas compilaciones del MiTV-AESP0.
 
 Para comprobar la versión en un Stick de pruebas, revisa las cuatro fases y el regreso a Inicio, el foco de las tarjetas, ambos gestos de Aplicaciones y la búsqueda por voz. Compara memoria y tiempos de arranque en condiciones equivalentes antes de atribuir mejoras. Valida por separado la recuperación desde fábrica y la reversión de una migración.
-
-## Activarlo en GitHub
-
-1. Sube el proyecto a tu propio repositorio de GitHub y comprueba que el flujo esté en la rama predeterminada.
-2. Habilita **Issues** y **Actions** en los ajustes del repositorio. La revisión necesita leer el contenido y escribir en Issues. La renovación usa un permiso temporal de escritura en Actions en una tarea separada y solo se ejecuta en `k-dennett/mi-tv-kit` mientras sea público. Ninguna de las dos tareas requiere un token personal.
-3. En **Actions → Revisar CleanYourTV → Run workflow**, elige la rama predeterminada y ejecuta la revisión. Consulta el resumen de la ejecución. También puedes esperar a la revisión semanal.
-4. En un repositorio personal, GitHub menciona al propietario cuando hay candidatos. Para recibir avisos en el teléfono, activa las menciones directas en GitHub Mobile. También puedes elegir el correo en las [preferencias de notificaciones](https://github.com/settings/notifications).
-
-GitHub crea un único aviso llamado **Revisar novedades de CleanYourTV**. Tras el primer aviso, solo vuelve a mencionar al propietario si hay candidatos posteriores. Si cierras el aviso, se reabrirá cuando haya nuevos candidatos. Deja tus notas en comentarios y conserva los marcadores del cuerpo.
-
-## Revisar una actualización
-
-1. Revisa las áreas destacadas y las pruebas sugeridas. Si ya había un aviso, el enlace a lo nuevo y los recuentos se refieren al intervalo desde el aviso anterior.
-2. Usa la comparación completa para decidir qué incorporar desde la última revisión manual. La [API de GitHub](https://docs.github.com/en/rest/commits/commits#compare-two-commits) muestra hasta 300 archivos por comparación. El seguimiento divide las comparaciones grandes en tramos. Si no puede completarlas o el historial ha cambiado de forma incompatible, la ejecución falla en Actions y conserva el aviso anterior.
-3. Prueba los cambios elegidos en una rama aparte. Comprueba Inicio, ambos gestos del mando, la conexión de accesorios y la restauración en el modelo compatible antes de publicar.
-4. Al terminar la revisión, copia el identificador de 40 caracteres de **Revisión en main** del aviso. Sustituye el valor de `REVIEWED` en [upstream.py](../.github/scripts/upstream.py) por ese identificador. Guarda el cambio en la rama predeterminada y cierra el issue. Usa la revisión que acabas de analizar aunque ya haya otra más reciente.
-5. Vuelve a ejecutar el flujo. Si aparecen otros candidatos, volverás a verlos en el mismo issue.
-
-La revisión consulta la API de GitHub y solo escribe en los avisos de este proyecto. No ejecuta código de CleanYourTV ni copia mensajes de commits al issue. Si la revisión falla, consulta la ejecución en Actions. Una falla de red o de permisos no significa que el proyecto esté al día.
-
-## Probar sin publicar
-
-Desde la raíz del proyecto ejecuta la siguiente orden con Python 3. Las pruebas usan respuestas simuladas, funcionan sin conexión y no crean issues.
-
-```sh
-python3 -I -B -m unittest discover -s .github/scripts -p test_upstream.py
-```
