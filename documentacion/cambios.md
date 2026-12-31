@@ -1,5 +1,20 @@
 # Cambios de Mi TV Kit
 
+## 1.2.3
+
+**Revisión 32** · En pruebas locales. La última versión publicada es la 1.2.0.
+
+- **Avisos en el salvapantallas.** Los avisos de Bluetooth, Wi-Fi y batería que elijas en **Personalizar Inicio → Avisos** aparecen durante tres segundos sin cerrar el reloj. Se muestran arriba o abajo según el espacio disponible y respetan el ajuste de brillo del salvapantallas. El Stick sigue en silencio cuando está en suspensión.
+- **Arranque sin hora.** El salvapantallas distingue entre falta de conexión, espera de sincronización y hora manual. Una flecha te devuelve a la pantalla anterior. Cuando Android tiene una hora válida, vuelven el reloj y la fecha.
+
+Usa la opción **6** para actualizar conservando tus preferencias. Para volver al Inicio anterior, consulta la [guía de recuperación](../README.md#recuperación).
+
+### Pruebas de la revisión 32
+
+- **Teclado y reloj.** En el MiTV-AESP0 con Android TV 9 y PI.2055, Android generaba los avisos de conexión y desconexión del teclado con la 1.2.2, pero quedaban ocultos tras el salvapantallas. Al actualizar a la 1.2.3 con la opción **6**, ambos avisos se vieron en el televisor y el reloj siguió en pantalla. Al apagar el teclado, Bluetooth puede tardar unos segundos en confirmar que se perdió el enlace.
+- **Navegación.** Tras salir del salvapantallas, se probaron los dos gestos de Aplicaciones con un mando virtual desde Información de Android. En ambos casos Atrás volvió a la pantalla de origen.
+- **Pruebas locales.** Pasaron 460 pruebas de Android, 28 de Python y las pruebas de Go. Se verificaron la firma y los cuatro ZIP. Los mensajes de espera se comprobaron con estados simulados de hora y conexión. Se mantuvieron la red y el reloj del equipo.
+
 ## 1.2.2
 
 **Revisión 31** · En pruebas locales. La última versión publicada es la 1.2.0.

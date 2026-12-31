@@ -20,10 +20,11 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Share the shortcuts service's lifetime. With no service, listen only while Home is visible.
+/** Share the shortcuts service's lifetime. Otherwise listen only while Home or its clock is visible.
  * No permission for overlays, network requests, scans, alarms or persistent identifiers. */
 @SuppressWarnings("deprecation")
 @SuppressLint("MissingPermission")
@@ -32,6 +33,7 @@ final class KitAlerts extends BroadcastReceiver {
     private static final String EXTRA = "android.bluetooth.device.extra.BATTERY_LEVEL";
     private static KitAlerts instance;
     private static Object foreground, service;
+    private static WeakReference<ClockNotice> clock = new WeakReference<>(null);
     private final Context app;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final PowerManager power;
@@ -48,14 +50,35 @@ final class KitAlerts extends BroadcastReceiver {
         if (instance != this) return;
         String message = batch.drain(KitOptions.on(app, KitOptions.LOSS));
         if (message == null || silent()) return;
-        if (current != null) current.cancel();
+        cancelNotice();
+        // Android TV 9 places system toasts behind the opaque dream window.
+        ClockNotice target = clock.get();
+        if (target != null && target.show(message)) return;
         current = NightMode.toast(app, message, Toast.LENGTH_SHORT);
         current.show();
+    }
+
+    private void cancelNotice() {
+        if (current != null) current.cancel();
+        current = null;
+        ClockNotice target = clock.get();
+        if (target != null) target.hide();
     }
 
     static void attach(Context owner) {
         if (owner instanceof Activity) foreground = owner;
         else service = owner;
+        ensureStarted(owner);
+    }
+
+    static void attachClock(Context owner, ClockNotice target) {
+        // The dream is a service too. Keep the shortcuts service as a separate owner.
+        if (instance != null) instance.cancelNotice();
+        clock = new WeakReference<>(target);
+        ensureStarted(owner);
+    }
+
+    private static void ensureStarted(Context owner) {
         if (instance == null) {
             instance = new KitAlerts(owner.getApplicationContext());
             instance.start();
@@ -65,7 +88,17 @@ final class KitAlerts extends BroadcastReceiver {
     static void detach(Context owner) {
         if (foreground == owner) foreground = null;
         if (service == owner) service = null;
-        if (foreground == null && service == null && instance != null) {
+        stopIfIdle();
+    }
+
+    static void detachClock(ClockNotice target) {
+        target.hide();
+        if (clock.get() == target) clock.clear();
+        stopIfIdle();
+    }
+
+    private static void stopIfIdle() {
+        if (foreground == null && service == null && clock.get() == null && instance != null) {
             instance.stop();
             instance = null;
         }
@@ -140,7 +173,7 @@ final class KitAlerts extends BroadcastReceiver {
         if (wifiRegistered) {
             try { cm.unregisterNetworkCallback(wifi); } catch (RuntimeException ignored) { }
         }
-        if (current != null) current.cancel();
+        cancelNotice();
     }
 
     private boolean silent() {
@@ -200,7 +233,7 @@ final class KitAlerts extends BroadcastReceiver {
         String action = event.getAction();
         if (Intent.ACTION_SCREEN_OFF.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) {
             handler.removeCallbacks(flush);
-            if (current != null) current.cancel();
+            cancelNotice();
             batch.resetLinks();
             batch.seed("wifi", !networks.isEmpty());
             quietUntil = SystemClock.elapsedRealtime() + 2500;

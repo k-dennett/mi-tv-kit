@@ -52,6 +52,8 @@ final class ClockScene {
     private final boolean kitOnPie;
     private final TextView weather;
     private final ClockRefresh clockRefresh;
+    private final ClockWaiting waiting;
+    private final ClockNotice notice;
     private boolean clockReady;
     private boolean reposition;
     private final ImageView ambient;
@@ -120,7 +122,8 @@ final class ClockScene {
             }
         });
         ambient = root.findViewById(R.id.dreamAmbient);
-        if (KitOptions.on(ctx, KitOptions.DIM_CLOCK)) {
+        boolean dim = KitOptions.on(ctx, KitOptions.DIM_CLOCK);
+        if (dim) {
             // Dim only the glyphs. Keep the black surface opaque through each fade.
             ((TextView) root.findViewById(R.id.dreamTime)).setTextColor(0xFF999999);
             ((TextView) root.findViewById(R.id.dreamPeriod)).setTextColor(0xFF747474);
@@ -130,6 +133,8 @@ final class ClockScene {
         }
         // The lake is for Home only. Do not allocate a gradient or decode a wallpaper here.
         boolean kit = KitShelf.enabled(cfg);
+        waiting = kit ? new ClockWaiting(content.findViewById(R.id.dreamWaiting), () -> reposition = true) : null;
+        notice = kit ? new ClockNotice(root.findViewById(R.id.dreamNotice), content, dim) : null;
         kitOnPie = kit && Build.VERSION.SDK_INT == Build.VERSION_CODES.P;
         if (kit || (!cfg.clockGlow && !cfg.clockWallpaper)) {
             ambient.setVisibility(View.GONE);
@@ -165,6 +170,10 @@ final class ClockScene {
         content.findViewById(R.id.dreamTimeRow).setVisibility(valid ? View.VISIBLE : View.GONE);
         content.findViewById(R.id.dreamDate).setVisibility(valid ? View.VISIBLE : View.GONE);
         content.findViewById(R.id.dreamWaiting).setVisibility(valid ? View.GONE : View.VISIBLE);
+        if (waiting != null) {
+            if (valid) waiting.stop();
+            else waiting.start();
+        }
         if (valid) GoWeather.updateClock(weather);
         else weather.setVisibility(View.GONE);
     }
@@ -183,6 +192,7 @@ final class ClockScene {
         NightMode.clockStarted();
         content.setAlpha(0f);
         clockRefresh.start();
+        if (notice != null) KitAlerts.attachClock(content.getContext(), notice);
         content.post(reveal);
         handler.removeCallbacks(tick);
         scheduleMove();
@@ -196,6 +206,8 @@ final class ClockScene {
         NightMode.clockStopped();
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
+        if (notice != null) KitAlerts.detachClock(notice);
+        if (waiting != null) waiting.stop();
         content.animate().cancel();
         if (cover != null) {
             cover.animate().cancel();
@@ -336,6 +348,7 @@ final class ClockScene {
         float y = maxY * (0.1f + 0.8f * random.nextFloat());
         content.setX(x);
         content.setY(y);
+        if (notice != null) notice.place();
         if (glow != null && parent.getWidth() > 0 && parent.getHeight() > 0) {
             glow.setGradientCenter((x + content.getWidth() / 2f) / parent.getWidth(),
                     (y + content.getHeight() / 2f) / parent.getHeight());

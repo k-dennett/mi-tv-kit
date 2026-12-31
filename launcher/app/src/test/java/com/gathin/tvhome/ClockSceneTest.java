@@ -1,11 +1,25 @@
 package com.gathin.tvhome;
 
+import android.view.Gravity;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class ClockSceneTest {
+    @Test public void noticeUsesTheOppositeEdgeAsTheClockMoves() {
+        assertEquals(Gravity.BOTTOM, ClockNotice.edge(1080, 20f, 350));
+        assertEquals(Gravity.TOP, ClockNotice.edge(1080, 650f, 350));
+        assertEquals(Gravity.BOTTOM, ClockNotice.edge(1080, 365f, 350));
+        assertEquals(Gravity.TOP, ClockNotice.edge(1080, 365.5f, 350));
+    }
+
+    @Test public void aShortWaitingMessageAndAFullClockCanUseDifferentEdges() {
+        assertEquals(Gravity.BOTTOM, ClockNotice.edge(1080, 420f, 120));
+        assertEquals(Gravity.TOP, ClockNotice.edge(1080, 420f, 360));
+    }
+
     @Test public void sleepTimerUsesRemainingMinutesWhileWaitingForTheClock() {
         assertEquals(90, GoSleep.remainingMinutes(90 * 60_000L));
         assertEquals(15, GoSleep.remainingMinutes(15 * 60_000L - 500));

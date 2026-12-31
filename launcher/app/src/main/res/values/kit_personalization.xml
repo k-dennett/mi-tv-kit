@@ -13,6 +13,10 @@
     <string name="kit_opacity" translatable="false">Opacidad de la barra</string>
     <string name="kit_clock" translatable="false">Formato del reloj</string>
     <string name="kit_clock_waiting" translatable="false">Esperando la hora…</string>
+    <string name="kit_clock_offline" translatable="false">Sin conexión para ajustar la hora</string>
+    <string name="kit_clock_syncing" translatable="false">Sincronizando la hora…</string>
+    <string name="kit_clock_manual" translatable="false">Revisa la fecha y la hora</string>
+    <string name="kit_clock_waiting_hint" translatable="false">%1$s\nPulsa una flecha para volver</string>
     <string name="kit_preview" translatable="false">Vista previa</string>
     <string name="kit_capacity" translatable="false">Hasta %1$d apps</string>
     <string name="kit_columns_hint" translatable="false">Usa ← y → para probar el tamaño de cada fila. OK guarda la selección.</string>

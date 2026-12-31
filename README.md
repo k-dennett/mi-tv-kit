@@ -2,7 +2,7 @@
 
 **Tus aplicaciones favoritas al encender el Xiaomi Mi TV Stick.** Organiza los accesos con el mando, consulta el clima y abre el Centro de control sobre la app que estés usando. El asistente para macOS, Windows y Linux te guía durante la instalación y guarda lo necesario para volver a Android TV.
 
-**Código 1.2.2** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
+**Código 1.2.3** · [Descargar la última versión publicada](#descargas) · [Instalar](#instalación) · [Personalizar](#personalizar-inicio) · [Recuperar Android TV](#recuperación) · [Preguntas frecuentes](#preguntas-frecuentes)
 
 **Para empezar** comprueba que tienes un **MiTV-AESP0 con Android TV 9 y PI.2055 release-keys**. Descarga el ZIP para tu computador y abre el asistente. Elige **1** para simular sin conexión, **2** para instalar o **6** para actualizar Mi TV Kit. Si tienes dudas sobre el modelo, usa **5** para consultar el Stick sin modificarlo.
 
@@ -22,6 +22,8 @@
 Los atajos físicos de **Aplicaciones** son opcionales. El fondo del lago cambia con la hora local.
 
 Desde la **1.2.1**, si Android todavía no sabe la hora, Inicio muestra el lago de día y el modo nocturno en **Auto** espera sin atenuar la pantalla. Al sincronizarse el reloj, ambos se ajustan solos. Si se corta Internet y el reloj sigue en hora, se mantiene el horario habitual. Se respetan el fondo fijo y el modo nocturno manual.
+
+Desde la **1.2.3**, si el salvapantallas indica «Sin conexión para ajustar la hora», pulsa una flecha para volver y revisa el Wi-Fi. Al recuperar la conexión, deja que Android sincronice el reloj. Si tienes la hora manual, revisa **Ajustes → Preferencias del dispositivo → Fecha y hora**.
 
 <table>
   <thead>
@@ -181,6 +183,8 @@ Quitar un acceso conserva la aplicación en la biblioteca. Si solo tienes favori
 ### Audio y batería Bluetooth
 
 Desde la **1.2.1**, los intentos fallidos de reconexión de audio al encender el Stick ya no generan avisos de desconexión. Puedes mantener activos los avisos del mando y de pérdida de conexión en **Personalizar Inicio → Avisos**.
+
+Desde la **1.2.3**, los avisos activados también aparecen durante tres segundos en el salvapantallas, en el borde más alejado del reloj. Con la pantalla apagada siguen en silencio.
 
 Si el mando tarda en responder tras el reposo, pulsa una vez el botón de encendido y espera unos segundos. Si ves el reloj del salvapantallas, basta con una flecha para volver. Comprueba el mando en **Centro de control → Bluetooth**. Si sigue vinculado y responde, puedes usarlo sin emparejarlo otra vez.
 

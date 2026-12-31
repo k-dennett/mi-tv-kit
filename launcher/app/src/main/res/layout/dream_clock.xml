@@ -95,4 +95,5 @@
             android:ellipsize="end"
             android:visibility="gone" />
     </LinearLayout>
+    <include layout="@layout/dream_notice" />
 </FrameLayout>
