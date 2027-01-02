@@ -56,6 +56,12 @@ go run ./release -local=false -cert SHA256_DEL_CERTIFICADO -out dist/distribucio
 
 El resultado incluye cuatro ZIP para macOS con Apple Silicon, macOS con Intel, Windows x64 y Linux x64, junto a `SHA256SUMS.txt`. La firma corresponde al APK de Android. Los ejecutables de escritorio carecen de firma de editor.
 
+## Comprobar una versión publicada
+
+Adjunta los cuatro ZIP y `SHA256SUMS.txt` al borrador antes de publicar la versión estable. Al publicarla, [Verificar instaladores publicados](https://github.com/k-dennett/mi-tv-kit/actions/workflows/verificar-distribucion.yml) descarga los ZIP de Linux y Windows, comprueba sus sumas y ejecuta la opción **1** en cada sistema sin conectar un Stick. Revisa que ambas simulaciones terminen correctamente.
+
+Para repetir la prueba sin publicar nada, abre el mismo flujo, elige **Run workflow** en `main` e indica la etiqueta publicada, por ejemplo `v1.2.0`.
+
 ## Atajos para el Mac del proyecto
 
 El script `scripts/kit-mac` utiliza el JDK, el SDK y las cachés preparados en `~/Library/Application Support/MiTVKit/Desarrollo/`. Ejecuta las tareas en una copia temporal de las fuentes actuales, incluidos los cambios locales. Para otro equipo sigue las instrucciones generales de esta página.
