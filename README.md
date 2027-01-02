@@ -105,7 +105,7 @@ En el **TV Stick Go** se actualizó de **1.1.4 a 1.1.5** con la opción **6**. L
 
 ## Descargas
 
-La versión publicada es **1.2.0, revisión 28**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.0). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
+La versión publicada es **1.2.3, revisión 32**. Consulta las [notas de la versión](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.3). La tabla enlaza siempre a la última versión publicada. Elige el ZIP **para tu computador**. Incluye el asistente, la aplicación de Android y la guía `LEEME.txt`. En macOS, consulta **menú Apple → Acerca de este Mac** para saber qué procesador tienes.
 
 | Computador | Descargar Mi TV Kit | Abrir tras extraer |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Ejemplo del menú de Mi TV Kit 1.1.3 en el computador. Escribe el número de la 
    | **2 · Personalizar** | El foco de vinculación Bluetooth está seleccionado por defecto. Puedes omitirlo y elegir atajos, nombre del Wi-Fi, clima, optimización de Prime Video y limpieza. |
    | **3 · Completo** | Activa las funciones opcionales y puede desactivar [hasta 21 paquetes](documentacion/paquetes.md), incluidos TalkBack, Mi Cast y el actualizador de Xiaomi. |
 
-5. **Revisa la lista antes de confirmar.** En la 1.2.0 la limpieza conserva los datos y la caché. Escribe `INSTALAR` para aplicar el plan. El asistente guarda una copia local y comprueba que Mi TV Kit abre antes de desactivar el Inicio original. Mantén el Stick encendido y espera al resumen.
+5. **Revisa la lista antes de confirmar.** Desde la 1.2.0, la limpieza conserva los datos y la caché. Escribe `INSTALAR` para aplicar el plan. El asistente guarda una copia local y comprueba que Mi TV Kit abre antes de desactivar el Inicio original. Mantén el Stick encendido y espera al resumen.
 6. **Comprueba el resultado.** Pulsa la casita. Si activaste los atajos, prueba un toque y una pulsación larga en **Aplicaciones**. Comprueba también la voz, Google Cast y el mando del móvil. Si aparece **Revisar**, conserva la copia y consulta [cómo repetir la comprobación](#recuperación).
 7. **Apaga la depuración USB.** Puedes hacerlo desde el asistente al terminar. Si cancelaste la operación, apágala en los ajustes de la TV.
 

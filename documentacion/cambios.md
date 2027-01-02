@@ -2,7 +2,9 @@
 
 ## 1.2.3
 
-**Revisión 32** · En pruebas locales. La última versión publicada es la 1.2.0.
+**Revisión 32** · [Lanzamiento y descargas](https://github.com/k-dennett/mi-tv-kit/releases/tag/v1.2.3)
+
+Si actualizas desde la 1.2.0, también recibes los cambios de la [1.2.1](#121) y la [1.2.2](#122).
 
 - **Avisos en el salvapantallas.** Los avisos de Bluetooth, Wi-Fi y batería que elijas en **Personalizar Inicio → Avisos** aparecen durante tres segundos sin cerrar el reloj. Se muestran arriba o abajo según el espacio disponible y respetan el ajuste de brillo del salvapantallas. El Stick sigue en silencio cuando está en suspensión.
 - **Arranque sin hora.** El salvapantallas distingue entre falta de conexión, espera de sincronización y hora manual. Una flecha te devuelve a la pantalla anterior. Cuando Android tiene una hora válida, vuelven el reloj y la fecha.
@@ -17,7 +19,7 @@ Usa la opción **6** para actualizar conservando tus preferencias. Para volver a
 
 ## 1.2.2
 
-**Revisión 31** · En pruebas locales. La última versión publicada es la 1.2.0.
+**Revisión 31** · Versión de prueba incluida en la [1.2.3](#123).
 
 - **Biblioteca y Centro de control.** Los paneles de Inicio se abren y cierran con un fundido breve. La biblioteca muestra el marco de selección desde el primer dibujo y reutiliza las primeras miniaturas al volver a abrirla. Una flecha o un toque rápido en OK durante la carga ya no actúa sobre las tarjetas de detrás. Atrás sigue disponible para cancelar.
 - **Avisos de audio.** Si falla la conexión de los FreeClip 2, el aviso sugiere abrir el estuche o revisar si otro equipo los está usando. Los mensajes distinguen un accesorio apagado o en uso, el servicio Bluetooth no disponible y un fallo al cambiar la salida.
@@ -34,7 +36,7 @@ Usa la opción **6** para actualizar conservando tus preferencias. Para volver a
 
 ## 1.2.1
 
-**Revisión 29** · En pruebas locales. La última versión publicada es la 1.2.0.
+**Revisión 29** · Versión de prueba incluida en la [1.2.3](#123).
 
 - **Encendido sin hora.** El lago automático muestra la imagen de día y el modo nocturno en Auto queda sin atenuación hasta que Android ajuste la hora. Se respetan las opciones manuales. Con la hora válida, el fondo y el modo nocturno funcionan incluso sin Internet.
 - **Reloj y clima.** Si falta la hora, Inicio y el salvapantallas muestran «Esperando la hora…» y el temporizador de reposo indica los minutos restantes. Al sincronizarse el reloj, Inicio recupera el horario y retoma la consulta del clima si está activado.
